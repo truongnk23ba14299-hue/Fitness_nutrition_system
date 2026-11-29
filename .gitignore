@@ -26,7 +26,7 @@ pnpm-debug.log*
 backend/target/
 target/
 *.class
-/backend/src/main/resources/application.properties
+## /backend/src/main/resources/application.properties
 # Log files
 *.log
 logs/
