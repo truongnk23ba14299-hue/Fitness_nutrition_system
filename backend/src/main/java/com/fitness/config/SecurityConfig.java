@@ -1,6 +1,7 @@
 package com.fitness.config;
 
 import com.fitness.repository.UserRepository;
+import com.fitness.service.PhoneNumbers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -33,13 +34,23 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // 2. Tìm user theo email hoặc Username(Đánh dấu @Primary để ưu tiên)
+    // 2. Tìm user theo email, username hoặc SĐT (chuẩn hóa SĐT nếu là số điện thoại)
     @Bean
     @Primary
     public UserDetailsService userDetailsService(UserRepository userRepository) {
-        return input -> userRepository.findByEmailIgnoreCaseOrUsernameIgnoreCase(input, input)
-                .orElseThrow(() -> new UsernameNotFoundException(
-                        "Không tìm thấy người dùng với tài khoản: " + input));
+        return input -> {
+            String lookup = input == null ? "" : input.trim();
+            if (PhoneNumbers.looksLikePhone(lookup)) {
+                String normalized = PhoneNumbers.normalize(lookup);
+                if (normalized != null) {
+                    lookup = normalized;
+                }
+            }
+            String finalLookup = lookup;
+            return userRepository.findByLoginId(finalLookup)
+                    .orElseThrow(() -> new UsernameNotFoundException(
+                            "Không tìm thấy người dùng với tài khoản: " + input));
+        };
     }
 
     // 3. Provider xác thực bằng email + mật khẩu
@@ -78,7 +89,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // 2. Auth: Đăng ký ,Đăng nhập & Google OAuth không cần Token
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login","/api/auth/google").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register-phone", "/api/auth/login", "/api/auth/google").permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
 
                         // 3. User Profile: Bắt buộc đăng nhập
@@ -104,6 +115,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/package-enrollments/**").authenticated()
                         .requestMatchers("/api/bookings/**").authenticated()
 
+                        // Dinh dưỡng: thực đơn HLV giao (học viên), kênh tư vấn 2 chiều (học viên + HLV)
+                        .requestMatchers("/api/nutrition-plans/**").hasAnyRole("CLIENT", "ADMIN")
+                        .requestMatchers("/api/consultations/**").hasAnyRole("CLIENT", "TRAINER", "ADMIN")
+                        // Thư viện món ăn: chỉ cần đăng nhập
+                        .requestMatchers(HttpMethod.GET, "/api/meals/**").authenticated()
+
                         // ==========================================================
                         // 6. PUBLIC PREVIEW (Khách vãng lai xem trang chủ)
                         // ==========================================================
@@ -114,6 +131,8 @@ public class SecurityConfig {
                         // Public thông tin giới thiệu các PT ngoài trang chủ (/api/trainers số nhiều)
                         .requestMatchers(HttpMethod.GET, "/api/trainers/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/leads").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/leads/**").hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/leads/**").hasAnyRole("STAFF", "ADMIN")
                         // Cho phép xem danh sách voucher & kiểm tra mã voucher công khai (hoặc cho mọi đối tượng đã đăng nhập)
                         .requestMatchers(HttpMethod.GET, "/api/vouchers/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/vouchers/validate").permitAll()
@@ -123,22 +142,21 @@ public class SecurityConfig {
                         // Các API thanh toán còn lại yêu cầu đăng nhập JWT
                         .requestMatchers("/api/payments/**").authenticated()
 
-                        // Booking management: ADMIN và STAFF đều được phép truy cập.
-                        // Đặt trước matcher /api/admin/** để không bị rule ADMIN tổng quát chặn.
-                        .requestMatchers("/api/admin/bookings/**").hasAnyRole("ADMIN", "STAFF")
+                        // Các endpoint /api/admin/** cho phép ADMIN & STAFF (đặt trước matcher /api/admin/** của ADMIN)
+                        .requestMatchers(
+                                "/api/admin/bookings/**",
+                                "/api/admin/package-enrollments/**",
+                                "/api/admin/dashboard/summary",
+                                "/api/admin/reports/revenue",
+                                "/api/admin/users/**"
+                        ).hasAnyRole("ADMIN", "STAFF")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/admin/vouchers").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/admin/vouchers").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/admin/vouchers/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/admin/vouchers/**").hasRole("ADMIN")
 
                         // Public xem ảnh tĩnh đã upload
                         .requestMatchers("/uploads/**").permitAll()
 
-                        // Public form tư vấn
-                        .requestMatchers(HttpMethod.POST, "/api/leads").permitAll()
-                        
-                        .requestMatchers(HttpMethod.POST, "api/auth/google").permitAll()
+                        // Actuator chỉ dành cho ADMIN
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         // 7. Tất cả các request còn lại bắt buộc có Token
                         .anyRequest().authenticated()

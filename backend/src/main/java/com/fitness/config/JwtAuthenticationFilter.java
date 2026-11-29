@@ -1,5 +1,6 @@
 package com.fitness.config;
 
+import com.fitness.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final UserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -34,19 +36,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String jwt = getJwtFromRequest(request);
 
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
-                String email = tokenProvider.getUsernameFromToken(jwt);
+                Long uid = tokenProvider.getUserIdFromToken(jwt);
+                String loginId = tokenProvider.getUsernameFromToken(jwt);
 
-                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                    UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                if (SecurityContextHolder.getContext().getAuthentication() == null && (uid != null || loginId != null)) {
+                    UserDetails userDetails = (uid != null)
+                            ? userRepository.findById(uid).orElse(null)
+                            : null;
+                    if (userDetails == null && loginId != null) {
+                        userDetails = userDetailsService.loadUserByUsername(loginId);
+                    }
+                    if (userDetails != null && userDetails.isAccountNonLocked() && userDetails.isEnabled()) {
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
                 }
             }
         } catch (Exception ex) {
-            logger.error("Không thể xác thực người dùng từ JWT Token: {}", ex);
+            logger.error("Không thể xác thực người dùng từ JWT Token: " + ex.getMessage(), ex);
         }
 
         filterChain.doFilter(request, response);
