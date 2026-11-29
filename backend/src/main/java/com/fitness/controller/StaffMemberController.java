@@ -1,10 +1,12 @@
 package com.fitness.controller;
 
 import com.fitness.dto.MemberLookupResponse;
+import com.fitness.dto.StaffResetPasswordResponse;
 import com.fitness.service.StaffMemberService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,5 +39,33 @@ public class StaffMemberController {
     public ResponseEntity<MemberLookupResponse> getMemberMembership(@PathVariable Long id) {
         MemberLookupResponse membership = staffMemberService.getMemberMembership(id);
         return ResponseEntity.ok(membership);
+    }
+
+    /**
+     * PUT /api/staff/members/{id}/verify-phone — lễ tân xác thực SĐT tại quầy (đã đối chiếu CCCD)
+     */
+    @PutMapping("/{id}/verify-phone")
+    public ResponseEntity<MemberLookupResponse> verifyPhone(@PathVariable Long id) {
+        return ResponseEntity.ok(staffMemberService.verifyPhone(id));
+    }
+
+    /**
+     * POST /api/staff/members/{id}/reclaim-phone  body { "phone": "09..." }
+     * Gắn / thu hồi SĐT về tài khoản của chủ thật và đánh dấu đã xác thực
+     */
+    @PostMapping("/{id}/reclaim-phone")
+    public ResponseEntity<MemberLookupResponse> reclaimPhone(@PathVariable Long id,
+                                                             @RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.ok(staffMemberService.reclaimPhone(id, body == null ? null : body.get("phone")));
+    }
+
+    /**
+     * POST /api/staff/members/{id}/reset-password
+     * Lễ tân đối chiếu CCCD tại quầy -> cấp lại mật khẩu tạm ngẫu nhiên (bắt buộc đổi khi đăng nhập)
+     */
+    @PostMapping("/{id}/reset-password")
+    public ResponseEntity<StaffResetPasswordResponse> resetPassword(@PathVariable Long id,
+                                                                    Authentication authentication) {
+        return ResponseEntity.ok(staffMemberService.resetMemberPassword(id, authentication.getName()));
     }
 }

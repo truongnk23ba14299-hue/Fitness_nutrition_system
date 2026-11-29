@@ -8,9 +8,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/leads")
@@ -29,7 +31,18 @@ public class LeadController {
 
     // Xem danh sách khách đăng ký (Dành cho Lễ tân / Admin)
     @GetMapping
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     public ResponseEntity<List<ContactLead>> getAllLeads() {
         return ResponseEntity.ok(leadService.getAllLeads());
+    }
+
+    // Cập nhật trạng thái xử lý yêu cầu tư vấn (NEW -> CONTACTED -> CLOSED)
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    public ResponseEntity<ContactLead> updateLeadStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body
+    ) {
+        return ResponseEntity.ok(leadService.updateLeadStatus(id, body != null ? body.get("status") : null));
     }
 }

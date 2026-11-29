@@ -71,6 +71,12 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(trainerBookingService.createReview(id, request, getAuthenticatedEmail(authentication)));
     }
 
+    // PUT /api/bookings/{id}/review - học viên cập nhật đánh giá buổi tập của mình
+    @PutMapping("/{id}/review")
+    public ResponseEntity<ReviewResponse> updateReview(@PathVariable Long id, @Valid @RequestBody ReviewRequest request, Authentication authentication) {
+        return ResponseEntity.ok(trainerBookingService.updateReview(id, request, getAuthenticatedEmail(authentication)));
+    }
+
     private String getAuthenticatedEmail(Authentication authentication) {
         return (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getPrincipal()))
                 ? authentication.getName()

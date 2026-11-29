@@ -1,6 +1,7 @@
 package com.fitness.controller;
 
 import com.fitness.dto.ChangePasswordRequest;
+import com.fitness.dto.SetPasswordRequest;
 import com.fitness.dto.UpdateProfileRequest;
 import com.fitness.dto.UserProfileResponse;
 import com.fitness.service.UserService;
@@ -41,5 +42,14 @@ public class UserController {
         String email = authentication.getName();
         userService.changePassword(email, request);
         return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công!"));
+    }
+
+    // Thiết lập mật khẩu lần đầu cho tài khoản đăng nhập bằng Google chưa có mật khẩu
+    @PostMapping("/set-password")
+    public ResponseEntity<Map<String, String>> setInitialPassword(
+            Authentication authentication,
+            @Valid @RequestBody SetPasswordRequest request) {
+        userService.setInitialPassword(authentication.getName(), request);
+        return ResponseEntity.ok(Map.of("message", "Thiết lập mật khẩu thành công!"));
     }
 }

@@ -1,6 +1,8 @@
 package com.fitness.controller;
 
+import com.fitness.dto.NutritionTargetRequest;
 import com.fitness.dto.NutritionTargetResponse;
+import jakarta.validation.Valid;
 import com.fitness.model.User;
 import com.fitness.repository.UserRepository;
 import com.fitness.service.NutritionTargetService;
@@ -33,6 +35,18 @@ public class NutritionTargetController {
         );
     }
 
+    // PUT /api/users/{id}/nutrition-target — chủ tài khoản hoặc HLV phụ trách (ADMIN cũng được phép)
+    @PutMapping("/{id}/nutrition-target")
+    @PreAuthorize("hasAnyRole('CLIENT', 'TRAINER', 'ADMIN')")
+    public ResponseEntity<NutritionTargetResponse> updateNutritionTarget(
+            @PathVariable Long id,
+            @Valid @RequestBody NutritionTargetRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                nutritionTargetService.upsertNutritionTarget(id, authentication.getName(), request)
+        );
+    }
+
     private Long resolveUserId(Authentication authentication) {
         if (authentication == null) {
             return null;
@@ -41,13 +55,10 @@ public class NutritionTargetController {
         if (name == null || name.isBlank()) {
             return null;
         }
-        try {
-            return Long.valueOf(name);
-        } catch (NumberFormatException e) {
-            return userRepository.findByEmail(name)
-                    .map(User::getId)
-                    .orElse(null);
-        }
+        // Subject JWT là email hoặc SĐT (VD "0912345678") -> không được parse thành số id
+        return userRepository.findByLoginId(name)
+                .map(User::getId)
+                .orElse(null);
     }
 
     private String resolveRole(Authentication authentication) {

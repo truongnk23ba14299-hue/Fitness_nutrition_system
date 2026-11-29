@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,7 +33,8 @@ public class AdminUserController {
     @PutMapping("/{id}/status")
     public ResponseEntity<UserManagementResponse> updateUserStatus(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateUserStatusRequest request) {
-        return ResponseEntity.ok(userService.updateUserStatus(id, request));
+            @Valid @RequestBody UpdateUserStatusRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(userService.updateUserStatus(id, request, authentication.getName()));
     }
 }

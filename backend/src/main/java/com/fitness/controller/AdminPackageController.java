@@ -4,6 +4,7 @@ import com.fitness.dto.AdminPackageResponse;
 import com.fitness.dto.CreatePackageRequest;
 import com.fitness.model.WorkoutPackage;
 import com.fitness.service.AdminPackageService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,8 +36,9 @@ public class AdminPackageController {
      * POST /api/admin/packages
      */
     @PostMapping
-    public ResponseEntity<WorkoutPackage> createPackage(@RequestBody CreatePackageRequest request) {
+    public ResponseEntity<AdminPackageResponse> createPackage(@Valid @RequestBody CreatePackageRequest request) {
         WorkoutPackage createdPackage = adminPackageService.createPackage(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdPackage);
+        // Trả DTO thay vì Entity để không lộ cấu trúc JPA / quan hệ lazy ra JSON
+        return ResponseEntity.status(HttpStatus.CREATED).body(AdminPackageResponse.fromEntity(createdPackage));
     }
 }

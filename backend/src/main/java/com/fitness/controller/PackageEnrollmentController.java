@@ -22,12 +22,21 @@ public class PackageEnrollmentController {
     @PostMapping
     public ResponseEntity<EnrollmentResponse> enroll(
             Authentication authentication,
-            @Valid @RequestBody EnrollmentRequest request
+            @Valid @RequestBody EnrollmentRequest request,
+            @RequestHeader(value = com.fitness.service.IdempotencyKeys.HEADER, required = false) String rawKey
     ) {
         // authentication.getName() tự động trả về email của người dùng từ Token JWT
         String email = authentication.getName();
-        EnrollmentResponse response = packageEnrollmentService.enrollPackage(email, request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        String key = com.fitness.service.IdempotencyKeys.normalize(rawKey);
+        try {
+            EnrollmentResponse response = packageEnrollmentService.enrollPackage(email, request, key);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Request trùng key đến đồng thời: trả lại đăng ký của request trước
+            return packageEnrollmentService.findByIdempotencyKey(email, key)
+                    .map(ResponseEntity::ok)
+                    .orElseThrow(() -> e);
+        }
     }
     // GET /api/package-enrollments/my-enrollments
     @GetMapping("/my-enrollments")

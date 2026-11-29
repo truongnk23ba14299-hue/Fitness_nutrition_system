@@ -1,7 +1,6 @@
 package com.fitness.controller;
 import com.fitness.dto.OrderRequest;
 import com.fitness.dto.OrderResponse;
-import com.fitness.dto.OrderSummaryResponse;
 import com.fitness.model.User;
 import com.fitness.service.OrderService;
 import jakarta.validation.Valid;
@@ -22,20 +21,31 @@ public class OrderController {
     private final OrderService orderService;
 
     @PostMapping
-    @PreAuthorize("hasRole('CLIENT')")
-    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody OrderRequest req, @AuthenticationPrincipal User user){
-        OrderResponse response = orderService.createOrder(req, user);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
+    public ResponseEntity<OrderResponse> createOrder(
+            @Valid @RequestBody OrderRequest req,
+            @AuthenticationPrincipal User user,
+            @RequestHeader(value = com.fitness.service.IdempotencyKeys.HEADER, required = false) String rawKey){
+        String key = com.fitness.service.IdempotencyKeys.normalize(rawKey);
+        try {
+            OrderResponse response = orderService.createOrder(req, user, key);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Request trùng key đến đồng thời: trả lại đơn của request trước
+            return orderService.findByIdempotencyKey(user, key)
+                    .map(ResponseEntity::ok)
+                    .orElseThrow(() -> e);
+        }
     }
 
     @GetMapping("/my-orders")
-    @PreAuthorize("hasRole('CLIENT')")
-    public ResponseEntity<List<OrderSummaryResponse>> findAllByUser(@AuthenticationPrincipal User user){
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
+    public ResponseEntity<List<OrderResponse>> findAllByUser(@AuthenticationPrincipal User user){
         return ResponseEntity.ok(orderService.getMyOrders(user));
     }
 
     @GetMapping("/my-orders/{id}")
-    @PreAuthorize("hasRole('CLIENT')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
     public ResponseEntity<OrderResponse> findByIdAndUserId(@PathVariable Long id, @AuthenticationPrincipal User user){
         return ResponseEntity.ok(orderService.getMyOrderById(id, user));
     }

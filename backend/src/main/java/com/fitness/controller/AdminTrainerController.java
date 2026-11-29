@@ -33,7 +33,7 @@ public class AdminTrainerController {
     // 2. GET /api/admin/trainers/{id}: Xem chi tiết 1 HLV
     @GetMapping("/{id}")
     public ResponseEntity<TrainerResponse> getTrainerById(@PathVariable Long id) {
-        TrainerResponse response = trainerService.getTrainerById(id);
+        TrainerResponse response = trainerService.getTrainerByIdForAdmin(id);
         if (response == null) {
             return ResponseEntity.notFound().build();
         }

@@ -18,6 +18,15 @@ public class TrainerWorkoutPlanController {
 
     private final WorkoutPlanService workoutPlanService;
 
+    // GET /api/trainer/workout-plans?clientId= — giáo án HLV đã soạn cho học viên (để xem lại / sửa)
+    @GetMapping
+    public ResponseEntity<java.util.List<WorkoutPlanResponse>> getPlansForClient(
+            Authentication authentication,
+            @RequestParam Long clientId
+    ) {
+        return ResponseEntity.ok(workoutPlanService.getPlansForClient(authentication.getName(), clientId));
+    }
+
     @PostMapping
     public ResponseEntity<WorkoutPlanResponse> createPlan(
             Authentication authentication,

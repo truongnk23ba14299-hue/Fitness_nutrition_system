@@ -29,7 +29,7 @@ public class PaymentController {
      * GET /api/payments/my
      */
     @GetMapping("/my")
-    @PreAuthorize("hasRole('CLIENT')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
     public ResponseEntity<List<PaymentHistoryResponse>> getMyPayments(
             @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(paymentService.getMyPaymentHistory(user));
@@ -44,7 +44,13 @@ public class PaymentController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody SePayWebhookRequest payload
     ) {
-        sePayPaymentService.handleSePayWebhook(authorization, payload);
+        try {
+            sePayPaymentService.handleSePayWebhook(authorization, payload);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // 2 webhook cùng gatewayTransactionId đến đồng thời: bản đầu đã ghi nhận, bản sau bỏ qua.
+            // Vẫn trả 200 để SePay không gửi lại.
+            return ResponseEntity.ok(Map.of("success", true, "duplicate", true));
+        }
         return ResponseEntity.ok(Map.of("success", true));
     }
 
