@@ -5,11 +5,13 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bookings", indexes = {
-        @Index(name = "idx_booking_user_time", columnList = "user_id, booking_datetime")
+        @Index(name = "idx_booking_user_time", columnList = "user_id, booking_datetime"),
+        @Index(name = "idx_bookings_trainer_time", columnList = "trainer_id, booking_datetime")
 })
 @Getter
 @Setter
@@ -45,6 +47,29 @@ public class Booking {
 
     @Column(name = "trainer_note", columnDefinition = "TEXT")
     private String trainerNote;
+
+    @Column(name = "time_slot", length = 20)
+    private String timeSlot; // VD: "06:00-07:30", "08:00-09:30", ...
+
+    @Column(name = "schedule_days", length = 40)
+    private String scheduleDays; // VD: "MON,WED,FRI", "TUE,THU,SAT", "DAILY"
+
+    @Column(name = "duration_weeks")
+    private Integer durationWeeks;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Column(name = "reject_reason", length = 500)
+    private String rejectReason;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_by_id")
+    private User approvedBy;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "enrollment_id")
+    private PackageEnrollment enrollment;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

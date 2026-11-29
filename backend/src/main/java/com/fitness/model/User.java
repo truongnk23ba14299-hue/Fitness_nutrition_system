@@ -1,11 +1,10 @@
 package com.fitness.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,7 +28,8 @@ public class User implements UserDetails {
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
-    @Column(nullable = false, unique = true, length = 150)
+    // Email tùy chọn: tài khoản đăng ký bằng SĐT có thể không có email
+    @Column(unique = true, length = 150)
     private String email;
 
     @Column(name = "username", unique = true, length = 60)
@@ -44,19 +44,35 @@ public class User implements UserDetails {
 
     // BẢO MẬT: CHẶN TUYỆT ĐỐI KHÔNG CHO PHÉP XUẤT MẬT KHẨU RA JSON
     @JsonIgnore
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password_hash", nullable = true)
     private String password;
+
+    @JsonIgnore
+    @Builder.Default
+    @ColumnDefault("false")
+    @Column(name = "must_change_password", nullable = false)
+    private Boolean mustChangePassword = false;
 
     @Column(nullable = false, length = 50)
     private String role;
 
-    @Column(name = "status", length = 30)
+    @ColumnDefault("'ACTIVE'")
+    @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     private String status = "ACTIVE";
 
-    @Column(length = 20)
+    // SĐT chuẩn hóa dạng 0xxxxxxxxx (duy nhất)
+    @Column(unique = true, length = 20)
     private String phone;
+
+    // Lễ tân đã đối chiếu SĐT/CCCD tại quầy. false = chưa xác thực
+    @ColumnDefault("false")
+    @Column(name = "phone_verified", nullable = false)
+    @Builder.Default
+    private Boolean phoneVerified = false;
+
+    @Column(name = "phone_verified_at")
+    private LocalDateTime phoneVerifiedAt;
 
     @Column(length = 255)
     private String address;
@@ -85,6 +101,7 @@ public class User implements UserDetails {
 
     // === Spring Security UserDetails Implementation ===
 
+    @JsonIgnore
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         String roleName = (role != null && !role.isBlank()) ? role : "ROLE_CLIENT";
@@ -94,30 +111,56 @@ public class User implements UserDetails {
         return List.of(new SimpleGrantedAuthority(roleName));
     }
 
+    /**
+     * Định danh đăng nhập (subject của JWT): email nếu có, nếu không thì SĐT.
+     * Tra ngược bằng UserRepository.findByLoginId.
+     */
+    @JsonIgnore
     @Override
     public String getUsername() {
-        return this.email;
+        return (this.email != null && !this.email.isBlank()) ? this.email : this.phone;
     }
-    
+
+    // Không đặt tên isPhoneVerified() để tránh trùng getter "phoneVerified" khi Jackson serialize
+    @JsonIgnore
+    public boolean hasVerifiedPhone() {
+        return Boolean.TRUE.equals(this.phoneVerified);
+    }
+
+    @JsonIgnore
+    public boolean hasPassword() {
+        return this.password != null && !this.password.isBlank();
+    }
+
+    @JsonIgnore
+    public boolean isMustChangePassword() {
+        return Boolean.TRUE.equals(this.mustChangePassword);
+    }
+
+    @JsonIgnore
     public String getActualUsername() {
         return this.username;
     }
-    
+
+    @JsonIgnore
     @Override
     public boolean isAccountNonExpired() {
         return true;
     }
 
+    @JsonIgnore
     @Override
     public boolean isAccountNonLocked() {
         return !"LOCKED".equalsIgnoreCase(this.status) && !"BANNED".equalsIgnoreCase(this.status);
     }
 
+    @JsonIgnore
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
     }
 
+    @JsonIgnore
     @Override
     public boolean isEnabled() {
         return true;

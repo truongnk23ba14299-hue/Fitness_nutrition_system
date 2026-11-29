@@ -18,6 +18,9 @@ import java.util.ArrayList;
 @Table(name = "orders", indexes = {
         @Index(name = "idx_orders_user_id", columnList = "user_id"),
         @Index(name = "idx_orders_status", columnList = "order_status")
+}, uniqueConstraints = {
+        // Chống tạo trùng đơn khi khách bấm "Đặt hàng" lại lúc mạng chập chờn
+        @UniqueConstraint(name = "uk_orders_user_idempotency", columnNames = {"user_id", "idempotency_key"})
 })
 @Getter
 @Setter
@@ -50,6 +53,10 @@ public class Order {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    // Khóa idempotency do frontend sinh 1 lần cho mỗi lượt thanh toán (header Idempotency-Key)
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
 
     @Column(name = "receiver_name", nullable = false, length = 100)
     private String receiverName;
@@ -98,6 +105,7 @@ public class Order {
 
     @Setter(AccessLevel.NONE)
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC") // Thứ tự món ổn định (theo thứ tự thêm vào đơn) ở mọi API
     private List<OrderItem> items = new ArrayList<>();
 
     public void addItem(OrderItem item) {

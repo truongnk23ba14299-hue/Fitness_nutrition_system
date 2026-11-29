@@ -9,7 +9,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "package_enrollments")
+@Table(name = "package_enrollments", uniqueConstraints = {
+        // Chống tạo trùng đăng ký gói khi khách bấm lại lúc mạng chập chờn
+        @UniqueConstraint(name = "uk_enrollments_user_idempotency", columnNames = {"user_id", "idempotency_key"})
+}, indexes = {
+        @Index(name = "idx_enrollments_user_status_end", columnList = "user_id, status, end_date")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,6 +30,10 @@ public class PackageEnrollment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    // Khóa idempotency do frontend sinh 1 lần cho mỗi lượt thanh toán (header Idempotency-Key)
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
 
     // Gói tập mà người dùng đã lựa chọn
     @ManyToOne(fetch = FetchType.LAZY)

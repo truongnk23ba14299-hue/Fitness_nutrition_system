@@ -2,6 +2,7 @@ package com.fitness.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 }, indexes = {
         @Index(name = "idx_reviews_trainer", columnList = "trainer_id, created_at")
 })
+@Check(constraints = "rating BETWEEN 1 AND 5")
 @Getter
 @Setter
 @NoArgsConstructor

@@ -2,6 +2,7 @@ package com.fitness.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -47,6 +48,11 @@ public class Trainer {
     @Column(name = "is_active")
     @Builder.Default
     private Boolean isActive = true;
+
+    @ColumnDefault("5")
+    @Column(name = "max_classes", nullable = false)
+    @Builder.Default
+    private Integer maxClasses = 5;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

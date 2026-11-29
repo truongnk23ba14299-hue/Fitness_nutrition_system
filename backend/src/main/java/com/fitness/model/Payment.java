@@ -13,7 +13,8 @@ import java.time.LocalDateTime;
         name = "payments",
         indexes = {
                 @Index(name = "idx_payments_user_time", columnList = "user_id, created_at"),
-                @Index(name = "idx_payments_pending", columnList = "status, expires_at")
+                @Index(name = "idx_payments_pending", columnList = "status, expires_at"),
+                @Index(name = "idx_payments_ref", columnList = "ref_type, ref_id")
         }
 )
 @Getter

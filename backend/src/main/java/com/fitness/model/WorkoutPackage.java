@@ -2,6 +2,7 @@ package com.fitness.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
@@ -28,6 +29,14 @@ public class WorkoutPackage {
 
     @Column(name = "duration_months", nullable = false)
     private Integer durationMonths;
+
+    @Column(name = "duration_days")
+    private Integer durationDays;
+
+    @Builder.Default
+    @ColumnDefault("0")
+    @Column(name = "pt_sessions", nullable = false)
+    private Integer ptSessions = 0;
 
     @Column(columnDefinition = "TEXT")
     private String description;

@@ -6,7 +6,9 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "consultation_messages")
+@Table(name = "consultation_messages", indexes = {
+        @Index(name = "idx_consultation_chat", columnList = "client_id, trainer_id, created_at")
+})
 @Getter
 @Setter
 @NoArgsConstructor

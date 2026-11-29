@@ -2,6 +2,7 @@ package com.fitness.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,6 +10,7 @@ import java.util.List;
 @Table(name = "workout_plan_days", uniqueConstraints = {
         @UniqueConstraint(name = "uk_plan_day", columnNames = {"plan_id", "day_index"})
 })
+@Check(constraints = "day_index BETWEEN 1 AND 7")
 @Getter
 @Setter
 @NoArgsConstructor

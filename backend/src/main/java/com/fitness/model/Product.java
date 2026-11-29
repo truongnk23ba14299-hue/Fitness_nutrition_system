@@ -33,7 +33,7 @@ public class Product {
     @Column(nullable = false, length = 150)
     private String name;
 
-    @Column(length = 255)
+    @Column(length = 2000)
     private String description;
 
     @Column(nullable = false, length = 100)
@@ -56,7 +56,7 @@ public class Product {
 
     @Enumerated(EnumType.STRING)
     @Column(name= "status", nullable = false)
-    private ProductStatus productStatus;
+    private ProductStatus productStatus = ProductStatus.ACTIVE;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
