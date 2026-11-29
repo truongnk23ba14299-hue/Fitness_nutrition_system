@@ -26,5 +26,11 @@ public record TrainerRequest(
         @DecimalMax(value = "5.0", message = "Đánh giá tối đa là 5.0")
         Double rating,
 
-        Boolean isActive
+        Boolean isActive,
+
+        Long userId,
+
+        @Min(value = 1, message = "Số lớp tối đa phải ít nhất 1")
+        @Max(value = 50, message = "Số lớp tối đa không vượt quá 50")
+        Integer maxClasses
 ) {}

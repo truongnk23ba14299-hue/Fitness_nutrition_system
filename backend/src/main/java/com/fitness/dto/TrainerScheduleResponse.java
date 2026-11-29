@@ -8,13 +8,18 @@ public record TrainerScheduleResponse(
         Long trainerId,
         String trainerName,
         LocalDate date,
+        Integer maxClasses,
+        Long activeClasses,
+        Long remainingClasses,
         List<ScheduleSlot> slots,
         List<BookingResponse> busyBookings
 ) {
     public record ScheduleSlot(
+            String code,
             LocalTime startTime,
             LocalTime endTime,
             boolean available,
-            String status
+            String status,
+            List<String> occupiedDays
     ) {}
 }

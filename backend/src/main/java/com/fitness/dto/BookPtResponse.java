@@ -1,6 +1,7 @@
 package com.fitness.dto;
 
 import com.fitness.model.Booking;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record BookPtResponse(
@@ -9,6 +10,10 @@ public record BookPtResponse(
         Long trainerId,
         String trainerName,
         LocalDateTime bookingDateTime,
+        String timeSlot,
+        String scheduleDays,
+        Integer durationWeeks,
+        LocalDate endDate,
         String note,
         String status
 ) {
@@ -19,6 +24,10 @@ public record BookPtResponse(
                 booking.getTrainer().getId(),
                 booking.getTrainer().getFullName(),
                 booking.getBookingDateTime(),
+                booking.getTimeSlot(),
+                booking.getScheduleDays(),
+                booking.getDurationWeeks(),
+                booking.getEndDate(),
                 booking.getNote(),
                 booking.getStatus()
         );

@@ -17,9 +17,13 @@ public class UserResponse {
     private Long id;
     private String username;
     private String email;
+    private String phone;
+    private Boolean phoneVerified; // Lễ tân đã xác thực SĐT tại quầy (chặn COD / check-in khi false)
     private String fullName;
     private String avatarUrl;
     private String authProvider;
+    private Boolean hasPassword;
+    private Boolean mustChangePassword;
     private List<String> roles;
 
     public static UserResponse fromEntity(User user) {
@@ -33,9 +37,13 @@ public class UserResponse {
                 .id(user.getId())
                 .username(user.getActualUsername())
                 .email(user.getEmail())
+                .phone(user.getPhone())
+                .phoneVerified(user.hasVerifiedPhone())
                 .fullName(user.getFullName())
                 .avatarUrl(user.getAvatarUrl())
                 .authProvider(user.getAuthProvider())
+                .hasPassword(user.hasPassword())
+                .mustChangePassword(user.isMustChangePassword())
                 .roles(roleNames)
                 .build();
     }

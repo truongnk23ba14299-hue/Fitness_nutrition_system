@@ -22,5 +22,8 @@ public record EnrollmentResponse(
         BigDecimal discountAmount,
         String voucherCode,
         String paymentMethod,
-        PaymentInfoResponse payment
+        PaymentInfoResponse payment,
+        Integer durationMonths,
+        String scheduleDetails,
+        String benefits
 ) {}

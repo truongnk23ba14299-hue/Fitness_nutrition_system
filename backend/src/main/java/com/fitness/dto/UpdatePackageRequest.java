@@ -12,6 +12,8 @@ public class UpdatePackageRequest {
     private String title;
     private BigDecimal price;
     private Integer durationMonths;
+    private Integer durationDays;
+    private Integer ptSessions;
     private String description;
     private String imageUrl;
     private Boolean isActive;

@@ -9,5 +9,8 @@ public record UserManagementResponse(
         String role,
         String status,
         String phone,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Double heightCm,
+        Double weightKg,
+        String avatarUrl
 ) {}

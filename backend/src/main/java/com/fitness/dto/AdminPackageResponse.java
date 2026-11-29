@@ -14,6 +14,8 @@ public class AdminPackageResponse {
     private String title;
     private BigDecimal price;
     private Integer durationMonths;
+    private Integer durationDays;
+    private Integer ptSessions;
     private String description;
     private String imageUrl;
     private Boolean isActive;
@@ -28,6 +30,8 @@ public class AdminPackageResponse {
                 pkg.getTitle(),
                 pkg.getPrice(),
                 pkg.getDurationMonths(),
+                pkg.getDurationDays(),
+                pkg.getPtSessions(),
                 pkg.getDescription(),
                 pkg.getImageUrl(),
                 pkg.getIsActive(),

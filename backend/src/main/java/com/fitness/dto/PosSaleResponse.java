@@ -30,5 +30,8 @@ public record PosSaleResponse(
         String staffName,          // Tên nhân viên lễ tân lập hóa đơn
         Boolean isCheckedIn,       // Đã tự động check-in vào tập luôn chưa
         LocalDateTime createdAt,    // Thời điểm xuất hóa đơn
-        PaymentInfoResponse payment  // Thông tin QR SePay nếu paymentMethod = VIETQR
+        PaymentInfoResponse payment,  // Thông tin QR SePay nếu paymentMethod = VIETQR
+        Boolean accountCreated,      // true nếu vừa tạo tài khoản mới tại quầy
+        String loginIdentifier,      // SĐT (hoặc email) dùng đăng nhập
+        String temporaryPassword     // Mật khẩu tạm 1 lần (chỉ trả khi accountCreated = true)
 ) {}

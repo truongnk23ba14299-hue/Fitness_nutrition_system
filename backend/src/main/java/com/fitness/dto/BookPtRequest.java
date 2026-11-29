@@ -1,14 +1,15 @@
 package com.fitness.dto;
 
-import jakarta.validation.constraints.Future;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record BookPtRequest(
-        @NotNull(message = "userId không được để trống")
         @Positive(message = "userId phải lớn hơn 0")
         Long userId,
 
@@ -16,9 +17,21 @@ public record BookPtRequest(
         @Positive(message = "trainerId phải lớn hơn 0")
         Long trainerId,
 
-        @NotNull(message = "bookingDateTime không được để trống")
-        @Future(message = "Thời gian đặt lịch phải ở tương lai")
+        // Tương thích ngược nếu client gửi bookingDateTime trực tiếp
         LocalDateTime bookingDateTime,
+
+        // Mô hình khóa tập PT: khung giờ cố định (VD: "08:00-09:30"), lịch tuần ("MON,WED,FRI"), số tuần
+        @Size(max = 20, message = "Khung giờ không hợp lệ")
+        String timeSlot,
+
+        @Size(max = 40, message = "Lịch tuần không hợp lệ")
+        String scheduleDays,
+
+        @Min(value = 1, message = "Thời lượng khóa tối thiểu 1 tuần")
+        @Max(value = 52, message = "Thời lượng khóa tối đa 52 tuần")
+        Integer durationWeeks,
+
+        LocalDate startDate,
 
         @Size(max = 1000, message = "Ghi chú tối đa 1000 ký tự")
         String note

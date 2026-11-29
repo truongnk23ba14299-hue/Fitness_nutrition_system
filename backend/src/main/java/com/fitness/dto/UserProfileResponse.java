@@ -13,5 +13,9 @@ public record UserProfileResponse(
         Double weightKg,
         String avatarUrl,
         LocalDateTime createdAt,
-        boolean hasActivePackage 
+        boolean hasActivePackage,
+        boolean phoneVerified, // Lễ tân đã xác thực SĐT tại quầy
+        String authProvider,
+        boolean hasPassword,
+        boolean mustChangePassword
 ) {}

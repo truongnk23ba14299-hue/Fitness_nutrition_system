@@ -21,6 +21,7 @@ public class MemberLookupResponse {
     private String fullName;
     private String email;
     private String phone;
+    private Boolean phoneVerified;       // Lễ tân đã xác thực SĐT tại quầy
     private String address;
     private String avatarUrl;
     private String gender;
