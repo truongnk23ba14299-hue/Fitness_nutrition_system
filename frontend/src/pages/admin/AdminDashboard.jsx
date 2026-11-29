@@ -1,1 +1,464 @@
-// code
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  DollarSign,
+  Users,
+  Package,
+  ShoppingBag,
+  TrendingUp,
+  ArrowUpRight,
+  Clock,
+  Layers,
+  ChevronRight,
+  Dumbbell,
+  Settings,
+  Sparkles,
+} from 'lucide-react';
+import { adminService } from '../../services/adminService';
+import { packageService } from '../../services/packageService';
+import { orderService } from '../../services/orderService';
+import { userService } from '../../services/userService';
+import { getApiErrorMessage } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
+import Badge from '../../components/common/Badge';
+import Button from '../../components/common/Button';
+import Spinner from '../../components/common/Spinner';
+import { formatDate } from '../../utils/dateUtils';
+import BarChart from '../../components/charts/BarChart';
+import { formatNumberVi, formatCompactVND } from '../../components/charts/chartFormat';
+import {
+  extractEnrollments,
+  extractOrders,
+  buildRevenueEntries,
+  groupRevenueByMonth,
+  mapBackendRevenueToMonths,
+  lastNMonths,
+  sumRevenue,
+  percentChange,
+} from '../../utils/revenueStats';
+
+const toIsoDate = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+export const AdminDashboard = () => {
+  const { showToast } = useToast();
+  const [summary, setSummary] = useState(null);
+  const [revenueReport, setRevenueReport] = useState(null);
+  const [report, setReport] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const now = new Date();
+    const sixMonthsStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+
+    Promise.allSettled([
+      adminService.getDashboardSummary(),
+      adminService.getRevenueReport({
+        from: toIsoDate(sixMonthsStart),
+        to: toIsoDate(now),
+        groupBy: 'MONTH',
+      }),
+      packageService.getAdminEnrollments(),
+      orderService.getAdminOrders(),
+      userService.getAllUsersForAdmin(),
+    ])
+      .then(([sumRes, revRes, enrRes, ordRes, usrRes]) => {
+        if (!active) return;
+        if (sumRes.status === 'fulfilled') setSummary(sumRes.value);
+        if (revRes.status === 'fulfilled') setRevenueReport(revRes.value);
+        if (enrRes.status === 'fulfilled') setReport(enrRes.value);
+        if (ordRes.status === 'fulfilled') setOrders(ordRes.value);
+        if (usrRes.status === 'fulfilled') setUsers(usrRes.value);
+
+        const firstErr = [sumRes, revRes, enrRes, ordRes, usrRes].find((r) => r.status === 'rejected');
+        if (firstErr && sumRes.status === 'rejected' && enrRes.status === 'rejected') {
+          showToast(getApiErrorMessage(firstErr.reason, 'Couldn’t load dashboard data.'), 'error');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
+
+  const formatPrice = (val) =>
+    new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'VND' }).format(val || 0);
+
+  if (loading) return <Spinner size="lg" className="my-12" />;
+
+  const enrollments = extractEnrollments(report);
+  const orderList = extractOrders(orders);
+  const revenueEntries = buildRevenueEntries(enrollments, orderList);
+  const computedTotalRevenue = sumRevenue(revenueEntries).total;
+  const totalRevenue =
+    summary?.totalRevenue !== undefined && summary?.totalRevenue !== null
+      ? Number(summary.totalRevenue)
+      : computedTotalRevenue;
+
+  const last6 = lastNMonths(6);
+  const hasBackendSeries = Array.isArray(revenueReport?.dataPoints) && revenueReport.dataPoints.length > 0;
+  const monthly = hasBackendSeries
+    ? mapBackendRevenueToMonths(revenueReport.dataPoints, last6)
+    : groupRevenueByMonth(revenueEntries, last6);
+
+  const thisMonth = monthly[monthly.length - 1];
+  const prevMonth = monthly[monthly.length - 2];
+  const growth = percentChange(thisMonth.total, prevMonth.total);
+  const growthText =
+    growth === null
+      ? thisMonth.total > 0
+        ? 'No revenue last month'
+        : 'No revenue yet'
+      : `${growth >= 0 ? '+' : ''}${formatNumberVi(growth, 1)}% vs last month`;
+  const sixMonthTotal = monthly.reduce((s, m) => s + m.total, 0);
+
+  const activeCount =
+    summary?.activeMembers ??
+    report?.activeCount ??
+    enrollments.filter((e) => e.status === 'ACTIVE').length;
+  const totalEnrollments = report?.totalEnrollments ?? enrollments.length;
+  const totalUsersCount = users.length || summary?.totalMembers || 0;
+  const totalOrdersCount = summary?.totalOrders ?? orderList.length;
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* 1. Executive Admin Header Banner */}
+      <div className="mb-1">
+
+        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold uppercase tracking-wider">
+                Admin control center
+              </span>
+              <span className="text-brand-700 text-xs font-semibold flex items-center gap-1.5 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                {summary ? `${summary.todayCheckIns ?? 0} check-ins today` : 'All systems running'}
+              </span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
+              Overview{' '}
+              <span className="text-brand-700">
+                Revenue &amp; operations
+              </span>
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
+              Financial data pulled live from the Spring Boot backend: activated packages, supplement orders and SePay reconciliation stats.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+            <Link to="/admin/reports" className="flex-1 sm:flex-none">
+              <button className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-50 text-zinc-900 font-semibold text-xs border border-zinc-200 hover:scale-102 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer select-none">
+                <TrendingUp className="w-4 h-4 text-brand-600" />
+                <span>Detailed reports</span>
+              </button>
+            </Link>
+            <Link to="/admin/users" className="flex-1 sm:flex-none">
+              <button className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-500 text-zinc-950 font-bold text-xs shadow-md hover:scale-102 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer select-none">
+                <Users className="w-4 h-4" />
+                <span>Manage accounts</span>
+              </button>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Top 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Tổng Doanh Thu */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-green-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">Total revenue</span>
+              <div className="w-7 h-7 rounded-lg bg-brand-500 text-ink flex items-center justify-center shadow-xs shrink-0">
+                <DollarSign className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-2xl sm:text-3xl font-extrabold text-zinc-900 tracking-tight truncate">
+              {formatPrice(totalRevenue)}
+            </div>
+          </div>
+          <div className="text-xs text-brand-700 font-semibold mt-3 pt-2.5 border-t border-green-100 flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1 truncate" title={growthText}>
+              <ArrowUpRight className={`w-3.5 h-3.5 shrink-0 ${growth !== null && growth < 0 ? 'rotate-90 text-rose-600' : ''}`} />
+              <span className={`truncate ${growth !== null && growth < 0 ? 'text-rose-700' : ''}`}>{growthText}</span>
+            </span>
+            <span className="text-xs px-1.5 py-0.2 rounded bg-green-100 text-green-800 font-bold shrink-0">
+              {thisMonth.label}: {formatCompactVND(thisMonth.total)}
+            </span>
+          </div>
+        </div>
+
+        {/* Tổng Tài Khoản */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Total users</span>
+              <div className="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center shadow-xs shrink-0">
+                <Users className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">
+              {totalUsersCount} <span className="text-xs font-normal text-zinc-500">accounts</span>
+            </div>
+          </div>
+          <div className="text-xs text-zinc-700 font-semibold mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between truncate">
+            <span>
+              {users.filter((u) => u.role === 'ROLE_CLIENT').length} members •{' '}
+              {summary?.totalTrainers ?? users.filter((u) => u.role === 'ROLE_TRAINER').length} HLV
+            </span>
+            <span className="text-xs px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-800 font-bold">Users</span>
+          </div>
+        </div>
+
+        {/* Hợp Đồng Gói Tập */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-sky-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">Memberships</span>
+              <div className="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                <Package className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">
+              {activeCount} <span className="text-xs font-normal text-zinc-500">active</span>
+            </div>
+          </div>
+          <div className="text-xs text-sky-700 font-semibold mt-3 pt-2.5 border-t border-sky-100 flex items-center justify-between truncate">
+            <span>Total: {totalEnrollments} contracts</span>
+            <span className="text-xs px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-bold">Active</span>
+          </div>
+        </div>
+
+        {/* Đơn Hàng TPCN */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-amber-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">Supplement orders</span>
+              <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                <ShoppingBag className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">
+              {totalOrdersCount} <span className="text-xs font-normal text-zinc-500">orders</span>
+            </div>
+          </div>
+          <div className="text-xs text-amber-700 font-semibold mt-3 pt-2.5 border-t border-amber-100 flex items-center justify-between truncate">
+            <span>{orderList.filter((o) => o.status === 'PENDING').length} orders awaiting review</span>
+            <span className="text-xs px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">Orders</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 space-y-6">
+          {/* Revenue Chart */}
+          <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3.5">
+            <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-green-50 text-green-700 flex items-center justify-center font-bold">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">Revenue trend, last 6 months</h3>
+                  <p className="text-xs text-zinc-500">
+                    Activated packages + paid supplement orders • 6-month total: {formatCompactVND(sixMonthTotal)} ₫
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`text-xs font-bold px-2.5 py-1 rounded-lg border shadow-2xs whitespace-nowrap ${
+                  growth !== null && growth < 0
+                    ? 'text-rose-700 bg-rose-50 border-rose-200'
+                    : 'text-green-700 bg-green-50 border-green-200'
+                }`}
+              >
+                {growth === null
+                  ? `${thisMonth.label}: ${formatCompactVND(thisMonth.total)}`
+                  : `${growth >= 0 ? '+' : ''}${formatNumberVi(growth, 1)}% MoM`}
+              </span>
+            </div>
+
+            <BarChart
+              data={monthly}
+              xKey="label"
+              stacked
+              height={240}
+              highlightIndex={monthly.length - 1}
+              xFormat={(v, item) => (item === monthly[monthly.length - 1] ? `${v} (nay)` : v)}
+              tooltipLabel={(item) => item.fullLabel}
+              emptyText="No revenue in the last 6 months."
+              series={[
+                { key: 'packages', label: 'Packages', color: '#F97316' },
+                { key: 'products', label: 'Supplements', color: '#111418' },
+              ]}
+            />
+          </div>
+
+          {/* Recent Package Enrollments */}
+          <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center font-bold">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">Latest memberships</h3>
+                  <p className="text-xs text-zinc-500">Members who signed up recently</p>
+                </div>
+              </div>
+              <Link
+                to="/admin/package-enrollments"
+                className="text-xs font-semibold text-brand-700 hover:text-brand-700 flex items-center gap-1 transition-colors"
+              >
+                View all <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {enrollments.length === 0 ? (
+              <p className="py-6 text-center text-xs text-zinc-500">No memberships yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-zinc-100 text-zinc-500 font-semibold">
+                      <th className="pb-2">Member</th>
+                      <th className="pb-2">Packages</th>
+                      <th className="pb-2">Amount</th>
+                      <th className="pb-2 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100 text-zinc-700">
+                    {enrollments.slice(0, 5).map((enr) => (
+                      <tr key={enr.enrollmentId} className="hover:bg-zinc-50/70 transition-colors">
+                        <td className="py-2.5 font-bold text-zinc-900 whitespace-nowrap">{enr.userFullName}</td>
+                        <td className="py-2.5 text-zinc-500 whitespace-nowrap">{enr.packageTitle}</td>
+                        <td className="py-2.5 font-bold text-brand-700 whitespace-nowrap">
+                          {formatPrice(enr.totalPrice)}
+                        </td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <Badge size="sm" status={enr.status}>{enr.status}</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Orders & Management Shortcuts */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">Orders to process</h3>
+                  <p className="text-xs text-zinc-500">Latest supplement orders</p>
+                </div>
+              </div>
+              <Link
+                to="/admin/orders"
+                className="text-xs font-semibold text-brand-700 hover:text-brand-700 flex items-center gap-1 transition-colors"
+              >
+                Inventory <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {orderList.length === 0 ? (
+              <p className="py-6 text-center text-xs text-zinc-500">No orders yet.</p>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {orderList.slice(0, 5).map((o) => (
+                  <div
+                    key={o.orderId}
+                    className="py-2.5 flex items-center justify-between gap-3 hover:bg-zinc-50/60 rounded-xl px-2 -mx-2 transition-colors"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-zinc-900">#{o.orderId}</span>
+                        <span className="text-xs text-zinc-700 font-medium truncate">{o.customerName}</span>
+                      </div>
+                      <p className="text-xs text-zinc-500">
+                        {formatDate(o.createdAt)} •{' '}
+                        <span className="font-bold text-brand-700">{formatPrice(o.totalAmount)}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge size="sm" status={o.status}>{o.status}</Badge>
+                      <Link to="/admin/orders">
+                        <Button variant="secondary" size="sm" className="hover:border-zinc-400">
+                          Details
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3">
+            <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider border-b border-zinc-100 pb-2.5 flex items-center justify-between">
+              <span>Admin shortcuts</span>
+              <Sparkles className="w-3.5 h-3.5 text-zinc-600" />
+            </h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link to="/admin/packages" className="group">
+                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-green-50/80 border border-zinc-100 hover:border-green-200 transition-all text-center">
+                  <div className="w-8 h-8 rounded-lg bg-green-100 text-green-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
+                    <Package className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 block">Gym packages</span>
+                </div>
+              </Link>
+              <Link to="/admin/products" className="group">
+                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-zinc-50/80 border border-zinc-100 hover:border-zinc-200 transition-all text-center">
+                  <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
+                    <ShoppingBag className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 block">Supplement stock</span>
+                </div>
+              </Link>
+              <Link to="/admin/equipments" className="group">
+                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-sky-50/80 border border-zinc-100 hover:border-sky-200 transition-all text-center">
+                  <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
+                    <Dumbbell className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 block">Equipment</span>
+                </div>
+              </Link>
+              <Link to="/admin/settings" className="group">
+                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-amber-50/80 border border-zinc-100 hover:border-amber-200 transition-all text-center">
+                  <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
+                    <Settings className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 block">Settings &amp; vouchers</span>
+                </div>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;
