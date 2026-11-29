@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-white text-zinc-900 antialiased font-sans;
+    min-height: 100vh;
+  }
+
+  /* Tiêu đề kế thừa màu chữ của khối chứa, để tiêu đề trên nền tối tự thành chữ sáng */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-sans tracking-tight;
+  }
+
+  /* Vòng focus thống nhất cho bàn phím (không hiện khi bấm chuột) */
+  :focus-visible {
+    outline: 2px solid #F97316;
+    outline-offset: 2px;
+  }
+
+  /* Ngăn iOS Safari tự động phóng to trang khi bấm vào ô nhập liệu trên điện thoại */
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+@layer components {
+  /* Tiêu đề kiểu thể thao: Barlow Condensed viết hoa */
+  .heading-display {
+    @apply font-display font-bold uppercase leading-[0.95] tracking-[0.01em];
+  }
+
+  /* Khối xương chờ dữ liệu */
+  .skeleton {
+    @apply rounded-lg bg-zinc-100;
+    background-image: linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0) 100%);
+    background-size: 400px 100%;
+    background-repeat: no-repeat;
+    @apply animate-shimmer;
+  }
+}
+
+@layer utilities {
+  /* Nhấc nhẹ thẻ khi rê chuột (chỉ transform & shadow) */
+  .hover-lift {
+    @apply transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-elevated;
+  }
+
+  /* Nhấn nút có cảm giác */
+  .active-press {
+    @apply active:scale-[0.98] transition-transform duration-150;
+  }
+
+  /* Ẩn thanh cuộn ngang trên dải bộ lọc */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+}
+
+/* Bảng nhiều cột cuộn ngang mượt trên điện thoại */
+@media (max-width: 767px) {
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* Tôn trọng thiết lập giảm chuyển động của hệ điều hành */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Thanh cuộn gọn */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
