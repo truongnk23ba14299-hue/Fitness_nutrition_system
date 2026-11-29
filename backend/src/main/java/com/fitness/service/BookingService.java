@@ -74,7 +74,7 @@ public class BookingService {
                     HttpStatus.CONFLICT,
                     "Khung giờ này đã được đặt. Vui lòng chọn giờ khác");
         }
-
+        
         Booking booking = new Booking();
         booking.setUser(user);
         booking.setTrainer(trainer);
