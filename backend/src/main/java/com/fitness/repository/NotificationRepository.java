@@ -26,4 +26,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // 4. Đếm số lượng chưa đọc (để hiển thị badge chuông)
     long countByUserIdAndIsReadFalse(Long userId);
+
+    boolean existsByUserIdAndTypeAndLinkAndIsReadFalse(Long userId, String type, String link);
 }

@@ -22,4 +22,10 @@ public interface TrainerClientRepository extends JpaRepository<PackageEnrollment
 
     // 3. Kiểm tra học viên có thuộc quyền quản lý của HLV hay không (dùng để chặn xem hồ sơ người khác)
     boolean existsByTrainer_IdAndUser_Id(Long trainerId, Long userId);
+
+    // 4. Đăng ký gần nhất có gán HLV của học viên (xác định HLV mặc định cho kênh tư vấn)
+    java.util.Optional<PackageEnrollment> findFirstByUser_IdAndTrainerIsNotNullOrderByCreatedAtDesc(Long userId);
+
+    // 5. Tất cả đăng ký gói tập có gán HLV của học viên (mới nhất xếp lên đầu)
+    List<PackageEnrollment> findByUser_IdAndTrainerIsNotNullOrderByCreatedAtDesc(Long userId);
 }
