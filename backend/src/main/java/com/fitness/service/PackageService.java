@@ -18,16 +18,18 @@ public class PackageService {
     public List<PackageResponse> getAllActivePackages() {
         List<WorkoutPackage> packages = packageRepository.findByIsActiveTrue();
 
-        return packages.stream().map(pkg -> new PackageResponse(
-                pkg.getId(),
-                pkg.getTitle(),
-                pkg.getPrice(),
-                pkg.getDurationMonths(),
-                pkg.getDescription(),
-                pkg.getImageUrl(),
-                pkg.getBenefits(),
-                pkg.getScheduleDetails(),
-                pkg.getTrainerInfo()
-        )).collect(Collectors.toList());
+        return packages.stream().map(pkg -> PackageResponse.builder()
+                .id(pkg.getId())
+                .title(pkg.getTitle())
+                .price(pkg.getPrice())
+                .durationMonths(pkg.getDurationMonths())
+                .durationDays(pkg.getDurationDays())
+                .ptSessions(pkg.getPtSessions())
+                .description(pkg.getDescription())
+                .imageUrl(pkg.getImageUrl())
+                .benefits(pkg.getBenefits())
+                .scheduleDetails(pkg.getScheduleDetails())
+                .trainerInfo(pkg.getTrainerInfo())
+                .build()).collect(Collectors.toList());
     }
 }

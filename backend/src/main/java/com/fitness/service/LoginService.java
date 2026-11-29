@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -28,19 +29,26 @@ public class LoginService {
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final FileStorageService fileStorageService;
 
-    // Đăng nhập LOCAL: chấp nhận cả Tên đăng nhập (username) lẫn Email trên cùng một ô nhập liệu.
+    // Đăng nhập LOCAL: chấp nhận Email, Tên đăng nhập (username) hoặc SĐT trên cùng một ô nhập liệu.
     public LoginResponse login(LoginRequest request) {
         String identifier = request.getIdentifier() == null ? "" : request.getIdentifier().trim();
         if (identifier.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Vui lòng nhập tên đăng nhập hoặc email"
+                    "Vui lòng nhập số điện thoại, tên đăng nhập hoặc email"
             );
+        }
+        if (PhoneNumbers.looksLikePhone(identifier)) {
+            String normalized = PhoneNumbers.normalize(identifier);
+            if (normalized != null) {
+                identifier = normalized;
+            }
         }
 
         // Chặn tài khoản Google trước khi Spring Security/BCrypt xử lý password null.
-        User found = userRepository.findByEmailIgnoreCaseOrUsernameIgnoreCase(identifier, identifier)
+        User found = userRepository.findByLoginId(identifier)
                 .orElse(null);
         if (found != null && found.getPassword() == null) {
             throw new ResponseStatusException(
@@ -91,8 +99,8 @@ public class LoginService {
                     );
                 }
                 user.setGoogleId(googleId);
-                if (isBlank(user.getAvatarUrl()) && !isBlank(googleInfo.picture())) {
-                    user.setAvatarUrl(googleInfo.picture());
+                if (isGoogleManagedAvatar(user.getAvatarUrl()) && !isBlank(googleInfo.picture())) {
+                    user.setAvatarUrl(fileStorageService.storeGoogleAvatar(googleId, googleInfo.picture()));
                 }
                 // Giữ authProvider=LOCAL nếu tài khoản vốn đăng ký bằng email/mật khẩu.
                 user = userRepository.save(user);
@@ -102,6 +110,9 @@ public class LoginService {
                 String fullName = !isBlank(googleInfo.name())
                         ? googleInfo.name().trim()
                         : email.substring(0, email.indexOf('@'));
+                String avatarUrl = !isBlank(googleInfo.picture())
+                        ? fileStorageService.storeGoogleAvatar(googleId, googleInfo.picture())
+                        : null;
 
                 user = User.builder()
                         .fullName(fullName)
@@ -112,7 +123,7 @@ public class LoginService {
                         .password(null)
                         .role("ROLE_CLIENT")
                         .status("ACTIVE")
-                        .avatarUrl(googleInfo.picture())
+                        .avatarUrl(avatarUrl)
                         .build();
                 user = userRepository.save(user);
             }
@@ -124,8 +135,8 @@ public class LoginService {
                         "Google ID đã được liên kết với email khác"
                 );
             }
-            if (isBlank(user.getAvatarUrl()) && !isBlank(googleInfo.picture())) {
-                user.setAvatarUrl(googleInfo.picture());
+            if (isGoogleManagedAvatar(user.getAvatarUrl()) && !isBlank(googleInfo.picture())) {
+                user.setAvatarUrl(fileStorageService.storeGoogleAvatar(googleId, googleInfo.picture()));
             }
             user = userRepository.save(user);
         }
@@ -159,14 +170,30 @@ public class LoginService {
         return candidate;
     }
 
+    private boolean isGoogleManagedAvatar(String avatarUrl) {
+        if (isBlank(avatarUrl)) {
+            return true;
+        }
+        String trimmed = avatarUrl.trim();
+        if (trimmed.contains("/uploads/" + FileStorageService.GOOGLE_AVATAR_PREFIX)) {
+            return true;
+        }
+        try {
+            URI uri = URI.create(trimmed);
+            return FileStorageService.isTrustedGoogleAvatarHost(uri.getHost());
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 
     @Transactional(readOnly = true)
-    public UserResponse getCurrentUser(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng: " + email));
+    public UserResponse getCurrentUser(String loginId) {
+        User user = userRepository.findByLoginId(loginId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng: " + loginId));
         return UserResponse.fromEntity(user);
     }
 }

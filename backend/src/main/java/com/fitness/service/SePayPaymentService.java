@@ -5,10 +5,9 @@ import com.fitness.config.PaymentProperties;
 import com.fitness.dto.PaymentInfoResponse;
 import com.fitness.dto.SePayWebhookRequest;
 import com.fitness.model.*;
-import com.fitness.repository.OrderRepository;
-import com.fitness.repository.PackageEnrollmentRepository;
-import com.fitness.repository.PaymentRepository;
-import com.fitness.repository.VoucherRepository;
+import com.fitness.repository.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -20,7 +19,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -32,13 +33,18 @@ import java.util.regex.Pattern;
 public class SePayPaymentService {
 
     private static final Pattern PAYMENT_CODE_PATTERN = Pattern.compile("FL(ORD|PKG|POS)\\d+", Pattern.CASE_INSENSITIVE);
+    private static final List<String> ALERT_ROLES = List.of("ROLE_ADMIN", "ADMIN", "ROLE_STAFF", "STAFF");
 
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final PackageEnrollmentRepository enrollmentRepository;
     private final VoucherRepository voucherRepository;
+    private final BankTransactionRepository bankTransactionRepository;
+    private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
     private final PaymentProperties paymentProperties;
     private final ObjectMapper objectMapper;
+    private final EntityManager entityManager;
 
     /**
      * 1. Tạo bản ghi thanh toán VietQR (dùng chung cho ORDER, ENROLLMENT, POS)
@@ -148,7 +154,7 @@ public class SePayPaymentService {
      */
     @Transactional
     public PaymentInfoResponse cancelPayment(String paymentCode, User currentUser) {
-        Payment payment = paymentRepository.findByPaymentCode(paymentCode.trim().toUpperCase(Locale.ROOT))
+        Payment payment = paymentRepository.findByPaymentCodeForUpdate(paymentCode.trim().toUpperCase(Locale.ROOT))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giao dịch: " + paymentCode));
 
         verifyOwnerOrStaffAdmin(payment, currentUser);
@@ -166,7 +172,11 @@ public class SePayPaymentService {
     }
 
     /**
-     * 5. Nhận Webhook biến động số dư từ SePay
+     * 5. Nhận Webhook biến động số dư từ SePay.
+     * - Mọi giao dịch tiền vào đều được ghi vào bank_transactions (kể cả bất thường).
+     * - Chống xử lý trùng bằng unique gateway_transaction_id trong bank_transactions.
+     * - Khóa dòng payment (SELECT ... FOR UPDATE) để 2 webhook đến cùng lúc không cùng thấy PENDING.
+     * - Không bao giờ ném lỗi cho trường hợp bất thường -> luôn trả 200 để SePay không gửi lại.
      */
     @Transactional
     public void handleSePayWebhook(String authorizationHeader, SePayWebhookRequest payload) {
@@ -183,46 +193,19 @@ public class SePayPaymentService {
             return;
         }
 
-        // 5.3. Chống xử lý trùng (Idempotency) theo gatewayTransactionId
-        String gwTxId = payload.resolvedTransactionId();
-        if (gwTxId != null && paymentRepository.findByGatewayTransactionId(gwTxId).isPresent()) {
-            log.info("[SePay Webhook] Giao dịch {} đã được xử lý trước đó, bỏ qua.", gwTxId);
-            return;
-        }
-
-        // 5.4. Trích xuất paymentCode (FLORD / FLPKG / FLPOS)
-        String paymentCode = extractPaymentCode(payload.getCode(), payload.getContent());
-        if (paymentCode == null) {
-            log.warn("[SePay Webhook] Không tìm thấy mã thanh toán FitLife trong content='{}'", payload.getContent());
-            return;
-        }
-
-        Optional<Payment> paymentOpt = paymentRepository.findByPaymentCode(paymentCode);
-        if (paymentOpt.isEmpty()) {
-            log.warn("[SePay Webhook] Không tồn tại Payment với mã {}", paymentCode);
-            return;
-        }
-
-        Payment payment = paymentOpt.get();
-        if (!"PENDING".equals(payment.getStatus())) {
-            log.info("[SePay Webhook] Payment {} đang ở trạng thái {}, không xử lý lại.", paymentCode, payment.getStatus());
-            return;
-        }
-
-        // 5.5. Kiểm tra số tiền thực chuyển >= số tiền cần thanh toán
-        BigDecimal receivedAmount = payload.resolvedAmount();
-        if (receivedAmount == null || receivedAmount.compareTo(payment.getAmount()) < 0) {
-            log.warn("[SePay Webhook] Chuyển thiếu tiền cho {}: nhận={}, yêu cầu={}",
-                    paymentCode, receivedAmount, payment.getAmount());
-            return;
-        }
-
-        String rawJson = serializeQuietly(payload);
-        markPaymentAsPaidAndActivate(payment, gwTxId, payload.getReferenceCode(), rawJson);
+        processIncomingTransfer(
+                payload.resolvedTransactionId(),
+                payload.getReferenceCode(),
+                payload.resolvedAmount(),
+                payload.getCode(),
+                payload.getContent(),
+                payload.getTransactionDate(),
+                serializeQuietly(payload)
+        );
     }
 
     /**
-     * 6. Giả lập đối soát thành công (chỉ dùng khi dev/test local)
+     * 6. Giả lập đối soát thành công (chỉ dùng khi dev/test local) — đi qua đúng luồng webhook thật
      */
     @Transactional
     public PaymentInfoResponse simulatePaidForDev(String paymentCode) {
@@ -230,32 +213,191 @@ public class SePayPaymentService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chế độ giả lập thanh toán đang tắt!");
         }
 
-        Payment payment = paymentRepository.findByPaymentCode(paymentCode.trim().toUpperCase(Locale.ROOT))
+        String code = paymentCode.trim().toUpperCase(Locale.ROOT);
+        Payment payment = paymentRepository.findByPaymentCode(code)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giao dịch: " + paymentCode));
 
         if (!"PENDING".equals(payment.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giao dịch không ở trạng thái PENDING");
         }
 
-        String fakeTxId = "DEV-" + System.currentTimeMillis();
-        markPaymentAsPaidAndActivate(payment, fakeTxId, "DEV-REF-" + payment.getId(), "{\"simulated\":true}");
-        return PaymentInfoResponse.from(payment, paymentProperties.getSepay().getBankName());
+        long now = System.currentTimeMillis();
+        processIncomingTransfer("DEV-" + now, "DEV-REF-" + payment.getId(), payment.getAmount(),
+                code, code, LocalDateTime.now().toString(), "{\"simulated\":true}");
+        Payment refreshed = paymentRepository.findByPaymentCode(code).orElse(payment);
+        return PaymentInfoResponse.from(refreshed, paymentProperties.getSepay().getBankName());
     }
 
     /**
-     * 7. Dùng bởi Scheduler để hết hạn giao dịch quá 10 phút
+     * 7. Dùng bởi Scheduler để hết hạn giao dịch quá hạn (khóa dòng để không đè lên trạng thái PAID từ webhook)
      */
     @Transactional
     public void expireSinglePayment(Payment payment) {
-        if (!"PENDING".equals(payment.getStatus())) return;
-        payment.setStatus("EXPIRED");
-        paymentRepository.save(payment);
-        cancelSourceRecordAndRestoreResources(payment);
+        Payment locked = lockPayment(payment);
+        if (!"PENDING".equals(locked.getStatus())) return;
+        locked.setStatus("EXPIRED");
+        paymentRepository.save(locked);
+        cancelSourceRecordAndRestoreResources(locked);
         log.info("[PaymentScheduler] Đã tự động hết hạn thanh toán {} ({} #{})",
-                payment.getPaymentCode(), payment.getRefType(), payment.getRefId());
+                locked.getPaymentCode(), locked.getRefType(), locked.getRefId());
+    }
+
+    /**
+     * 8. Admin "Kích hoạt lại" gói tập cho khoản chuyển trễ (LATE) thay vì hoàn tiền.
+     * Chỉ áp dụng cho ENROLLMENT / POS; đơn hàng sản phẩm đã hoàn kho nên chỉ có thể hoàn tiền.
+     */
+    @Transactional
+    public void reactivateLatePayment(BankTransaction tx) {
+        if (tx.getPayment() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giao dịch không gắn với mã thanh toán nào");
+        }
+        Payment payment = paymentRepository.findByPaymentCodeForUpdate(tx.getPayment().getPaymentCode())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thanh toán"));
+
+        if (!"ENROLLMENT".equals(payment.getRefType()) && !"POS".equals(payment.getRefType())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Chỉ kích hoạt lại được gói tập. Đơn hàng sản phẩm đã hoàn kho, vui lòng hoàn tiền.");
+        }
+        if (!"EXPIRED".equals(payment.getStatus()) && !"CANCELLED".equals(payment.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Thanh toán đang ở trạng thái " + payment.getStatus() + ", không thể kích hoạt lại");
+        }
+
+        PackageEnrollment enrollment = enrollmentRepository.findById(payment.getRefId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đăng ký gói tập"));
+        if (enrollment.getStatus() != EnrollmentStatus.CANCELLED
+                && enrollment.getStatus() != EnrollmentStatus.PENDING_PAYMENT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Gói tập đang ở trạng thái " + enrollment.getStatus() + ", không thể kích hoạt lại");
+        }
+
+        payment.setStatus("PAID");
+        payment.setPaidAt(LocalDateTime.now());
+        payment.setGatewayTransactionId(tx.getGatewayTransactionId());
+        payment.setGatewayReferenceCode(tx.getGatewayReferenceCode());
+        payment.setGatewayRawPayload(tx.getRawPayload());
+        paymentRepository.save(payment);
+
+        enrollment.setStatus(EnrollmentStatus.ACTIVE);
+        enrollmentRepository.save(enrollment);
+
+        if (payment.getUser() != null) {
+            notify(payment.getUser(), "INFO",
+                    "Gói tập đã được kích hoạt",
+                    "Khoản chuyển " + formatVnd(tx.getAmount()) + " cho mã " + payment.getPaymentCode()
+                            + " đã được ghi nhận. Gói tập của bạn đã được kích hoạt.",
+                    "/client/my-packages");
+        }
+    }
+
+    // ==================== XỬ LÝ GIAO DỊCH TIỀN VÀO ====================
+
+    private void processIncomingTransfer(String gwTxId, String refCode, BigDecimal amount, String codeField,
+                                         String contentField, String transactionDate, String rawJson) {
+        // 1. Chống xử lý trùng: SePay gửi lại cùng 1 giao dịch -> bỏ qua
+        if (gwTxId != null && bankTransactionRepository.findByGatewayTransactionId(gwTxId).isPresent()) {
+            log.info("[SePay Webhook] Giao dịch {} đã được ghi nhận trước đó, bỏ qua.", gwTxId);
+            return;
+        }
+
+        BigDecimal received = amount != null ? amount : BigDecimal.ZERO;
+        String paymentCode = extractPaymentCode(codeField, contentField);
+
+        BankTransaction tx = BankTransaction.builder()
+                .gatewayTransactionId(gwTxId)
+                .gatewayReferenceCode(refCode)
+                .amount(received)
+                .content(contentField)
+                .paymentCode(paymentCode)
+                .transactionDate(transactionDate)
+                .rawPayload(rawJson)
+                .build();
+
+        // 2. Không có mã FitLife trong nội dung -> UNMATCHED
+        Optional<Payment> paymentOpt = paymentCode == null
+                ? Optional.empty()
+                : paymentRepository.findByPaymentCodeForUpdate(paymentCode); // khóa dòng
+        if (paymentOpt.isEmpty()) {
+            setDetected(tx, BankTransaction.UNMATCHED, received);
+            bankTransactionRepository.saveAndFlush(tx);
+            log.warn("[SePay Webhook] Không khớp mã thanh toán: code={}, content='{}'", paymentCode, contentField);
+            alertStaff(tx, null);
+            return;
+        }
+
+        Payment payment = paymentOpt.get();
+        tx.setPayment(payment);
+        tx.setUser(payment.getUser());
+
+        String status = payment.getStatus();
+        if ("PAID".equals(status)) {
+            // Mã đã thanh toán -> khoản này là chuyển trùng
+            setDetected(tx, BankTransaction.DUPLICATE, received);
+        } else if (!"PENDING".equals(status)) {
+            // EXPIRED / CANCELLED -> chuyển trễ / chuyển sau khi hủy
+            setDetected(tx, BankTransaction.LATE, received);
+        } else if (received.compareTo(payment.getAmount()) < 0) {
+            // Chuyển thiếu: giữ đơn ở PENDING, ghi nhận để hoàn tiền
+            setDetected(tx, BankTransaction.UNDERPAID, received);
+        } else {
+            BigDecimal excess = received.subtract(payment.getAmount());
+            boolean overpaid = excess.compareTo(BigDecimal.ZERO) > 0;
+            setDetected(tx, overpaid ? BankTransaction.OVERPAID : BankTransaction.MATCHED,
+                    overpaid ? excess : null);
+            markPaymentAsPaidAndActivate(payment, gwTxId, refCode, rawJson);
+        }
+
+        bankTransactionRepository.saveAndFlush(tx);
+
+        if (tx.needsAction()) {
+            log.warn("[SePay Webhook] Giao dịch bất thường {}: code={}, amount={}, payment status={}",
+                    tx.getStatus(), paymentCode, received, status);
+            // Chỉ báo Admin/Staff xử lý, không gửi thông báo cho khách
+            alertStaff(tx, payment);
+        }
+    }
+
+    private static void setDetected(BankTransaction tx, String status, BigDecimal refundAmount) {
+        tx.setStatus(status);
+        tx.setDetectedStatus(status);
+        tx.setRefundAmount(refundAmount);
+    }
+
+    private void alertStaff(BankTransaction tx, Payment payment) {
+        String code = tx.getPaymentCode() != null ? tx.getPaymentCode() : "(không có mã)";
+        User customer = payment != null ? payment.getUser() : null;
+        String who = customer == null ? "không xác định"
+                : customer.getFullName() + (customer.getPhone() != null ? " (" + customer.getPhone() + ")" : "");
+        String title = "Giao dịch cần đối soát: " + tx.getStatus();
+        String message = "Nhận " + formatVnd(tx.getAmount()) + " — mã " + code + " — khách: " + who
+                + ". Số tiền dư/cần xử lý: " + formatVnd(tx.getRefundAmount()) + ".";
+        for (User staff : userRepository.findByRoleIn(ALERT_ROLES)) {
+            boolean isAdmin = staff.getRole() != null && staff.getRole().toUpperCase(Locale.ROOT).contains("ADMIN");
+            notify(staff, "URGENT", title, message, isAdmin ? "/admin/reconciliation" : null);
+        }
+    }
+
+    private void notify(User user, String severity, String title, String message, String link) {
+        notificationRepository.save(Notification.builder()
+                .user(user)
+                .type("PAYMENT")
+                .severity(severity)
+                .title(title.length() > 200 ? title.substring(0, 200) : title)
+                .message(message)
+                .link(link)
+                .build());
     }
 
     // ==================== HELPER NỘI BỘ ====================
+
+    private Payment lockPayment(Payment payment) {
+        if (entityManager.contains(payment)) {
+            entityManager.refresh(payment, LockModeType.PESSIMISTIC_WRITE);
+            return payment;
+        }
+        Payment locked = entityManager.find(Payment.class, payment.getId(), LockModeType.PESSIMISTIC_WRITE);
+        return locked != null ? locked : payment;
+    }
 
     private void markPaymentAsPaidAndActivate(Payment payment, String gwTxId, String refCode, String rawJson) {
         payment.setStatus("PAID");
@@ -360,6 +502,12 @@ public class SePayPaymentService {
 
     private String urlEncode(String value) {
         return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
+    }
+
+    private static String formatVnd(BigDecimal amount) {
+        if (amount == null) return "0 ₫";
+        return NumberFormat.getInstance(Locale.forLanguageTag("vi-VN"))
+                .format(amount.setScale(0, RoundingMode.HALF_UP)) + " ₫";
     }
 
     private void verifyOwnerOrStaffAdmin(Payment payment, User currentUser) {

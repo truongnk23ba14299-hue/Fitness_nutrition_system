@@ -4,11 +4,11 @@ import com.fitness.config.PaymentProperties;
 import com.fitness.dto.OrderItemRequest;
 import com.fitness.dto.OrderRequest;
 import com.fitness.dto.OrderResponse;
-import com.fitness.dto.OrderSummaryResponse;
 import com.fitness.dto.PaymentInfoResponse;
 import com.fitness.dto.ValidateVoucherResponse;
 import com.fitness.model.Order;
 import com.fitness.model.OrderItem;
+import com.fitness.model.Payment;
 import com.fitness.model.Product;
 import com.fitness.model.User;
 import com.fitness.repository.OrderRepository;
@@ -37,22 +37,37 @@ public class OrderService {
     private final PaymentRepository paymentRepository;
     private final PaymentProperties paymentProperties;
 
+    /**
+     * GET /api/orders/my-orders — trả đầy đủ OrderResponse (items, trạng thái thanh toán, thông tin QR)
+     * để frontend không phải gọi thêm /my-orders/{id} cho từng đơn.
+     */
     @Transactional(readOnly = true)
-    public List<OrderSummaryResponse> getMyOrders(User user) {
-        return orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
-                .stream()
-                .map(this::mapToSummary)
+    public List<OrderResponse> getMyOrders(User user) {
+        List<Order> orders = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        if (orders.isEmpty()) return List.of();
+
+        // Payment mới nhất của mỗi đơn, lấy trong 1 truy vấn
+        String bankName = paymentProperties.getSepay().getBankName();
+        Map<Long, Payment> latestPaymentByOrder = new HashMap<>();
+        List<Long> orderIds = orders.stream().map(Order::getId).toList();
+        for (Payment p : paymentRepository.findByRefTypeAndRefIdIn("ORDER", orderIds)) {
+            latestPaymentByOrder.merge(p.getRefId(), p, (a, b) -> isNewer(b, a) ? b : a);
+        }
+
+        return orders.stream()
+                .map(o -> {
+                    Payment p = latestPaymentByOrder.get(o.getId());
+                    return mapToResponse(o, p != null ? PaymentInfoResponse.from(p, bankName) : null);
+                })
                 .toList();
     }
 
-    private OrderSummaryResponse mapToSummary(Order order) {
-        return new OrderSummaryResponse(
-                order.getId(),
-                order.getOrderStatus().name(),
-                order.getTotalAmount(),
-                order.getItems().size(),
-                order.getCreatedAt()
-        );
+    private static boolean isNewer(Payment candidate, Payment current) {
+        if (candidate.getCreatedAt() != null && current.getCreatedAt() != null
+                && !candidate.getCreatedAt().equals(current.getCreatedAt())) {
+            return candidate.getCreatedAt().isAfter(current.getCreatedAt());
+        }
+        return candidate.getId() != null && current.getId() != null && candidate.getId() > current.getId();
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +84,34 @@ public class OrderService {
 
     @Transactional
     public OrderResponse createOrder(OrderRequest req, User user) {
+        return createOrder(req, user, null);
+    }
+
+    /**
+     * Tạo đơn có chống trùng: cùng user + cùng Idempotency-Key -> trả lại đúng đơn & mã QR cũ.
+     */
+    @Transactional
+    public OrderResponse createOrder(OrderRequest req, User user, String idempotencyKey) {
+        if (idempotencyKey != null) {
+            Optional<Order> existing = orderRepository.findByUserIdAndIdempotencyKey(user.getId(), idempotencyKey);
+            if (existing.isPresent()) {
+                return toReplayResponse(existing.get());
+            }
+        }
+
+        // COD (nhận hàng trả tiền) chỉ cho tài khoản đã được lễ tân xác thực SĐT tại quầy
+        String requestedMethod = (req.paymentMethod() == null || req.paymentMethod().isBlank())
+                ? "COD" : req.paymentMethod().trim().toUpperCase(Locale.ROOT);
+        boolean wantsCod = !"VIETQR".equals(requestedMethod) && !"TRANSFER".equals(requestedMethod);
+        if (wantsCod && !user.hasVerifiedPhone()) {
+            throw new com.fitness.Exception.CodedResponseException(
+                    HttpStatus.FORBIDDEN,
+                    "PHONE_NOT_VERIFIED",
+                    "Thanh toán khi nhận hàng (COD) cần xác thực số điện thoại tại quầy lễ tân. "
+                            + "Vui lòng chọn chuyển khoản VietQR để đặt hàng ngay."
+            );
+        }
+
         Map<Long, Integer> productQty = mergeItems(req.items());
         Map<Long, Product> productMap = productRepository
                 .findAllByIdForUpdate(productQty.keySet())
@@ -77,6 +120,7 @@ public class OrderService {
 
         Order order = new Order();
         order.setUser(user);
+        order.setIdempotencyKey(idempotencyKey);
         order.setReceiverName(req.receiverName().trim());
         order.setPhone(req.phone().trim());
         order.setShippingAddress(req.shippingAddress().trim());
@@ -206,6 +250,25 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid product price: " + product.getName());
         }
+    }
+
+    /**
+     * Dùng khi 2 request cùng Idempotency-Key đến đồng thời: request sau vấp unique constraint,
+     * controller gọi hàm này để trả lại đơn mà request trước đã tạo.
+     */
+    @Transactional(readOnly = true)
+    public Optional<OrderResponse> findByIdempotencyKey(User user, String idempotencyKey) {
+        if (idempotencyKey == null) return Optional.empty();
+        return orderRepository.findByUserIdAndIdempotencyKey(user.getId(), idempotencyKey)
+                .map(this::toReplayResponse);
+    }
+
+    private OrderResponse toReplayResponse(Order order) {
+        PaymentInfoResponse paymentInfo = paymentRepository
+                .findTopByRefTypeAndRefIdOrderByCreatedAtDesc("ORDER", order.getId())
+                .map(p -> PaymentInfoResponse.from(p, paymentProperties.getSepay().getBankName()))
+                .orElse(null);
+        return mapToResponse(order, paymentInfo);
     }
 
     private OrderResponse mapToResponse(Order order, PaymentInfoResponse paymentInfo) {

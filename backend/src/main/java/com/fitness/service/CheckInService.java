@@ -49,10 +49,23 @@ public class CheckInService {
                 ));
 
 
-        if ("LOCKED".equalsIgnoreCase(member.getStatus()) || "INACTIVE".equalsIgnoreCase(member.getStatus())) {
+        if ("LOCKED".equalsIgnoreCase(member.getStatus())
+                || "BANNED".equalsIgnoreCase(member.getStatus())
+                || "INACTIVE".equalsIgnoreCase(member.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Tài khoản học viên (" + member.getFullName() + ") đang bị khóa hoặc ngưng hoạt động!"
+            );
+        }
+
+        // SĐT chưa được lễ tân xác thực -> chưa cho vào tập (lễ tân đối chiếu CCCD, bấm "Xác thực & check-in")
+        if (!member.hasVerifiedPhone()) {
+            throw new com.fitness.Exception.CodedResponseException(
+                    HttpStatus.CONFLICT,
+                    "PHONE_NOT_VERIFIED",
+                    "Hội viên " + member.getFullName() + " chưa xác thực số điện thoại"
+                            + (member.getPhone() != null ? " (" + member.getPhone() + ")" : " (chưa có SĐT)")
+                            + ". Vui lòng đối chiếu SĐT/CCCD rồi xác thực trước khi check-in."
             );
         }
 
@@ -72,20 +85,30 @@ public class CheckInService {
             );
         }
 
+        LocalDate today = LocalDate.now();
         PackageEnrollment enrollment = null;
         if (request.enrollmentId() != null) {
-            enrollment = packageEnrollmentRepository.findById(request.enrollmentId()).orElse(null);
+            enrollment = packageEnrollmentRepository.findById(request.enrollmentId())
+                    .filter(e -> e.getUser() != null && e.getUser().getId().equals(member.getId()))
+                    .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
+                    .filter(e -> e.getEndDate() != null && !e.getEndDate().isBefore(today))
+                    .orElse(null);
         }
 
-  
         if (enrollment == null) {
             List<PackageEnrollment> enrollments = packageEnrollmentRepository.findByUserId(member.getId());
-            LocalDate today = LocalDate.now();
             enrollment = enrollments.stream()
                     .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
                     .filter(e -> e.getEndDate() != null && !e.getEndDate().isBefore(today))
                     .findFirst()
                     .orElse(null);
+        }
+
+        if (enrollment == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Hội viên " + member.getFullName() + " hiện không có gói tập đang hoạt động hoặc gói tập đã hết hạn!"
+            );
         }
 
 

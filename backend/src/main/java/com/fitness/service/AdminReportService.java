@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -101,19 +102,18 @@ public class AdminReportService {
     // 2. GET /api/admin/reports/revenue (API #50)
     @Transactional(readOnly = true)
     public RevenueReportResponse getRevenueReport(LocalDate from, LocalDate to, String groupBy) {
-        LocalDate start = (from != null) ? from : LocalDate.now().minusMonths(6).withDayOfMonth(1);
-        LocalDate end = (to != null) ? to : LocalDate.now();
-
         var enrollments = enrollmentRepository.findAll().stream()
                 .filter(this::isPaidEnrollment)
                 .filter(e -> e.getCreatedAt() != null)
-                .filter(e -> !e.getCreatedAt().toLocalDate().isBefore(start) && !e.getCreatedAt().toLocalDate().isAfter(end))
+                .filter(e -> from == null || !e.getCreatedAt().toLocalDate().isBefore(from))
+                .filter(e -> to == null || !e.getCreatedAt().toLocalDate().isAfter(to))
                 .toList();
 
         var orders = orderRepository.findAll().stream()
                 .filter(this::isCountableOrder)
                 .filter(o -> o.getCreatedAt() != null)
-                .filter(o -> !o.getCreatedAt().toLocalDate().isBefore(start) && !o.getCreatedAt().toLocalDate().isAfter(end))
+                .filter(o -> from == null || !o.getCreatedAt().toLocalDate().isBefore(from))
+                .filter(o -> to == null || !o.getCreatedAt().toLocalDate().isAfter(to))
                 .toList();
 
         BigDecimal packageTotal = enrollments.stream()
@@ -126,31 +126,31 @@ public class AdminReportService {
 
         BigDecimal grandTotal = packageTotal.add(productTotal);
 
-        // Gom nhóm theo tháng (VD: "11/2026")
+        // Gom nhóm theo tháng (sắp xếp chuẩn theo YearMonth, hiển thị "MM/yyyy")
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/yyyy");
-        Map<String, BigDecimal> packageByMonth = new TreeMap<>();
-        Map<String, BigDecimal> productByMonth = new TreeMap<>();
+        Map<YearMonth, BigDecimal> packageByMonth = new TreeMap<>();
+        Map<YearMonth, BigDecimal> productByMonth = new TreeMap<>();
 
         for (PackageEnrollment e : enrollments) {
-            String key = e.getCreatedAt().format(formatter);
+            YearMonth ym = YearMonth.from(e.getCreatedAt());
             BigDecimal val = e.getTotalPrice() != null ? e.getTotalPrice() : BigDecimal.ZERO;
-            packageByMonth.merge(key, val, BigDecimal::add);
+            packageByMonth.merge(ym, val, BigDecimal::add);
         }
 
         for (Order o : orders) {
-            String key = o.getCreatedAt().format(formatter);
+            YearMonth ym = YearMonth.from(o.getCreatedAt());
             BigDecimal val = o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO;
-            productByMonth.merge(key, val, BigDecimal::add);
+            productByMonth.merge(ym, val, BigDecimal::add);
         }
 
-        Set<String> allPeriods = new TreeSet<>(packageByMonth.keySet());
+        Set<YearMonth> allPeriods = new TreeSet<>(packageByMonth.keySet());
         allPeriods.addAll(productByMonth.keySet());
 
         List<RevenueDataPoint> points = new ArrayList<>();
-        for (String p : allPeriods) {
-            BigDecimal pkg = packageByMonth.getOrDefault(p, BigDecimal.ZERO);
-            BigDecimal prd = productByMonth.getOrDefault(p, BigDecimal.ZERO);
-            points.add(new RevenueDataPoint(p, pkg, prd, pkg.add(prd)));
+        for (YearMonth ym : allPeriods) {
+            BigDecimal pkg = packageByMonth.getOrDefault(ym, BigDecimal.ZERO);
+            BigDecimal prd = productByMonth.getOrDefault(ym, BigDecimal.ZERO);
+            points.add(new RevenueDataPoint(ym.format(formatter), pkg, prd, pkg.add(prd)));
         }
 
         return RevenueReportResponse.builder()

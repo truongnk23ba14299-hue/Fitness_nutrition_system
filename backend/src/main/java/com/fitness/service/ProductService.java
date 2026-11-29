@@ -1,4 +1,5 @@
 package com.fitness.service;
+import com.fitness.Exception.ResourceNotFoundException;
 import com.fitness.dto.ProductResponse;
 import com.fitness.dto.ProductDetailResponse;
 import com.fitness.model.Product;
@@ -14,12 +15,16 @@ public class ProductService {
 
     public List<ProductResponse> getAllProducts(){
         List<Product> products = productRepository.findAll();
-        return products.stream().map(ProductResponse::fromEntity).toList();
+        return products.stream()
+                .filter(p -> p.getProductStatus() != Product.ProductStatus.INACTIVE
+                        && p.getProductStatus() != Product.ProductStatus.DISCONTINUED)
+                .map(ProductResponse::fromEntity)
+                .toList();
     }
 
     public ProductDetailResponse getProductById(Long id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new IllegalStateException("Không tìm thấy sản phẩm với id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm với id: " + id));
         return ProductDetailResponse.fromEntity(product);
     }
 

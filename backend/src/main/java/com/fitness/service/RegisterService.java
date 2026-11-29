@@ -1,11 +1,16 @@
 package com.fitness.service;
 
-import com.fitness.dto.RegisterRequest;
-import com.fitness.dto.RegisterResponse;
+import com.fitness.dto.LoginResponse;
+import com.fitness.dto.PhoneRegisterRequest;
+import com.fitness.dto.UserResponse;
 import com.fitness.model.User;
 import com.fitness.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,46 +22,45 @@ public class RegisterService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final com.fitness.config.JwtTokenProvider jwtTokenProvider;
 
+    /**
+     * POST /api/auth/register-phone — đăng ký bằng SĐT + mật khẩu, đăng nhập luôn.
+     * Tài khoản ở trạng thái "SĐT chưa xác thực" cho tới khi lễ tân xác thực tại quầy.
+     */
     @Transactional
-    public RegisterResponse register(RegisterRequest request) {
-        // 1. Kiểm tra mật khẩu xác nhận
+    public LoginResponse registerWithPhone(PhoneRegisterRequest request) {
         if (!request.password().equals(request.confirmPassword())) {
-            throw new IllegalArgumentException("Mật khẩu xác nhận không khớp!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu xác nhận không khớp!");
         }
 
-        // 2. Chuẩn hóa username và kiểm tra trùng lặp (không phân biệt hoa thường)
-        String username = request.username().trim().toLowerCase(Locale.ROOT);
-        if (userRepository.existsByUsernameIgnoreCase(username)) {
-            throw new IllegalArgumentException("Tên đăng nhập này đã được sử dụng!");
+        String phone = PhoneNumbers.requireValid(request.phone());
+        if (userRepository.existsByPhone(phone)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Số điện thoại này đã được đăng ký. Vui lòng đăng nhập, hoặc liên hệ quầy lễ tân nếu đây là số của bạn.");
         }
 
-        // 3. Email không bắt buộc: để trống thì tự sinh email nội bộ username@fitlife.local
-        String email = (request.email() != null && !request.email().isBlank())
-                ? request.email().trim().toLowerCase(Locale.ROOT)
-                : username + "@fitlife.local";
-
-        if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email này đã được sử dụng!");
+        String email = null;
+        if (request.email() != null && !request.email().isBlank()) {
+            email = request.email().trim().toLowerCase(Locale.ROOT);
+            if (userRepository.existsByEmailIgnoreCase(email)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email này đã được sử dụng!");
+            }
         }
 
-        // 4. Tạo tài khoản LOCAL mới với mật khẩu đã mã hóa BCrypt
-        User user = User.builder()
+        User user = userRepository.save(User.builder()
                 .fullName(request.fullName().trim())
-                .username(username)
+                .phone(phone)
+                .phoneVerified(false)
                 .email(email)
                 .password(passwordEncoder.encode(request.password()))
-                .authProvider("LOCAL")
+                .authProvider("PHONE")
                 .role("ROLE_CLIENT")
                 .status("ACTIVE")
-                .build();
+                .build());
 
-        User savedUser = userRepository.save(user);
-
-        return new RegisterResponse(
-                "Đăng ký tài khoản thành công!",
-                savedUser.getFullName(),
-                savedUser.getEmail()
-        );
+        Authentication authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+        String jwt = jwtTokenProvider.generateToken(authentication);
+        return new LoginResponse(jwt, "Bearer", UserResponse.fromEntity(user));
     }
 }

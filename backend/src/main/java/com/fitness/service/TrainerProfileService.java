@@ -48,7 +48,7 @@ public class TrainerProfileService {
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn chưa đăng nhập");
         }
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByLoginId(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Không tìm thấy tài khoản người dùng!"));

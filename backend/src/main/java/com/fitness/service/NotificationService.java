@@ -65,7 +65,7 @@ public class NotificationService {
 
     // Helper: Tìm User theo Email từ JWT
     private User getUserByEmail(String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findByLoginId(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, 
                         "Không tìm thấy tài khoản người dùng!"));

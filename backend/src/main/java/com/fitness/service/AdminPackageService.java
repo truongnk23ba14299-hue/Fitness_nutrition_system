@@ -31,13 +31,16 @@ public class AdminPackageService {
     @Transactional
     public WorkoutPackage createPackage(CreatePackageRequest request) {
         WorkoutPackage workoutPackage = new WorkoutPackage();
-        workoutPackage.setTitle(request.getTitle());
+        workoutPackage.setTitle(request.getTitle().trim());
         workoutPackage.setDescription(request.getDescription());
         workoutPackage.setPrice(request.getPrice());
-        workoutPackage.setDurationMonths(request.getDurationMonths());
+        workoutPackage.setDurationMonths(request.getDurationMonths() != null ? request.getDurationMonths() : 0);
+        workoutPackage.setDurationDays(request.getDurationDays());
+        workoutPackage.setPtSessions(request.getPtSessions() != null ? Math.max(0, request.getPtSessions()) : 0);
         workoutPackage.setImageUrl(request.getImageUrl());
         workoutPackage.setBenefits(request.getBenefits());
         workoutPackage.setScheduleDetails(request.getScheduleDetails());
+        workoutPackage.setTrainerInfo(request.getTrainerInfo());
 
         // Mặc định là true (đang mở) nếu Admin không truyền lên
         workoutPackage.setIsActive(request.getIsActive() != null ? request.getIsActive() : true);

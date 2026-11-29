@@ -14,8 +14,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -34,8 +36,24 @@ public class PackageEnrollmentService {
     // 1. Đăng ký mua gói tập (hỗ trợ nối hạn + Voucher + VietQR SePay / CASH chờ quầy)
     @Transactional
     public EnrollmentResponse enrollPackage(String userEmail, EnrollmentRequest request) {
-        User user = userRepository.findByEmail(userEmail)
+        return enrollPackage(userEmail, request, null);
+    }
+
+    /**
+     * Đăng ký có chống trùng: cùng user + cùng Idempotency-Key -> trả lại đúng đăng ký & mã QR cũ.
+     */
+    @Transactional
+    public EnrollmentResponse enrollPackage(String userEmail, EnrollmentRequest request, String idempotencyKey) {
+        User user = userRepository.findByLoginId(userEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản người dùng"));
+
+        if (idempotencyKey != null) {
+            Optional<PackageEnrollment> existing =
+                    enrollmentRepository.findByUserIdAndIdempotencyKey(user.getId(), idempotencyKey);
+            if (existing.isPresent()) {
+                return toResponse(existing.get(), findLatestPaymentInfo(existing.get().getId()));
+            }
+        }
 
         WorkoutPackage pkg = packageRepository.findById(request.packageId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -44,7 +62,9 @@ public class PackageEnrollmentService {
         if (!Boolean.TRUE.equals(pkg.getIsActive())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gói tập này hiện đang tạm ngưng mở bán");
         }
-        if (pkg.getDurationMonths() == null || pkg.getDurationMonths() <= 0) {
+        boolean isDayPass = (pkg.getDurationDays() != null && pkg.getDurationDays() > 0)
+                || (pkg.getDurationMonths() != null && pkg.getDurationMonths() == 0);
+        if (!isDayPass && (pkg.getDurationMonths() == null || pkg.getDurationMonths() <= 0)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời hạn gói tập không hợp lệ");
         }
 
@@ -66,7 +86,14 @@ public class PackageEnrollmentService {
         LocalDate start = (latestActiveEnd != null && !requestedStart.isAfter(latestActiveEnd))
                 ? latestActiveEnd.plusDays(1)
                 : requestedStart;
-        LocalDate end = start.plusMonths(pkg.getDurationMonths());
+        LocalDate end;
+        if (pkg.getDurationDays() != null && pkg.getDurationDays() > 0) {
+            end = start.plusDays(Math.max(0, pkg.getDurationDays() - 1));
+        } else if (pkg.getDurationMonths() != null && pkg.getDurationMonths() == 0) {
+            end = start;
+        } else {
+            end = start.plusMonths(pkg.getDurationMonths());
+        }
 
         // Tính tiền & áp Voucher hoàn toàn tại Server (không tin số tiền FE gửi)
         BigDecimal subtotal = pkg.getPrice() != null ? pkg.getPrice() : BigDecimal.ZERO;
@@ -90,8 +117,10 @@ public class PackageEnrollmentService {
                 ? EnrollmentStatus.ACTIVE
                 : EnrollmentStatus.PENDING_PAYMENT;
 
+        int ptSessions = pkg.getPtSessions() != null ? Math.max(0, pkg.getPtSessions()) : 0;
         PackageEnrollment enrollment = PackageEnrollment.builder()
                 .user(user)
+                .idempotencyKey(idempotencyKey)
                 .workoutPackage(pkg)
                 .trainer(trainer)
                 .subtotal(subtotal)
@@ -101,6 +130,8 @@ public class PackageEnrollmentService {
                 .paymentMethod(paymentMethod)
                 .startDate(start)
                 .endDate(end)
+                .ptSessionsTotal(ptSessions)
+                .ptSessionsRemaining(ptSessions)
                 .status(initialStatus)
                 .notes(request.notes())
                 .build();
@@ -119,7 +150,7 @@ public class PackageEnrollmentService {
     // 2. Lấy danh sách gói tập mà người dùng đã đăng ký
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getMyEnrollments(String userEmail) {
-        User user = userRepository.findByEmail(userEmail)
+        User user = userRepository.findByLoginId(userEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản người dùng"));
 
         return enrollmentRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
@@ -142,9 +173,30 @@ public class PackageEnrollmentService {
         long expiredCount = list.stream().filter(e -> e.getStatus() == EnrollmentStatus.EXPIRED).count();
         long cancelledCount = list.stream().filter(e -> e.getStatus() == EnrollmentStatus.CANCELLED).count();
 
-        List<EnrollmentResponse> dtoList = list.stream()
-                .map(e -> toResponse(e, null))
-                .toList();
+        Map<Long, Payment> paymentMap = new HashMap<>();
+        if (!list.isEmpty()) {
+            List<Long> ids = list.stream().map(PackageEnrollment::getId).toList();
+            String bankName = paymentProperties.getSepay().getBankName();
+            for (Payment p : paymentRepository.findByRefTypeInAndRefIdIn(List.of("ENROLLMENT", "POS"), ids)) {
+                paymentMap.merge(p.getRefId(), p, (a, b) ->
+                        (b.getCreatedAt() != null && (a.getCreatedAt() == null || b.getCreatedAt().isAfter(a.getCreatedAt()))) ? b : a);
+            }
+            List<EnrollmentResponse> dtoList = list.stream()
+                    .map(e -> {
+                        Payment p = paymentMap.get(e.getId());
+                        return toResponse(e, p != null ? PaymentInfoResponse.from(p, bankName) : null);
+                    })
+                    .toList();
+
+            return new AdminEnrollmentReportResponse(
+                    totalRevenue,
+                    list.size(),
+                    activeCount,
+                    expiredCount,
+                    cancelledCount,
+                    dtoList
+            );
+        }
 
         return new AdminEnrollmentReportResponse(
                 totalRevenue,
@@ -152,7 +204,7 @@ public class PackageEnrollmentService {
                 activeCount,
                 expiredCount,
                 cancelledCount,
-                dtoList
+                List.of()
         );
     }
 
@@ -210,11 +262,21 @@ public class PackageEnrollmentService {
                 .orElse(null);
     }
 
+    // Dùng khi 2 request cùng Idempotency-Key đến đồng thời (request sau vấp unique constraint)
+    @Transactional(readOnly = true)
+    public Optional<EnrollmentResponse> findByIdempotencyKey(String userEmail, String idempotencyKey) {
+        if (idempotencyKey == null) return Optional.empty();
+        return userRepository.findByLoginId(userEmail)
+                .flatMap(u -> enrollmentRepository.findByUserIdAndIdempotencyKey(u.getId(), idempotencyKey))
+                .map(e -> toResponse(e, findLatestPaymentInfo(e.getId())));
+    }
+
     private EnrollmentResponse toResponse(PackageEnrollment e, PaymentInfoResponse paymentInfo) {
+        WorkoutPackage pkg = e.getWorkoutPackage();
         return new EnrollmentResponse(
                 e.getId(),
-                e.getWorkoutPackage().getId(),
-                e.getWorkoutPackage().getTitle(),
+                pkg.getId(),
+                pkg.getTitle(),
                 e.getUser().getFullName(),
                 e.getUser().getEmail(),
                 e.getTotalPrice(),
@@ -227,7 +289,10 @@ public class PackageEnrollmentService {
                 e.getDiscountAmount(),
                 e.getVoucherCode(),
                 e.getPaymentMethod(),
-                paymentInfo
+                paymentInfo,
+                pkg.getDurationMonths(),
+                pkg.getScheduleDetails(),
+                pkg.getBenefits()
         );
     }
 }

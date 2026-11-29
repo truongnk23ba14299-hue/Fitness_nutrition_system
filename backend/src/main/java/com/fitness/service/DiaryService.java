@@ -1,6 +1,5 @@
 package com.fitness.service;
 
-import com.fitness.Exception.ResourceNotFoundException;
 import com.fitness.dto.DiaryEntryRequest;
 import com.fitness.dto.DiaryEntryResponse;
 import com.fitness.model.DiaryEntry;
@@ -14,19 +13,26 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class DiaryService {
 
+    private static final Pattern TIME_PATTERN = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$"); // HH:mm
+    private static final int MAX_CALORIES = 10_000;
+
     private final DiaryEntryRepository diaryEntryRepository;
     private final UserRepository userRepository;
 
+    // GET /api/diary?date=yyyy-MM-dd (mặc định hôm nay)
     @Transactional(readOnly = true)
     public List<DiaryEntryResponse> getDiaryByDate(String email, LocalDate date) {
-        User user = getUserByEmail(email);
+        User user = getUser(email);
         LocalDate targetDate = date != null ? date : LocalDate.now();
 
         return diaryEntryRepository
@@ -36,54 +42,67 @@ public class DiaryService {
                 .toList();
     }
 
+    // POST /api/diary
     @Transactional
     public DiaryEntryResponse createDiaryEntry(String email, DiaryEntryRequest request) {
-        User user = getUserByEmail(email);
+        User user = getUser(email);
         String entryType = request.getEntryType().trim().toUpperCase(Locale.ROOT);
 
         if (!entryType.equals("MEAL") && !entryType.equals("WORKOUT")) {
-            throw new IllegalArgumentException(
-                    "Loại nhật ký chỉ được là MEAL hoặc WORKOUT"
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại nhật ký chỉ được là MEAL hoặc WORKOUT");
+        }
+
+        String title = request.getTitle().trim();
+        if (title.length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tiêu đề tối đa 200 ký tự");
+        }
+        if (request.getCalories() > MAX_CALORIES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lượng calo tối đa " + MAX_CALORIES + " kcal cho một mục");
+        }
+
+        LocalDate entryDate = request.getEntryDate() != null ? request.getEntryDate() : LocalDate.now();
+        if (entryDate.isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể ghi nhật ký cho ngày trong tương lai");
+        }
+
+        String loggedTime = request.getLoggedTime() == null || request.getLoggedTime().isBlank()
+                ? LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+                : request.getLoggedTime().trim();
+        if (!TIME_PATTERN.matcher(loggedTime).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giờ ghi nhận phải có dạng HH:mm");
         }
 
         DiaryEntry entry = DiaryEntry.builder()
                 .user(user)
-                .entryDate(request.getEntryDate() != null
-                        ? request.getEntryDate() : LocalDate.now())
+                .entryDate(entryDate)
                 .entryType(entryType)
-                .title(request.getTitle().trim())
+                .title(title)
                 .calories(request.getCalories())
-                .loggedTime(request.getLoggedTime())
+                .loggedTime(loggedTime)
                 .build();
 
         return toResponse(diaryEntryRepository.save(entry));
     }
 
+    // DELETE /api/diary/{id} — chỉ xóa được nhật ký của chính mình
     @Transactional
     public void deleteDiaryEntry(String email, Long id) {
-        User user = getUserByEmail(email);
+        User user = getUser(email);
 
         DiaryEntry entry = diaryEntryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Không tìm thấy nhật ký với id = " + id
-                ));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Không tìm thấy nhật ký với id = " + id));
 
         if (!entry.getUser().getId().equals(user.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Bạn không có quyền xóa nhật ký này"
-            );
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xóa nhật ký này");
         }
 
         diaryEntryRepository.delete(entry);
     }
 
-    private User getUserByEmail(String email) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Không tìm thấy tài khoản với email: " + email
-                ));
+    private User getUser(String email) {
+        return userRepository.findByLoginId(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
     }
 
     private DiaryEntryResponse toResponse(DiaryEntry entry) {

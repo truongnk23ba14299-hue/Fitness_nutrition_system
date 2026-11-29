@@ -2,12 +2,15 @@ package com.fitness.service;
 import com.fitness.dto.AdminProductResponse;
 import com.fitness.dto.ProductResponse;
 import com.fitness.dto.ProductRequest;
+import com.fitness.repository.OrderRepository;
 import com.fitness.repository.ProductRepository;
 import com.fitness.model.Product;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import com.fitness.Exception.ResourceNotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,6 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminProductService {
     private final ProductRepository productRepository;
+    private final OrderRepository orderRepository;
 
     @Transactional(readOnly = true)
     public List<AdminProductResponse> getAllProducts() {
@@ -36,6 +40,9 @@ public class AdminProductService {
     public ProductResponse create(@Valid ProductRequest req) {
         Product product = new Product();
         applyRequest(product, req);
+        product.setProductStatus(req.stockQuantity() != null && req.stockQuantity() > 0
+                ? Product.ProductStatus.ACTIVE
+                : Product.ProductStatus.OUT_OF_STOCK);
         product.setCreatedAt(LocalDateTime.now());
         product.setUpdatedAt(LocalDateTime.now());
 
@@ -46,6 +53,13 @@ public class AdminProductService {
     public AdminProductResponse update(Long id, ProductRequest req) {
         Product product = findOrThrow(id);
         applyRequest(product, req);
+        if (req.stockQuantity() != null) {
+            if (req.stockQuantity() == 0) {
+                product.setProductStatus(Product.ProductStatus.OUT_OF_STOCK);
+            } else if (product.getProductStatus() == null || product.getProductStatus() == Product.ProductStatus.OUT_OF_STOCK) {
+                product.setProductStatus(Product.ProductStatus.ACTIVE);
+            }
+        }
         product.setUpdatedAt(LocalDateTime.now());
         // Minh Quang: API admin trả đủ thông tin dạng admin (tồn kho, trạng thái, thời gian)
         return AdminProductResponse.fromEntity(productRepository.save(product));
@@ -53,7 +67,12 @@ public class AdminProductService {
 
     @Transactional
     public void delete(Long id){
-        productRepository.deleteById(findOrThrow(id).getId());
+        Product product = findOrThrow(id);
+        if (orderRepository.existsOrderItemByProductId(product.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Không thể xóa sản phẩm đã có đơn hàng phát sinh. Vui lòng cập nhật tồn kho về 0 hoặc ẩn sản phẩm.");
+        }
+        productRepository.deleteById(product.getId());
     }
 
     // ==== Minh Quang: Nhập thêm số lượng tồn kho (stockQuantity) khi có đợt hàng mới ====

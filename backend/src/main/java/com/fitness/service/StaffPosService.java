@@ -34,11 +34,12 @@ public class StaffPosService {
     @Transactional
     public PosSaleResponse processPosSale(String staffEmail, PosSaleRequest request) {
         // 1. Xác định nhân viên lễ tân lập phiếu
-        User staff = userRepository.findByEmail(staffEmail)
+        User staff = userRepository.findByLoginId(staffEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thông tin lễ tân!"));
 
         // 2. Tìm hoặc tạo mới tài khoản hội viên
-        User customer = resolveOrCreateCustomer(request);
+        ResolvedCustomer resolved = resolveOrCreateCustomer(request);
+        User customer = resolved.user();
 
         // 3. Tìm gói tập theo ID
         WorkoutPackage pkg = packageRepository.findById(request.packageId())
@@ -51,7 +52,9 @@ public class StaffPosService {
         // 4. Tính toán thời hạn sử dụng
         LocalDate start = LocalDate.now();
         LocalDate end;
-        if (pkg.getId() == 1L || (pkg.getDurationMonths() != null && pkg.getDurationMonths() == 0)) {
+        if (pkg.getDurationDays() != null && pkg.getDurationDays() > 0) {
+            end = start.plusDays(Math.max(0, pkg.getDurationDays() - 1));
+        } else if (pkg.getId() == 1L || (pkg.getDurationMonths() != null && pkg.getDurationMonths() == 0)) {
             end = start;
         } else {
             int months = (pkg.getDurationMonths() != null && pkg.getDurationMonths() > 0) ? pkg.getDurationMonths() : 1;
@@ -73,10 +76,14 @@ public class StaffPosService {
         String rawMethod = (request.paymentMethod() != null && !request.paymentMethod().isBlank())
                 ? request.paymentMethod().trim().toUpperCase(Locale.ROOT)
                 : "CASH";
-        String paymentMethod = "CASH".equals(rawMethod) ? "CASH" : "VIETQR";
+        String paymentMethod = switch (rawMethod) {
+            case "CASH", "CARD" -> rawMethod;
+            default -> "VIETQR";
+        };
         boolean isVietQrPending = "VIETQR".equals(paymentMethod) && total.compareTo(BigDecimal.ZERO) > 0;
 
         // 6. Lưu hợp đồng gói tập (PackageEnrollment)
+        int ptSessions = pkg.getPtSessions() != null ? Math.max(0, pkg.getPtSessions()) : 0;
         PackageEnrollment enrollment = PackageEnrollment.builder()
                 .user(customer)
                 .workoutPackage(pkg)
@@ -87,6 +94,8 @@ public class StaffPosService {
                 .paymentMethod(paymentMethod)
                 .startDate(start)
                 .endDate(end)
+                .ptSessionsTotal(ptSessions)
+                .ptSessionsRemaining(ptSessions)
                 .status(isVietQrPending ? EnrollmentStatus.PENDING_PAYMENT : EnrollmentStatus.ACTIVE)
                 .notes(request.notes() != null && !request.notes().isBlank() ? request.notes() : "Đăng ký tại quầy lễ tân (POS)")
                 .build();
@@ -110,7 +119,9 @@ public class StaffPosService {
         if (!isVietQrPending && (Boolean.TRUE.equals(request.autoCheckIn()) || pkg.getId() == 1L)) {
             CheckIn checkIn = CheckIn.builder()
                     .user(customer)
+                    .enrollment(savedEnrollment)
                     .method("MANUAL")
+                    .staff(staff)
                     .checkedInAt(LocalDateTime.now())
                     .build();
             checkInRepository.save(checkIn);
@@ -118,6 +129,9 @@ public class StaffPosService {
         }
 
         String memberCode = String.format("FL-%05d", customer.getId());
+        String loginIdentifier = (customer.getPhone() != null && !customer.getPhone().isBlank())
+                ? customer.getPhone()
+                : customer.getEmail();
 
         return PosSaleResponse.builder()
                 .invoiceCode(invoiceCode)
@@ -142,6 +156,9 @@ public class StaffPosService {
                 .isCheckedIn(isCheckedIn)
                 .createdAt(savedEnrollment.getCreatedAt() != null ? savedEnrollment.getCreatedAt() : LocalDateTime.now())
                 .payment(paymentInfo)
+                .accountCreated(resolved.accountCreated())
+                .loginIdentifier(loginIdentifier)
+                .temporaryPassword(resolved.temporaryPassword())
                 .build();
     }
 
@@ -149,9 +166,9 @@ public class StaffPosService {
      * Tự động nhận diện khách hàng:
      * - Tìm theo mã FL-00012
      * - Tìm theo số điện thoại
-     * - Hoặc tự tạo User mới cho khách vãng lai
+     * - Hoặc tạo User mới cho khách vãng lai (email null nếu không nhập, mật khẩu tạm ngẫu nhiên 8 ký tự, mustChangePassword = true)
      */
-    private User resolveOrCreateCustomer(PosSaleRequest request) {
+    private ResolvedCustomer resolveOrCreateCustomer(PosSaleRequest request) {
         // 1. Thử tìm theo memberCode (FL-00012 hoặc 12)
         if (request.memberCode() != null && !request.memberCode().isBlank()) {
             String raw = request.memberCode().trim().replaceAll("[^0-9]", "");
@@ -159,47 +176,75 @@ public class StaffPosService {
                 try {
                     Long searchId = Long.parseLong(raw);
                     var userOpt = userRepository.findById(searchId);
-                    if (userOpt.isPresent()) return userOpt.get();
+                    if (userOpt.isPresent()) {
+                        User existing = userOpt.get();
+                        verifyPhoneAtDeskIfNeeded(existing);
+                        return new ResolvedCustomer(existing, false, null);
+                    }
                 } catch (NumberFormatException ignored) {}
             }
         }
 
-        // 2. Thử tìm theo số điện thoại trong hệ thống
-        String cleanPhone = request.customerPhone().trim().replaceAll("[^0-9+]", "");
-        var existingUsers = userRepository.findAll();
-        for (User u : existingUsers) {
-            if (u.getPhone() != null && u.getPhone().replaceAll("[^0-9+]", "").equals(cleanPhone)) {
-                return u;
+        // 2. Thử tìm theo số điện thoại trong hệ thống (chuẩn hóa 0xxxxxxxxx)
+        String cleanPhone = PhoneNumbers.requireValid(request.customerPhone());
+        var byPhone = userRepository.findByPhone(cleanPhone);
+        if (byPhone.isPresent()) {
+            User existing = byPhone.get();
+            verifyPhoneAtDeskIfNeeded(existing);
+            return new ResolvedCustomer(existing, false, null);
+        }
+
+        // 3. Nếu chưa có tài khoản: kiểm tra email tùy chọn (không tạo email giả @fitlife.local)
+        String email = null;
+        if (request.customerEmail() != null && !request.customerEmail().isBlank()) {
+            email = request.customerEmail().trim().toLowerCase(Locale.ROOT);
+            var existingByEmail = userRepository.findByEmailIgnoreCase(email);
+            if (existingByEmail.isPresent()) {
+                User other = existingByEmail.get();
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Email " + email + " đã thuộc về hội viên " + other.getFullName()
+                                + " (FL-" + String.format("%05d", other.getId()) + "). Vui lòng nhập mã thẻ hoặc kiểm tra lại."
+                );
             }
         }
 
-        // 3. Nếu chưa có tài khoản: Tạo ngay tài khoản Hội viên mới cho khách vãng lai
-        String email = (request.customerEmail() != null && !request.customerEmail().isBlank())
-                ? request.customerEmail().trim().toLowerCase()
-                : "guest_" + cleanPhone + "@fitlife.local";
-
-        // Tránh trùng lặp email nếu email sinh tự động đã có
-        if (userRepository.existsByEmail(email)) {
-            email = "guest_" + cleanPhone + "_" + System.currentTimeMillis() % 1000 + "@fitlife.local";
-        }
-
+        String tempPassword = TempPasswords.generate();
         User newUser = User.builder()
                 .fullName(request.customerName().trim())
                 .phone(cleanPhone)
+                .phoneVerified(true)
+                .phoneVerifiedAt(LocalDateTime.now())
                 .email(email)
-                .password(passwordEncoder.encode("123456")) // Mật khẩu mặc định
+                .password(passwordEncoder.encode(tempPassword))
+                .mustChangePassword(true)
+                .authProvider("POS")
                 .role("ROLE_CLIENT")
                 .status("ACTIVE")
                 .build();
 
-        return userRepository.save(newUser);
+        return new ResolvedCustomer(userRepository.save(newUser), true, tempPassword);
     }
-        public java.util.Map<String, Object> getTodayPosSummary() {
+
+    private void verifyPhoneAtDeskIfNeeded(User user) {
+        if (!user.hasVerifiedPhone() && user.getPhone() != null && !user.getPhone().isBlank()) {
+            user.setPhoneVerified(true);
+            user.setPhoneVerifiedAt(LocalDateTime.now());
+            userRepository.save(user);
+        }
+    }
+
+    private record ResolvedCustomer(User user, boolean accountCreated, String temporaryPassword) {}
+
+    public java.util.Map<String, Object> getTodayPosSummary() {
         // Thống kê nhanh cho Dashboard Lễ tân
+        LocalDate today = LocalDate.now();
+        long todaySales = packageEnrollmentRepository.countByCreatedAtBetween(
+                today.atStartOfDay(), today.atTime(23, 59, 59));
         return java.util.Map.of(
             "message", "Thống kê doanh số bán hàng tại quầy POS trong ngày",
-            "date", java.time.LocalDate.now().toString(),
-            "todaySalesCount", checkInRepository.count(), // hoặc đếm từ packageEnrollments POS
+            "date", today.toString(),
+            "todaySalesCount", todaySales,
             "status", "ACTIVE"
         );
     }

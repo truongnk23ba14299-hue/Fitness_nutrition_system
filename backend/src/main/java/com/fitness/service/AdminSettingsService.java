@@ -34,7 +34,8 @@ public class AdminSettingsService {
         map.put("hotline", "1900 8899 / 0988 111 222");
         map.put("cancel_hours_limit", "4");
         map.put("daily_pass_price", "50000");
-        map.put("auto_approve_bookings", "true");
+        map.put("auto_approve_bookings", "false");
+        map.put("default_trainer_max_classes", "5");
 
         // Ghi đè bằng dữ liệu thực tế từ database
         for (SystemSetting s : list) {
@@ -47,7 +48,7 @@ public class AdminSettingsService {
     // PUT /api/admin/settings: Lưu danh sách tham số
     @Transactional
     public Map<String, String> updateSettings(String adminEmail, Map<String, String> newSettings) {
-        User admin = userRepository.findByEmail(adminEmail)
+        User admin = userRepository.findByLoginId(adminEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản quản trị!"));
 
         for (Map.Entry<String, String> entry : newSettings.entrySet()) {

@@ -1,13 +1,17 @@
 package com.fitness.service;
 
+import com.fitness.Exception.ResourceNotFoundException;
 import com.fitness.dto.EquipmentRequest;
 import com.fitness.dto.EquipmentDetailResponse;
 import com.fitness.dto.EquipmentResponse;
 import com.fitness.model.Equipment;
 import com.fitness.repository.EquipmentRepository;
+import com.fitness.repository.WorkoutPlanRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -16,6 +20,7 @@ import java.util.List;
 public class EquipmentService {
 
     private final EquipmentRepository equipmentRepository;
+    private final WorkoutPlanRepository workoutPlanRepository;
 
     // 1. Lấy danh sách tất cả máy tập (có hỗ trợ lọc theo nhóm cơ)
     public List<EquipmentResponse> getAllEquipments(String targetMuscle) {
@@ -32,6 +37,7 @@ public class EquipmentService {
                         eq.getName(),
                         eq.getBrand(),
                         eq.getImageUrl(),
+                        eq.getVideoUrl(),
                         eq.getTargetMuscle(),
                         eq.getWorkoutGuide()
                 ))
@@ -41,13 +47,14 @@ public class EquipmentService {
     // 2. Xem chi tiết 1 máy tập kèm hướng dẫn bài tập theo ID
     public EquipmentDetailResponse getEquipmentById(Long id) {
         Equipment eq = equipmentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thiết bị với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thiết bị với ID: " + id));
 
         return new EquipmentDetailResponse(
                 eq.getId(),
                 eq.getName(),
                 eq.getBrand(),
                 eq.getImageUrl(),
+                eq.getVideoUrl(),
                 eq.getWorkoutGuide(),
                 eq.getTargetMuscle(),
                 eq.getCreatedAt()
@@ -73,6 +80,7 @@ public class EquipmentService {
                 saved.getName(),
                 saved.getBrand(),
                 saved.getImageUrl(),
+                saved.getVideoUrl(),
                 saved.getWorkoutGuide(),
                 saved.getTargetMuscle(),
                 saved.getCreatedAt()
@@ -82,7 +90,7 @@ public class EquipmentService {
     @Transactional
     public EquipmentDetailResponse updateEquipment(Long id, EquipmentRequest request) {
         Equipment equipment = equipmentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thiết bị với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thiết bị với ID: " + id));
         equipment.setName(request.name().trim());
         equipment.setBrand(request.brand());
         equipment.setImageUrl(request.imageUrl());
@@ -97,7 +105,11 @@ public class EquipmentService {
     @Transactional
     public void deleteEquipment(Long id) {
         if (!equipmentRepository.existsById(id)) {
-            throw new IllegalArgumentException("Không tìm thấy thiết bị với ID: " + id);
+            throw new ResourceNotFoundException("Không tìm thấy thiết bị với ID: " + id);
+        }
+        if (workoutPlanRepository.existsExerciseByEquipmentId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Không thể xóa máy tập đang được sử dụng trong giáo án tập luyện.");
         }
         equipmentRepository.deleteById(id);
     }
@@ -107,6 +119,7 @@ public class EquipmentService {
                 eq.getName(),
                 eq.getBrand(),
                 eq.getImageUrl(),
+                eq.getVideoUrl(),
                 eq.getWorkoutGuide(),
                 eq.getTargetMuscle(),
                 eq.getCreatedAt()

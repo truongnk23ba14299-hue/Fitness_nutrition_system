@@ -47,13 +47,18 @@ public class PackageDetailService {
         if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá gói tập phải lớn hơn 0");
         }
-        if (request.getDurationMonths() == null || request.getDurationMonths() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời hạn gói tập phải lớn hơn 0 tháng");
+        if (request.getDurationMonths() == null || request.getDurationMonths() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời hạn gói tập không hợp lệ");
+        }
+        if (request.getDurationMonths() == 0 && (request.getDurationDays() == null || request.getDurationDays() <= 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gói tập theo ngày phải có số ngày lớn hơn 0");
         }
 
         pkg.setTitle(request.getTitle().trim());
         pkg.setPrice(request.getPrice());
         pkg.setDurationMonths(request.getDurationMonths());
+        pkg.setDurationDays(request.getDurationDays());
+        if (request.getPtSessions() != null) pkg.setPtSessions(Math.max(0, request.getPtSessions()));
         if (request.getDescription() != null) pkg.setDescription(request.getDescription());
         if (request.getImageUrl() != null) pkg.setImageUrl(request.getImageUrl());
         if (request.getIsActive() != null) pkg.setIsActive(request.getIsActive());

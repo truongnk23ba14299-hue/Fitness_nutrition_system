@@ -6,9 +6,11 @@ import com.fitness.dto.TrainerResponse;
 import com.fitness.dto.TrainerScheduleResponse;
 import com.fitness.model.Booking;
 import com.fitness.model.Trainer;
+import com.fitness.model.User;
 import com.fitness.repository.BookingRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.TrainerBlockedSlotRepository;
+import com.fitness.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,22 +19,35 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class TrainerService {
 
+    private static final List<String> ACTIVE_CLASS_STATUSES = List.of("PENDING", "CONFIRMED");
+
     private final TrainerRepository trainerRepository;
     private final BookingRepository bookingRepository;
     private final TrainerBlockedSlotRepository blockedSlotRepository;
+    private final UserRepository userRepository;
 
     public TrainerService(TrainerRepository trainerRepository, BookingRepository bookingRepository,
-                          TrainerBlockedSlotRepository blockedSlotRepository) {
+                          TrainerBlockedSlotRepository blockedSlotRepository, UserRepository userRepository) {
         this.trainerRepository = trainerRepository;
         this.bookingRepository = bookingRepository;
         this.blockedSlotRepository = blockedSlotRepository;
+        this.userRepository = userRepository;
+    }
+
+    private Map<Long, Long> activeClassCountMap() {
+        return bookingRepository.findByStatusIn(ACTIVE_CLASS_STATUSES).stream()
+                .filter(b -> b.getTrainer() != null)
+                .collect(Collectors.groupingBy(b -> b.getTrainer().getId(), Collectors.counting()));
     }
 
     // Lấy danh sách PT, chỉ lấy PT đang hoạt động
@@ -49,8 +64,9 @@ public class TrainerService {
             trainers = trainerRepository.findByIsActiveTrue();
         }
 
+        Map<Long, Long> activeMap = activeClassCountMap();
         return trainers.stream()
-                .map(TrainerResponse::fromEntity)
+                .map(t -> TrainerResponse.fromEntity(t, activeMap.getOrDefault(t.getId(), 0L)))
                 .toList();
     }
 
@@ -63,63 +79,106 @@ public class TrainerService {
     // Lấy chi tiết PT theo ID
     @Transactional(readOnly = true)
     public TrainerResponse getTrainerById(Long id) {
+        long active = bookingRepository.countByTrainer_IdAndStatusIn(id, ACTIVE_CLASS_STATUSES);
         return trainerRepository.findById(id)
-                .map(TrainerResponse::fromEntity)
+                .map(t -> TrainerResponse.fromEntity(t, active))
                 .orElse(null);
     }
 
-    // Lấy lịch bận / trống của PT theo ngày
+    // Lấy lịch lớp cố định & khung giờ còn trống của PT (API công khai)
     @Transactional(readOnly = true)
     public TrainerScheduleResponse getTrainerSchedule(Long trainerId, LocalDate date) {
+        return buildTrainerSchedule(trainerId, date, false);
+    }
+
+    // Lấy lịch lớp đầy đủ cho chính PT (thấy rõ tên học viên, lịch tuần, ghi chú)
+    @Transactional(readOnly = true)
+    public TrainerScheduleResponse getTrainerScheduleForOwner(String loginId, LocalDate date) {
+        User user = userRepository.findByLoginId(loginId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản người dùng"));
+        Trainer trainer = trainerRepository.findByUser_Id(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản chưa được liên kết với hồ sơ HLV"));
+        return buildTrainerSchedule(trainer.getId(), date, true);
+    }
+
+    private TrainerScheduleResponse buildTrainerSchedule(Long trainerId, LocalDate date, boolean includeClientDetails) {
         Trainer trainer = trainerRepository.findById(trainerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy huấn luyện viên có ID: " + trainerId));
 
         LocalDate targetDate = (date != null) ? date : LocalDate.now();
-        LocalDateTime startOfDay = targetDate.atStartOfDay();
-        LocalDateTime endOfDay = targetDate.atTime(LocalTime.MAX);
+        List<Booking> activeBookings = bookingRepository
+                .findByTrainer_IdAndStatusInOrderByBookingDateTimeAsc(trainerId, ACTIVE_CLASS_STATUSES);
 
-        List<Booking> bookings = bookingRepository.findTrainerScheduleBookings(
-                trainerId, startOfDay, endOfDay, List.of("PENDING", "CONFIRMED")
-        );
+        int maxClasses = (trainer.getMaxClasses() != null && trainer.getMaxClasses() > 0) ? trainer.getMaxClasses() : 5;
+        long activeClasses = activeBookings.size();
+        long remainingClasses = Math.max(0L, maxClasses - activeClasses);
 
-        List<LocalTime> standardStartTimes = List.of(
-                LocalTime.of(7, 0), LocalTime.of(8, 0), LocalTime.of(9, 0), LocalTime.of(10, 0),
-                LocalTime.of(11, 0), LocalTime.of(12, 0), LocalTime.of(13, 0), LocalTime.of(14, 0),
-                LocalTime.of(15, 0), LocalTime.of(16, 0), LocalTime.of(17, 0), LocalTime.of(18, 0),
-                LocalTime.of(19, 0), LocalTime.of(20, 0)
-        );
-
-        Set<LocalTime> bookedHours = bookings.stream()
-                .map(b -> b.getBookingDateTime().toLocalTime().withMinute(0).withSecond(0).withNano(0))
-                .collect(Collectors.toSet());
         Set<LocalTime> blockedHours = blockedSlotRepository
                 .findByTrainer_IdOrderBySlotStartAsc(trainerId).stream()
                 .filter(slot -> slot.getSlotStart().toLocalDate().equals(targetDate))
                 .map(slot -> slot.getSlotStart().toLocalTime().withMinute(0).withSecond(0).withNano(0))
                 .collect(Collectors.toSet());
 
-        List<TrainerScheduleResponse.ScheduleSlot> slots = standardStartTimes.stream()
-                .map(time -> {
-                    boolean isBooked = bookedHours.contains(time);
-                    boolean isBlocked = blockedHours.contains(time);
-                    String status = isBooked ? "BOOKED" : (isBlocked ? "BLOCKED" : "AVAILABLE");
+        List<TrainerScheduleResponse.ScheduleSlot> slots = PtScheduleSlots.STANDARD_SLOTS.stream()
+                .map(slotDef -> {
+                    Set<String> occupiedDays = new LinkedHashSet<>();
+                    for (Booking b : activeBookings) {
+                        String bSlot = b.getTimeSlot();
+                        if (bSlot == null && b.getBookingDateTime() != null) {
+                            var matched = PtScheduleSlots.matchByStartTime(b.getBookingDateTime().toLocalTime());
+                            bSlot = matched != null ? matched.code() : null;
+                        }
+                        if (slotDef.code().equals(bSlot)) {
+                            String days = (b.getScheduleDays() != null && !b.getScheduleDays().isBlank())
+                                    ? b.getScheduleDays()
+                                    : "DAILY";
+                            occupiedDays.addAll(PtScheduleSlots.expandDays(days));
+                        }
+                    }
+
+                    boolean isBlocked = blockedHours.contains(slotDef.startTime().withMinute(0))
+                            || blockedHours.contains(slotDef.startTime());
+                    boolean allDaysOccupied = occupiedDays.containsAll(PtScheduleSlots.VALID_DAYS);
+                    boolean fullCapacity = remainingClasses <= 0;
+
+                    String status;
+                    boolean available;
+                    if (isBlocked) {
+                        status = "BLOCKED";
+                        available = false;
+                    } else if (allDaysOccupied) {
+                        status = "BOOKED";
+                        available = false;
+                    } else if (!occupiedDays.isEmpty()) {
+                        status = "PARTIAL";
+                        available = !fullCapacity;
+                    } else {
+                        status = fullCapacity ? "FULL" : "AVAILABLE";
+                        available = !fullCapacity;
+                    }
+
                     return new TrainerScheduleResponse.ScheduleSlot(
-                            time,
-                            time.plusHours(1),
-                            !isBooked && !isBlocked,
-                            status
+                            slotDef.code(),
+                            slotDef.startTime(),
+                            slotDef.endTime(),
+                            available,
+                            status,
+                            List.copyOf(occupiedDays)
                     );
                 })
                 .toList();
 
-        List<BookingResponse> busyBookings = bookings.stream()
-                .map(BookingResponse::fromEntity)
+        List<BookingResponse> busyBookings = activeBookings.stream()
+                .map(includeClientDetails ? BookingResponse::fromEntity : BookingResponse::fromEntityPublic)
                 .toList();
 
         return new TrainerScheduleResponse(
                 trainer.getId(),
                 trainer.getFullName(),
                 targetDate,
+                maxClasses,
+                activeClasses,
+                remainingClasses,
                 slots,
                 busyBookings
         );
@@ -133,10 +192,20 @@ public class TrainerService {
     @Transactional(readOnly = true)
     public List<TrainerResponse> getAllTrainersForAdmin(String keyword, Boolean isActive) {
         String kw = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+        Map<Long, Long> activeMap = activeClassCountMap();
         return trainerRepository.searchTrainersForAdmin(kw, isActive)
                 .stream()
-                .map(TrainerResponse::fromEntity)
+                .map(t -> TrainerResponse.fromEntityAdmin(t, activeMap.getOrDefault(t.getId(), 0L)))
                 .toList();
+    }
+
+    // Admin: Xem chi tiết 1 HLV (kèm tài khoản liên kết)
+    @Transactional(readOnly = true)
+    public TrainerResponse getTrainerByIdForAdmin(Long id) {
+        long active = bookingRepository.countByTrainer_IdAndStatusIn(id, ACTIVE_CLASS_STATUSES);
+        return trainerRepository.findById(id)
+                .map(t -> TrainerResponse.fromEntityAdmin(t, active))
+                .orElse(null);
     }
 
     // 2. Admin: Thêm mới HLV
@@ -150,9 +219,11 @@ public class TrainerService {
         trainer.setAvatarUrl(request.avatarUrl());
         trainer.setRating(request.rating() != null ? request.rating() : 5.0);
         trainer.setIsActive(request.isActive() != null ? request.isActive() : true);
+        trainer.setMaxClasses(request.maxClasses() != null ? request.maxClasses() : 5);
+        trainer.setUser(resolveLinkedUser(request.userId(), null));
 
         Trainer saved = trainerRepository.save(trainer);
-        return TrainerResponse.fromEntity(saved);
+        return TrainerResponse.fromEntityAdmin(saved, 0L);
     }
 
     // 3. Admin: Cập nhật thông tin chuyên môn, số năm kinh nghiệm, bio
@@ -174,9 +245,42 @@ public class TrainerService {
         if (request.isActive() != null) {
             trainer.setIsActive(request.isActive());
         }
+        if (request.maxClasses() != null) {
+            trainer.setMaxClasses(request.maxClasses());
+        }
+        trainer.setUser(resolveLinkedUser(request.userId(), trainer.getId()));
 
         Trainer updated = trainerRepository.save(trainer);
-        return TrainerResponse.fromEntity(updated);
+        long active = bookingRepository.countByTrainer_IdAndStatusIn(id, ACTIVE_CLASS_STATUSES);
+        return TrainerResponse.fromEntityAdmin(updated, active);
+    }
+
+    private User resolveLinkedUser(Long userId, Long currentTrainerId) {
+        if (userId == null) {
+            return null;
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy tài khoản với ID: " + userId));
+        String role = user.getRole() == null ? "" : user.getRole().trim().toUpperCase(Locale.ROOT);
+        if (role.contains("ADMIN") || role.contains("STAFF")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Không thể liên kết tài khoản Admin/Lễ tân làm hồ sơ HLV");
+        }
+        trainerRepository.findByUser_Id(userId).ifPresent(existing -> {
+            if (!existing.getId().equals(currentTrainerId)) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Tài khoản này đã được liên kết với hồ sơ HLV khác");
+            }
+        });
+        if (role.isEmpty() || "CLIENT".equals(role) || "ROLE_CLIENT".equals(role)) {
+            user.setRole("ROLE_TRAINER");
+            userRepository.save(user);
+        }
+        return user;
     }
 
     // 4. Admin: Kích hoạt hoặc Vô hiệu hóa PT (Bật / Tắt hoạt động)
@@ -189,6 +293,6 @@ public class TrainerService {
 
         trainer.setIsActive(isActive);
         Trainer updated = trainerRepository.save(trainer);
-        return TrainerResponse.fromEntity(updated);
+        return TrainerResponse.fromEntityAdmin(updated);
     }
 }

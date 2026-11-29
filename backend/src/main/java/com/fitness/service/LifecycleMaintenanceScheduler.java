@@ -1,0 +1,103 @@
+package com.fitness.service;
+
+import com.fitness.model.Booking;
+import com.fitness.model.EnrollmentStatus;
+import com.fitness.model.Notification;
+import com.fitness.model.PackageEnrollment;
+import com.fitness.repository.BookingRepository;
+import com.fitness.repository.NotificationRepository;
+import com.fitness.repository.PackageEnrollmentRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * Bảo trì định kỳ vòng đời gói tập & khóa PT:
+ * - Chuyển gói tập quá hạn endDate từ ACTIVE -> EXPIRED
+ * - Hoàn tất các khóa PT CONFIRMED đã qua ngày kết thúc endDate để giải phóng chỉ tiêu lớp cho HLV
+ * - Tự hủy các yêu cầu PENDING đã quá thời gian bắt đầu mà chưa được duyệt
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class LifecycleMaintenanceScheduler {
+
+    private final PackageEnrollmentRepository packageEnrollmentRepository;
+    private final BookingRepository bookingRepository;
+    private final NotificationRepository notificationRepository;
+
+    @Scheduled(fixedDelay = 30 * 60_000)
+    @Transactional
+    public void runMaintenance() {
+        LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+
+        int expiredEnrollments = expireOverdueEnrollments(today);
+        int completedCourses = completeFinishedCourses(today);
+        int cancelledPending = cancelStalePendingBookings(now);
+
+        if (expiredEnrollments > 0 || completedCourses > 0 || cancelledPending > 0) {
+            log.info("[LifecycleScheduler] Đã xử lý: {} gói tập hết hạn, {} khóa PT hoàn tất, {} yêu cầu PENDING quá hạn",
+                    expiredEnrollments, completedCourses, cancelledPending);
+        }
+    }
+
+    public int expireOverdueEnrollments(LocalDate today) {
+        List<PackageEnrollment> overdue =
+                packageEnrollmentRepository.findByStatusAndEndDateBefore(EnrollmentStatus.ACTIVE, today);
+        if (overdue.isEmpty()) {
+            return 0;
+        }
+        for (PackageEnrollment enrollment : overdue) {
+            enrollment.setStatus(EnrollmentStatus.EXPIRED);
+        }
+        packageEnrollmentRepository.saveAll(overdue);
+        return overdue.size();
+    }
+
+    public int completeFinishedCourses(LocalDate today) {
+        List<Booking> finished = bookingRepository.findByStatusAndEndDateBefore("CONFIRMED", today);
+        if (finished.isEmpty()) {
+            return 0;
+        }
+        LocalDateTime completedAt = LocalDateTime.now();
+        for (Booking booking : finished) {
+            booking.setStatus("COMPLETED");
+            if (booking.getCompletedAt() == null) {
+                booking.setCompletedAt(completedAt);
+            }
+        }
+        bookingRepository.saveAll(finished);
+        return finished.size();
+    }
+
+    public int cancelStalePendingBookings(LocalDateTime now) {
+        List<Booking> stale = bookingRepository.findByStatusAndBookingDateTimeBefore("PENDING", now);
+        if (stale.isEmpty()) {
+            return 0;
+        }
+        for (Booking booking : stale) {
+            booking.setStatus("CANCELLED");
+            booking.setRejectReason("Tự động hủy do quá thời gian bắt đầu mà chưa được xác nhận");
+            if (booking.getUser() != null) {
+                notificationRepository.save(Notification.builder()
+                        .user(booking.getUser())
+                        .type("BOOKING")
+                        .severity("WARNING")
+                        .title("Yêu cầu đặt PT đã tự động hủy")
+                        .message("Yêu cầu #" + booking.getId()
+                                + " đã tự động hủy vì quá ngày/giờ bắt đầu mà chưa được xác nhận.")
+                        .link("/client/my-bookings")
+                        .build());
+            }
+        }
+        bookingRepository.saveAll(stale);
+        return stale.size();
+    }
+}
