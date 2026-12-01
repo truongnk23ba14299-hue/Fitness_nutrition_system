@@ -29,7 +29,7 @@ export const TrainerNutritionPlanPage = () => {
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
   const [recommendation, setRecommendation] = useState('');
-  const [calcExtras, setCalcExtras] = useState(null); // bmr, tdee, nước & chỉ số đầu vào từ máy tính
+  const [calcExtras, setCalcExtras] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export const TrainerNutritionPlanPage = () => {
     return () => {
       active = false;
     };
-  }, [showToast]);
+  }, [showToast, requestedClientId]);
 
   useEffect(() => {
     if (!selectedClient) return;
@@ -106,6 +106,11 @@ export const TrainerNutritionPlanPage = () => {
     [clientData, clientTarget]
   );
 
+  const selectedClientObj = useMemo(
+    () => clients.find((c) => String(c.userId) === String(selectedClient)),
+    [clients, selectedClient]
+  );
+
   const handleApplyCalculation = (result) => {
     setTargetCalories(String(result.targetCalories));
     setProtein(String(result.macros.protein.grams));
@@ -145,9 +150,8 @@ export const TrainerNutritionPlanPage = () => {
   };
 
   const handleCopySummary = async () => {
-    const picked = clients.find((c) => String(c.userId) === String(selectedClient));
     const lines = [
-      `NUTRITION PLAN - ${picked?.fullName || 'Clients'}`,
+      `NUTRITION PLAN - ${selectedClientObj?.fullName || 'Client'}`,
       `Target calories: ${targetCalories || '—'} kcal/day`,
       `Macros: Protein ${protein || '—'}g | Carbs ${carbs || '—'}g | Fat ${fat || '—'}g`,
       recommendation ? `Trainer’s advice: ${recommendation}` : '',
@@ -163,36 +167,13 @@ export const TrainerNutritionPlanPage = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Hero Banner Block: Theme Xanh Lá / Lime & Emerald */}
-      <div className="mb-1">
-
-        <div className="relative z-10 space-y-3.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lime-50 border border-lime-200 text-lime-700 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-lime-700" />
-            <span>Clinically sound nutrition &amp; macro plans</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-            Plan{' '}
-            <span className="text-brand-700">
-              client meals &amp; nutrition
-            </span>
-          </h2>
-          <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-            See nutrition targets from the system and use the BMR / TDEE calculator with each client’s real body stats.
-          </p>
-        </div>
-      </div>
-
+    <div className="w-full space-y-3.5">
       {!NUTRITION_SAVE_SUPPORTED && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <p className="font-bold">Draft view &amp; calculation (no server API to save targets yet)</p>
-            <p className="text-amber-800 leading-relaxed">
-              The backend currently provides <code className="font-mono">GET /api/users/{'{id}'}/nutrition-target</code> and has no endpoint <code className="font-mono">PUT /api/users/{'{id}'}/nutrition-target</code>yet. You can still load client stats, calculate BMR/TDEE and copy the result to send to your client.
-            </p>
-          </div>
+        <div className="px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            Draft view &amp; calculation only (no <code className="font-mono">PUT /api/users/{'{id}'}/nutrition-target</code> API yet).
+          </span>
         </div>
       )}
 
@@ -204,129 +185,155 @@ export const TrainerNutritionPlanPage = () => {
           You don’t have any private clients to set nutrition for.
         </Card>
       ) : (
-        <Card className="p-6 sm:p-8 space-y-6 border-zinc-200/80">
-          <div className="space-y-5">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Choose a client from your private list *
-              </label>
-              <select
-                value={selectedClient}
-                onChange={(e) => setSelectedClient(e.target.value)}
-                className="w-full bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 px-3.5 py-2.5 outline-none focus:border-brand-500"
-              >
-                {clients.map((c) => (
-                  <option key={c.userId} value={c.userId}>
-                    {c.fullName} — {c.packageName || 'PT package'}
-                  </option>
-                ))}
-              </select>
-              {clientData && (
-                <p className="mt-1.5 text-xs text-zinc-500 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-zinc-400" />
-                  Profile: {clientData.heightCm ? `${clientData.heightCm} cm` : 'no height'} •{' '}
-                  {clientData.weightKg ? `${clientData.weightKg} kg` : 'no weight'}
-                  {clientTarget?.targetCalories
-                    ? ` • Target on server: ${clientTarget.targetCalories} kcal`
-                    : ' • No target saved on the server'}
-                </p>
-              )}
-            </div>
+        <>
+          {/* Compact Top Bar: Title + Client Picker + Stats + Quick Actions */}
+          <Card className="px-4 py-3 border-zinc-200/80">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lime-50 border border-lime-200 text-lime-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                  <Sparkles className="w-3 h-3" />
+                  <span>Nutrition Cockpit</span>
+                </div>
+                <h2 className="text-base sm:text-lg font-bold tracking-tight text-zinc-900 truncate">
+                  Plan <span className="text-brand-700">client meals &amp; macros</span>
+                </h2>
+                {clientData && (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600 bg-zinc-100/80 border border-zinc-200/80 px-2.5 py-1 rounded-full">
+                    <User className="w-3.5 h-3.5 text-zinc-500" />
+                    {clientData.heightCm ? `${clientData.heightCm} cm` : '— cm'} •{' '}
+                    {clientData.weightKg ? `${clientData.weightKg} kg` : '— kg'} •{' '}
+                    <strong className="text-zinc-900">
+                      {clientTarget?.targetCalories ? `${clientTarget.targetCalories} kcal saved` : 'No target saved'}
+                    </strong>
+                  </span>
+                )}
+              </div>
 
-            <NutritionCalculator
-              initialValues={calculatorPrefill}
-              onApply={handleApplyCalculation}
-              applyLabel="Apply to the table"
-              title="BMR / TDEE calculator for clients"
-              subtitle="Height and weight are prefilled from the client’s profile (if available)."
-              className="shadow-none"
-            />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <select
+                  value={selectedClient}
+                  onChange={(e) => setSelectedClient(e.target.value)}
+                  aria-label="Choose client"
+                  className="w-full sm:w-72 bg-white text-zinc-800 text-sm font-medium rounded-xl border border-zinc-200 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                >
+                  {clients.map((c) => (
+                    <option key={c.userId} value={c.userId}>
+                      {c.fullName} — {c.packageName || 'PT package'}
+                    </option>
+                  ))}
+                </select>
 
-            <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-100 space-y-3">
-              <h4 className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
-                Macro breakdown
-              </h4>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Input
-                  label="Calories (kcal/day)"
-                  type="number"
-                  value={targetCalories}
-                  onChange={(e) => setTargetCalories(e.target.value)}
-                />
-                <Input
-                  label="Protein (g)"
-                  type="number"
-                  value={protein}
-                  onChange={(e) => setProtein(e.target.value)}
-                />
-                <Input
-                  label="Carbs (g)"
-                  type="number"
-                  value={carbs}
-                  onChange={(e) => setCarbs(e.target.value)}
-                />
-                <Input
-                  label="Fat (g)"
-                  type="number"
-                  value={fat}
-                  onChange={(e) => setFat(e.target.value)}
-                />
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="secondary" size="sm" onClick={handleCopySummary} className="whitespace-nowrap">
+                    <Copy className="w-3.5 h-3.5" /> Copy
+                  </Button>
+                  <Link
+                    to={`/trainer/consultations?client=${selectedClient}`}
+                    className="inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl bg-green-50 text-green-800 border border-green-200 hover:bg-green-100 whitespace-nowrap"
+                  >
+                    <MessagesSquare className="w-3.5 h-3.5" /> Message
+                  </Link>
+                </div>
               </div>
             </div>
+          </Card>
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Trainer’s notes &amp; suggested meals
-              </label>
-              <textarea
-                rows={4}
-                value={recommendation}
-                onChange={(e) => setRecommendation(e.target.value)}
-                placeholder="Add meal notes, water intake or extra tips..."
-                className="w-full bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 p-3.5 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+          {/* Main 2-Column Workspace: Full-Width, Minimal Scroll */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* Left Column (5/12): Macro Breakdown + Notes + Compact BMR/TDEE Calculator */}
+            <div className="lg:col-span-5 flex flex-col gap-3.5">
+              <Card className="p-4 border-zinc-200/80 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900">Daily macro target &amp; notes</h3>
+                    <p className="text-[11px] text-zinc-500">Edit manually or auto-fill from the calculator below.</p>
+                  </div>
+                  {NUTRITION_SAVE_SUPPORTED && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={handleSaveTarget}
+                      disabled={saving}
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save target'}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <Input
+                    label="Calories"
+                    type="number"
+                    placeholder="kcal"
+                    className="!h-9 text-xs px-2.5"
+                    value={targetCalories}
+                    onChange={(e) => setTargetCalories(e.target.value)}
+                  />
+                  <Input
+                    label="Protein (g)"
+                    type="number"
+                    placeholder="g"
+                    className="!h-9 text-xs px-2.5"
+                    value={protein}
+                    onChange={(e) => setProtein(e.target.value)}
+                  />
+                  <Input
+                    label="Carbs (g)"
+                    type="number"
+                    placeholder="g"
+                    className="!h-9 text-xs px-2.5"
+                    value={carbs}
+                    onChange={(e) => setCarbs(e.target.value)}
+                  />
+                  <Input
+                    label="Fat (g)"
+                    type="number"
+                    placeholder="g"
+                    className="!h-9 text-xs px-2.5"
+                    value={fat}
+                    onChange={(e) => setFat(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">
+                    Trainer’s notes &amp; tips
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={recommendation}
+                    onChange={(e) => setRecommendation(e.target.value)}
+                    placeholder="Meal timing, hydration, supplements or extra notes..."
+                    className="w-full bg-white text-zinc-800 text-xs rounded-xl border border-zinc-200 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 resize-none"
+                  />
+                </div>
+              </Card>
+
+              <NutritionCalculator
+                compact
+                initialValues={calculatorPrefill}
+                onApply={handleApplyCalculation}
+                applyLabel="Apply to macro target"
+                title="BMR / TDEE calculator"
+                subtitle="Prefilled from client profile."
+                className="shadow-none"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {NUTRITION_SAVE_SUPPORTED && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="lg"
-                  className="w-full"
-                  onClick={handleSaveTarget}
-                  disabled={saving}
-                >
-                  <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save target for client'}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant={NUTRITION_SAVE_SUPPORTED ? 'secondary' : 'primary'}
-                size="lg"
-                className={NUTRITION_SAVE_SUPPORTED ? 'w-full' : 'w-full sm:col-span-2'}
-                onClick={handleCopySummary}
-              >
-                <Copy className="w-4 h-4" /> Copy nutrition plan
-              </Button>
+            {/* Right Column (7/12): Meal Plan Builder */}
+            <div className="lg:col-span-7 flex flex-col">
+              <NutritionPlanBuilder
+                key={selectedClient}
+                clientId={selectedClient}
+                clientName={selectedClientObj?.fullName}
+                targetCalories={targetCalories}
+                defaultGoal={clientTarget?.goal}
+              />
             </div>
-
-            <NutritionPlanBuilder
-              key={selectedClient}
-              clientId={selectedClient}
-              clientName={clients.find((c) => String(c.userId) === String(selectedClient))?.fullName}
-              targetCalories={targetCalories}
-              defaultGoal={clientTarget?.goal}
-            />
-
-            <Link
-              to={`/trainer/consultations?client=${selectedClient}`}
-              className="flex items-center justify-center gap-2 text-sm font-bold px-4 py-3 rounded-2xl bg-green-50 text-green-800 border border-green-200 hover:bg-green-100"
-            >
-              <MessagesSquare className="w-4 h-4" /> Message this client
-            </Link>
           </div>
-        </Card>
+        </>
       )}
     </div>
   );
