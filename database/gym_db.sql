@@ -1,3 +1,27 @@
+-- ====================================================================
+-- FITLIFE — DỮ LIỆU MẪU (SEED) CHO DATABASE gym_db (PostgreSQL)
+-- --------------------------------------------------------------------
+-- Quy trình chuẩn (Hibernate làm nguồn chân lý cho schema):
+--   1. Chạy Backend 1 lần để Hibernate (ddl-auto=update) tự tạo đủ 28 bảng,
+--      khóa ngoại, CHECK constraint và @Index từ các @Entity (com.fitness.model.*).
+--   2. Tắt Backend, sau đó nạp file này để đồng bộ những phần Hibernate không tự
+--      chỉnh trên PostgreSQL và nạp lại dữ liệu mẫu sạch:
+--        psql -U postgres -d gym_db -f database/gym_db.sql
+--
+-- Lưu ý:
+--   - Tất cả 8 tài khoản mẫu dùng chung mật khẩu: 123456
+--   - Chạy lại bao nhiêu lần cũng được (idempotent), nằm gọn trong 1 transaction
+--     (BEGIN ... COMMIT): lỗi giữa chừng sẽ rollback sạch.
+-- ====================================================================
+
+SET client_encoding = 'UTF8';
+
+BEGIN;
+
+-- ====================================================================
+-- 0. ĐỒNG BỘ PHẦN POSTGRESQL MÀ HIBERNATE ddl-auto=update KHÔNG TỰ LÀM
+-- ====================================================================
+
 -- Dọn bảng/cột/index thừa từ phiên bản cũ (nếu còn sót)
 DROP TABLE IF EXISTS password_reset_tokens;
 DROP INDEX IF EXISTS uk_users_phone;
@@ -223,7 +247,7 @@ INSERT INTO system_settings (setting_key, setting_value, updated_at) VALUES
                                                                          ('auto_approve_bookings', 'false', NOW()),
                                                                          ('default_trainer_max_classes', '5', NOW());
 
--- 2.20. NOTIFICATIONS — Thông báo
+-- 2.20. NOTIFICATIONS — Thông báo mẫu
 INSERT INTO notifications (id, user_id, type, severity, title, message, link, is_read, created_at) VALUES
                                                                                                        (1, 7, 'BOOKING', 'INFO', 'Nhắc lịch tập PT ngày mai', 'Bạn có lịch khóa tập cùng HLV Hoàng vào khung giờ 08:00-09:30.', '/client/my-bookings', FALSE, NOW()),
                                                                                                        (2, 7, 'SYSTEM', 'INFO', 'Giáo án tập luyện mới', 'HLV Trần Văn Hoàng vừa giao cho bạn giáo án "Giáo án Push/Pull/Legs 4 buổi/tuần".', '/client/workout-plan', FALSE, NOW() - INTERVAL '7 days'),
@@ -232,7 +256,7 @@ INSERT INTO notifications (id, user_id, type, severity, title, message, link, is
                                                                                                        (5, 8, 'ENROLLMENT', 'WARNING', 'Gói tập sắp hết hạn', 'Gói Gym 1 tháng của bạn còn 20 ngày hiệu lực.', '/client/my-packages', FALSE, NOW());
 
 -- ====================================================================
--- 3. ĐỒNG BỘ SEQUENCE ID CHO TẤT CẢ CÁC BẢNG ĐÃ CHÈN ID TƯỜNG MINH
+-- 3. ĐỒNG BỘ SEQUENCE ID (CHO TẤT CẢ CÁC BẢNG ĐÃ CHÈN ID TƯỜNG MINH)
 -- ====================================================================
 SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT COALESCE(MAX(id), 1) FROM users), TRUE);
 SELECT setval(pg_get_serial_sequence('packages', 'id'), (SELECT COALESCE(MAX(id), 1) FROM packages), TRUE);
@@ -259,3 +283,4 @@ SELECT setval(pg_get_serial_sequence('diary_entries', 'id'), (SELECT COALESCE(MA
 SELECT setval(pg_get_serial_sequence('notifications', 'id'), (SELECT COALESCE(MAX(id), 1) FROM notifications), TRUE);
 
 COMMIT;
+
