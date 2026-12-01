@@ -1,6 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Info, Search, Sparkles, MessageSquare, ClipboardList, Apple } from 'lucide-react';
+import {
+  Users,
+  Info,
+  Search,
+  Sparkles,
+  MessageSquare,
+  ClipboardList,
+  Apple,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { trainerService } from '../../services/trainerService';
 import { getApiErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
@@ -12,11 +22,22 @@ import Avatar from '../../components/common/Avatar';
 import Spinner from '../../components/common/Spinner';
 import { formatDate } from '../../utils/dateUtils';
 
+const PAGE_SIZE = 10;
+
+const calcBmi = (weightKg, heightCm) => {
+  const w = Number(weightKg);
+  const h = Number(heightCm);
+  if (!w || !h) return '—';
+  return (w / ((h / 100) * (h / 100))).toFixed(1);
+};
+
 export const TrainerClientsPage = () => {
   const { showToast } = useToast();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedClient, setSelectedClient] = useState(null);
 
@@ -36,6 +57,10 @@ export const TrainerClientsPage = () => {
     loadClients();
   }, [loadClients]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter]);
+
   const handleOpenDetail = async (userId) => {
     setDetailLoading(true);
     try {
@@ -48,39 +73,37 @@ export const TrainerClientsPage = () => {
     }
   };
 
-  const filtered = clients.filter((c) => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      String(c.fullName || '').toLowerCase().includes(q) ||
-      String(c.phone || '').includes(q) ||
-      String(c.email || '').toLowerCase().includes(q) ||
-      String(c.packageName || '').toLowerCase().includes(q)
-    );
-  });
+    return clients.filter((c) => {
+      const st = String(c.status || 'ACTIVE').toUpperCase();
+      if (statusFilter === 'ACTIVE' && st !== 'ACTIVE') return false;
+      if (statusFilter === 'OTHER' && st === 'ACTIVE') return false;
+      if (!q) return true;
+      return (
+        String(c.fullName || '').toLowerCase().includes(q) ||
+        String(c.phone || '').toLowerCase().includes(q) ||
+        String(c.email || '').toLowerCase().includes(q) ||
+        String(c.packageName || '').toLowerCase().includes(q)
+      );
+    });
+  }, [clients, search, statusFilter]);
 
-  const calcBmi = (weightKg, heightCm) => {
-    const w = Number(weightKg);
-    const h = Number(heightCm);
-    if (!w || !h) return '—';
-    return (w / ((h / 100) * (h / 100))).toFixed(1);
-  };
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      {/* Hero Banner Block: Theme Tím / Indigo & Violet */}
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Header */}
       <div className="mb-1">
-
-        <div className="relative z-10 space-y-3.5">
+        <div className="relative z-10 space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-50 border border-zinc-200 text-zinc-600 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-zinc-600" />
             <span>Professional 1-on-1 client management</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-            Your{' '}
-            <span className="text-brand-700">
-              private clients
-            </span>
+            Your <span className="text-brand-700">private clients</span>
           </h2>
           <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
             Track body metrics, injury history and remaining PT sessions for each client assigned to you.
@@ -88,17 +111,44 @@ export const TrainerClientsPage = () => {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="p-3 bg-white rounded-2xl border border-zinc-200/80 max-w-sm">
-        <div className="relative">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
+      {/* Search + Status Filter (giống AdminUsersPage) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/80">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
           <input
             type="text"
             placeholder="Search clients by name, phone or package..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full text-xs pl-9 pr-3 py-1.5 outline-none bg-transparent"
+            className="w-full bg-zinc-50 text-xs pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500"
           />
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+          {[
+            { id: 'ALL', label: `All (${clients.length})` },
+            {
+              id: 'ACTIVE',
+              label: `Active (${clients.filter((c) => String(c.status || 'ACTIVE').toUpperCase() === 'ACTIVE').length})`,
+            },
+            {
+              id: 'OTHER',
+              label: `Expired / Other (${clients.filter((c) => String(c.status || 'ACTIVE').toUpperCase() !== 'ACTIVE').length})`,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap cursor-pointer ${
+                statusFilter === tab.id
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -107,132 +157,242 @@ export const TrainerClientsPage = () => {
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center border-zinc-200/80 text-xs text-zinc-500">
           <Users className="w-8 h-8 mx-auto mb-2 text-zinc-300" />
-          No private clients are assigned to you yet.
+          No private clients match the current filter.
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filtered.map((client) => {
-            const total = Number(client.ptSessionsTotal || 0);
-            const remaining = Number(client.ptSessionsRemaining || 0);
-            const completed = Math.max(0, total - remaining);
-            const progressPct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+        <>
+          {/* Mobile Compact Cards (< md) */}
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {paginated.map((client) => {
+              const total = Number(client.ptSessionsTotal || 0);
+              const remaining = Number(client.ptSessionsRemaining || 0);
+              const completed = Math.max(0, total - remaining);
+              const progressPct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
 
-            return (
-              <Card key={`${client.userId}-${client.enrollmentId || 0}`} className="p-6 border-zinc-200/80 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Avatar name={client.fullName} src={client.avatarUrl} size="md" />
+              return (
+                <Card key={`${client.userId}-${client.enrollmentId || 0}`} className="p-4 space-y-3 border-zinc-200/90">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar name={client.fullName} src={client.avatarUrl} size="sm" />
                       <div className="min-w-0">
-                        <h3 className="text-base font-bold text-zinc-900 truncate">{client.fullName}</h3>
-                        <p className="text-xs text-zinc-500 truncate">
-                          {[client.phone, client.email].filter(Boolean).join(' • ')}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge status={client.status || 'ACTIVE'}>{client.status || 'ACTIVE'}</Badge>
-                  </div>
-
-                  <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100 text-xs space-y-1">
-                    <div className="text-zinc-500">
-                      Course / Package: <strong className="text-zinc-800">{client.packageName || '—'}</strong>
-                    </div>
-                    <div className="text-zinc-500">
-                      Valid:{' '}
-                      <strong className="text-zinc-800">
-                        {client.startDate && client.endDate
-                          ? `${formatDate(client.startDate)} → ${formatDate(client.endDate)}`
-                          : '—'}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Body Metrics Summary */}
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="p-2.5 bg-white rounded-xl border border-zinc-100">
-                      <span className="text-xs text-zinc-500 block">Latest weight</span>
-                      <span className="font-bold text-zinc-800">
-                        {client.latestWeightKg !== null && client.latestWeightKg !== undefined
-                          ? `${client.latestWeightKg} kg`
-                          : '—'}
-                      </span>
-                    </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-zinc-100">
-                      <span className="text-xs text-zinc-500 block">Body fat</span>
-                      <span className="font-bold text-zinc-800">
-                        {client.latestBodyFatPct !== null && client.latestBodyFatPct !== undefined
-                          ? `${client.latestBodyFatPct}%`
-                          : '—'}
-                      </span>
-                    </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-zinc-100">
-                      <span className="text-xs text-zinc-500 block">Last measured</span>
-                      <span className="font-bold text-brand-700">
-                        {client.lastRecordDate ? formatDate(client.lastRecordDate) : 'Not measured'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* PT Session Progress bar */}
-                  {total > 0 ? (
-                    <div>
-                      <div className="flex justify-between text-xs text-zinc-500 mb-1">
-                        <span>PT sessions done:</span>
-                        <span className="font-bold text-zinc-800">
-                          {completed}/{total} sessions ( {remaining})
+                        <span className="font-bold text-zinc-900 text-sm block truncate">
+                          {client.fullName}
+                        </span>
+                        <span className="text-xs text-zinc-500 block truncate">
+                          {[client.phone, client.email].filter(Boolean).join(' • ') || '—'}
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                        <div
-                          style={{ width: `${progressPct}%` }}
-                          className="h-full bg-brand-500 rounded-full"
-                        />
-                      </div>
                     </div>
-                  ) : (
-                    <div className="text-xs text-zinc-500">
-                      {client.enrollmentId
-                        ? 'This package has no fixed number of PT sessions.'
-                        : '1-on-1 PT course'}
-                    </div>
-                  )}
-                </div>
+                    <Badge size="sm" status={client.status || 'ACTIVE'}>{client.status || 'ACTIVE'}</Badge>
+                  </div>
 
-                <div className="pt-4 border-t border-zinc-100 mt-4 space-y-2.5">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="text-xs bg-zinc-50 p-2.5 rounded-xl space-y-1.5">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-zinc-500">Package:</span>
+                      <strong className="text-zinc-800 truncate">{client.packageName || '1-on-1 PT course'}</strong>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-zinc-500">Body:</span>
+                      <span className="font-semibold text-zinc-800">
+                        {client.latestWeightKg ?? '—'} kg · {client.latestBodyFatPct ?? '—'}% fat
+                      </span>
+                    </div>
+                    {total > 0 && (
+                      <div>
+                        <div className="flex justify-between text-[11px] text-zinc-500 mb-1">
+                          <span>PT sessions</span>
+                          <strong className="text-zinc-800">{completed}/{total} ({remaining} left)</strong>
+                        </div>
+                        <div className="h-1.5 w-full bg-zinc-200 rounded-full overflow-hidden">
+                          <div style={{ width: `${progressPct}%` }} className="h-full bg-brand-500 rounded-full" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
                     <Link
                       to={`/trainer/consultations?client=${client.userId}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-green-50 hover:border-green-300 text-xs font-bold text-zinc-700 hover:text-brand-700 transition-colors"
+                      className="inline-flex items-center justify-center gap-1 h-9 rounded-[10px] border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700"
                     >
                       <MessageSquare className="w-3.5 h-3.5" /> Chat
                     </Link>
                     <Link
                       to={`/trainer/workout-builder?client=${client.userId}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-green-50 hover:border-green-300 text-xs font-bold text-zinc-700 hover:text-brand-700 transition-colors"
+                      className="inline-flex items-center justify-center gap-1 h-9 rounded-[10px] border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700"
                     >
-                      <ClipboardList className="w-3.5 h-3.5" /> Workout
+                      <ClipboardList className="w-3.5 h-3.5" /> Plan
                     </Link>
                     <Link
-                      to={`/trainer/nutrition-plans?client=${client.userId}`}
-                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-green-50 hover:border-green-300 text-xs font-bold text-zinc-700 hover:text-brand-700 transition-colors"
+                      to={`/trainer/nutrition-builder?client=${client.userId}`}
+                      className="inline-flex items-center justify-center gap-1 h-9 rounded-[10px] border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700"
                     >
                       <Apple className="w-3.5 h-3.5" /> Meal
                     </Link>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={detailLoading}
+                      onClick={() => handleOpenDetail(client.userId)}
+                    >
+                      <Info className="w-3.5 h-3.5" /> Stats
+                    </Button>
                   </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="w-full"
-                    disabled={detailLoading}
-                    onClick={() => handleOpenDetail(client.userId)}
-                  >
-                    <Info className="w-3.5 h-3.5" /> View body stats &amp; medical notes
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Desktop Admin-Style Table (>= md) */}
+          <Card className="hidden md:block p-6 border-zinc-200/80">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-zinc-100 text-zinc-500 uppercase font-semibold">
+                    <th className="pb-3 whitespace-nowrap">Client</th>
+                    <th className="pb-3 whitespace-nowrap">Package &amp; validity</th>
+                    <th className="pb-3 whitespace-nowrap">PT sessions</th>
+                    <th className="pb-3 whitespace-nowrap">Latest body stats</th>
+                    <th className="pb-3 whitespace-nowrap">Status</th>
+                    <th className="pb-3 whitespace-nowrap text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 text-zinc-700 font-medium">
+                  {paginated.map((client) => {
+                    const total = Number(client.ptSessionsTotal || 0);
+                    const remaining = Number(client.ptSessionsRemaining || 0);
+                    const completed = Math.max(0, total - remaining);
+                    const progressPct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+                    const lowRemaining = total > 0 && remaining <= 2 && String(client.status).toUpperCase() === 'ACTIVE';
+
+                    return (
+                      <tr key={`${client.userId}-${client.enrollmentId || 0}`} className="hover:bg-zinc-50/60">
+                        <td className="py-3.5 pr-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <Avatar name={client.fullName} src={client.avatarUrl} size="sm" />
+                            <div>
+                              <span className="font-bold text-zinc-900 block">{client.fullName}</span>
+                              <span className="text-xs text-zinc-500">
+                                {[client.phone, client.email].filter(Boolean).join(' • ') || '—'}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 pr-3 whitespace-nowrap">
+                          <span className="font-semibold text-zinc-900 block max-w-[200px] truncate">
+                            {client.packageName || '1-on-1 PT course'}
+                          </span>
+                          <span className="text-xs text-zinc-500">
+                            {client.startDate && client.endDate
+                              ? `${formatDate(client.startDate)} → ${formatDate(client.endDate)}`
+                              : '—'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 pr-4 whitespace-nowrap min-w-[150px]">
+                          {total > 0 ? (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-bold text-zinc-800">{completed}/{total}</span>
+                                <span className={lowRemaining ? 'text-amber-700 font-bold' : 'text-zinc-500'}>
+                                  {remaining} left
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full bg-zinc-100 rounded-full overflow-hidden">
+                                <div style={{ width: `${progressPct}%` }} className="h-full bg-brand-500 rounded-full" />
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-zinc-400">Unlimited / custom</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 pr-3 whitespace-nowrap">
+                          <span className="font-bold text-zinc-900 block">
+                            {client.latestWeightKg !== null && client.latestWeightKg !== undefined
+                              ? `${client.latestWeightKg} kg`
+                              : '—'}
+                            {client.latestBodyFatPct !== null && client.latestBodyFatPct !== undefined
+                              ? ` · ${client.latestBodyFatPct}% fat`
+                              : ''}
+                          </span>
+                          <span className="text-xs text-zinc-500">
+                            {client.lastRecordDate ? `Measured ${formatDate(client.lastRecordDate)}` : 'Not measured'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 pr-3 whitespace-nowrap">
+                          <Badge size="sm" status={client.status || 'ACTIVE'}>{client.status || 'ACTIVE'}</Badge>
+                        </td>
+                        <td className="py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Link
+                              to={`/trainer/consultations?client=${client.userId}`}
+                              className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-[10px] border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700"
+                              title="Nutrition consultation chat"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" /> Chat
+                            </Link>
+                            <Link
+                              to={`/trainer/workout-builder?client=${client.userId}`}
+                              className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-[10px] border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700"
+                              title="Workout plan builder"
+                            >
+                              <ClipboardList className="w-3.5 h-3.5" /> Workout
+                            </Link>
+                            <Link
+                              to={`/trainer/nutrition-builder?client=${client.userId}`}
+                              className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-[10px] border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700"
+                              title="Meal plan builder"
+                            >
+                              <Apple className="w-3.5 h-3.5" /> Meal
+                            </Link>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={detailLoading}
+                              onClick={() => handleOpenDetail(client.userId)}
+                            >
+                              <Info className="w-3.5 h-3.5" /> Stats
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          {/* Pagination Bar */}
+          {filtered.length > PAGE_SIZE && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-white rounded-2xl border border-zinc-200/80 text-xs">
+              <span className="text-zinc-500 font-medium">
+                Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of{' '}
+                <strong className="text-zinc-900">{filtered.length}</strong> clients
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                </Button>
+                <span className="px-2.5 font-bold text-zinc-800">
+                  Page {safePage} / {totalPages}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Modal Detail Client Profile */}
@@ -247,7 +407,7 @@ export const TrainerClientsPage = () => {
             <div className="p-3.5 bg-zinc-50 rounded-xl border border-zinc-100 space-y-2">
               <div className="flex justify-between">
                 <span className="text-zinc-500">Email:</span>
-                <span className="font-bold text-zinc-800">{selectedClient.email}</span>
+                <span className="font-bold text-zinc-800">{selectedClient.email || '—'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-500">Phone:</span>
