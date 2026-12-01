@@ -285,8 +285,8 @@ export const DiaryLogPage = () => {
         ) : (
           <p className="pt-1 text-xs text-zinc-500">
             Using the default of {DEFAULT_TARGET_CALORIES} kcal.{' '}
-            <Link to="/client/nutrition-plan" className="text-brand-700 hover:text-brand-700 font-bold">
-              Calculate your BMR/TDEE →
+            <Link to="/client/consultation" className="text-brand-700 hover:text-brand-700 font-bold">
+              Ask your trainer for a target →
             </Link>
           </p>
         )}

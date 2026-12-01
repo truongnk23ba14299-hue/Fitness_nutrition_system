@@ -14,6 +14,6 @@ export const getPostAuthDestination = (role, redirectUrl = '') => {
     case 'ROLE_TRAINER':
       return '/trainer/dashboard';
     default:
-      return '/client/dashboard';
+      return '/';
   }
 };

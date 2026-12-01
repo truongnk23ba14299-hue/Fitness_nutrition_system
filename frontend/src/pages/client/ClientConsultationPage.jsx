@@ -214,13 +214,13 @@ export const ClientConsultationPage = () => {
             </ul>
           </div>
           <Link
-            to="/client/nutrition-plan"
+            to="/client/diary"
             className="flex items-center gap-3 p-4 rounded-3xl bg-white border border-zinc-200/80 hover:border-green-300 hover:bg-green-50/50 transition-colors"
           >
             <span className="w-10 h-10 rounded-2xl bg-lime-100 text-lime-800 flex items-center justify-center">
               <Apple className="w-5 h-5" />
             </span>
-            <span className="text-sm font-bold text-zinc-800">Meal plan from your trainer</span>
+            <span className="text-sm font-bold text-zinc-800">Calorie diary</span>
           </Link>
           <Link
             to="/client/meals"

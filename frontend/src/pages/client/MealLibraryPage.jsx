@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Salad, Sparkles, Apple } from 'lucide-react';
+import { Salad, Sparkles, ClipboardList } from 'lucide-react';
 import MealLibrary from '../../components/nutrition/MealLibrary';
 
 export const MealLibraryPage = () => (
@@ -20,10 +20,10 @@ export const MealLibraryPage = () => (
           </p>
         </div>
         <Link
-          to="/client/nutrition-plan"
+          to="/client/diary"
           className="shrink-0 inline-flex items-center gap-2 text-sm font-bold px-4 py-2.5 rounded-2xl bg-white hover:bg-zinc-50 border border-zinc-200"
         >
-          <Apple className="w-4 h-4" /> See nutrition plan
+          <ClipboardList className="w-4 h-4" /> Calorie diary
         </Link>
       </div>
     </div>

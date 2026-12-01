@@ -79,7 +79,7 @@ export const ChangePasswordPage = () => {
       setNewPassword('');
       setConfirmPassword('');
       if (isForced) {
-        navigate('/client/dashboard', { replace: true });
+        navigate('/', { replace: true });
       }
     } catch (err) {
       showToast(getApiErrorMessage(err, 'Couldn’t change the password'), 'error');

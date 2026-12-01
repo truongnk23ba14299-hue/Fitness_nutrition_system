@@ -33,18 +33,16 @@ import {
 export const NAV_BY_ROLE = {
   ROLE_CLIENT: [
     {
-      group: 'Overview',
+      group: 'Personal',
       items: [
-        { path: '/client/dashboard', label: 'Overview', icon: LayoutDashboard, title: 'Overview', subtitle: 'Your workouts, nutrition and package' },
         { path: '/client/notifications', label: 'Notifications', icon: Bell, title: 'Notifications', subtitle: 'Reminders and updates from the gym' },
-        { path: '/client/profile', label: 'Profile & BMI', icon: User, title: 'Profile & body stats', subtitle: 'Height, weight and health metrics' },
+        { path: '/client/profile', label: 'Profile', icon: User, title: 'Profile & body stats', subtitle: 'Height, weight and health metrics' },
       ],
     },
     {
       group: 'Training',
       items: [
-        { path: '/client/workout-plan', label: 'Workout plan', icon: Activity, title: 'Workout plan', subtitle: 'Exercise program built by your trainer' },
-        { path: '/client/book-pt', label: 'Book a PT', icon: Calendar, title: 'Book a trainer', subtitle: 'Choose a trainer and a 1-on-1 time slot' },
+        { path: '/client/book-pt', label: 'Book PT', icon: Calendar, title: 'Book a trainer', subtitle: 'Choose a trainer and a 1-on-1 time slot' },
         { path: '/client/my-bookings', label: 'My bookings', icon: Clock, title: 'PT bookings', subtitle: 'Booked sessions and their status' },
         { path: '/client/progress', label: 'Body progress', icon: TrendingUp, title: 'Body progress', subtitle: 'Weight and measurements over time' },
       ],
@@ -52,7 +50,6 @@ export const NAV_BY_ROLE = {
     {
       group: 'Nutrition',
       items: [
-        { path: '/client/nutrition-plan', label: 'Meal plan', icon: Apple, title: 'Nutrition plan', subtitle: 'Meals and macro split' },
         { path: '/client/diary', label: 'Calorie diary', icon: ClipboardList, title: 'Workout & calorie diary', subtitle: 'Calories in and out every day' },
         { path: '/client/meals', label: 'Meal library', icon: Salad, title: 'Meal library', subtitle: 'Calories and macros for clean meals' },
         { path: '/client/consultation', label: 'Ask your trainer', icon: MessagesSquare, title: 'Nutrition coaching', subtitle: 'Chat directly with your assigned trainer' },
@@ -164,10 +161,10 @@ export const getPageHeader = (pathname) => {
 // `qr: true` là nút giữa mở thẻ check-in.
 export const BOTTOM_TABS = {
   client: [
-    { path: '/client/dashboard', label: 'Home', icon: LayoutDashboard },
-    { path: '/client/workout-plan', label: 'Train', icon: Dumbbell },
+    { path: '/client/profile', label: 'Profile', icon: User },
+    { path: '/client/book-pt', label: 'Book PT', icon: Calendar },
     { qr: true, label: 'QR code' },
-    { path: '/client/nutrition-plan', label: 'Eat', icon: Salad },
+    { path: '/client/diary', label: 'Diary', icon: ClipboardList },
   ],
   trainer: [
     { path: '/trainer/dashboard', label: 'Overview', icon: LayoutDashboard },

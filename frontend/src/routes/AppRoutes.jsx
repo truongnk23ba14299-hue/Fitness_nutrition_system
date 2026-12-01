@@ -26,16 +26,13 @@ import RegisterPage from '../pages/auth/RegisterPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 import CartPage from '../pages/client/CartPage';
 
-// Client Portal Pages (#14 - #30)
-const ClientDashboard = lazy(() => import('../pages/client/ClientDashboard'));
+// Client Portal Pages
 const ClientProfilePage = lazy(() => import('../pages/client/ClientProfilePage'));
 const MyPackagesPage = lazy(() => import('../pages/client/MyPackagesPage'));
 const PackageCheckoutPage = lazy(() => import('../pages/client/PackageCheckoutPage'));
 const BookPtPage = lazy(() => import('../pages/client/BookPtPage'));
 const MyBookingsPage = lazy(() => import('../pages/client/MyBookingsPage'));
 const MyOrdersPage = lazy(() => import('../pages/client/MyOrdersPage'));
-const WorkoutPlanPage = lazy(() => import('../pages/client/WorkoutPlanPage'));
-const NutritionPlanPage = lazy(() => import('../pages/client/NutritionPlanPage'));
 const DiaryLogPage = lazy(() => import('../pages/client/DiaryLogPage'));
 const ProgressTrackingPage = lazy(() => import('../pages/client/ProgressTrackingPage'));
 const NotificationsPage = lazy(() => import('../pages/client/NotificationsPage'));
@@ -110,7 +107,7 @@ export const AppRoutes = () => {
       </Route>
 
       {/* ============================================================== */}
-      {/* 2. CLIENT / MEMBER PORTAL LAYOUT - 17 Màn hình */}
+      {/* 2. CLIENT / MEMBER PORTAL LAYOUT                               */}
       {/* ============================================================== */}
       <Route
         path="/client"
@@ -122,16 +119,14 @@ export const AppRoutes = () => {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/client/dashboard" replace />} />
-        <Route path="dashboard" element={<ClientDashboard />} />
+        <Route index element={<Navigate to="/" replace />} />
+        <Route path="dashboard" element={<Navigate to="/" replace />} />
         <Route path="profile" element={<ClientProfilePage />} />
         <Route path="my-packages" element={<MyPackagesPage />} />
         <Route path="checkout" element={<PackageCheckoutPage />} />
         <Route path="book-pt" element={<BookPtPage />} />
         <Route path="my-bookings" element={<MyBookingsPage />} />
         <Route path="my-orders" element={<MyOrdersPage />} />
-        <Route path="workout-plan" element={<WorkoutPlanPage />} />
-        <Route path="nutrition-plan" element={<NutritionPlanPage />} />
         <Route path="meals" element={<MealLibraryPage />} />
         <Route path="consultation" element={<ClientConsultationPage />} />
         <Route path="diary" element={<DiaryLogPage />} />
