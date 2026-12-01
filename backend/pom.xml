@@ -35,6 +35,17 @@
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
+        <!-- 2b. FLYWAY: quản lý phiên bản schema DB (src/main/resources/db/migration) -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
         <!-- 3. DRIVER POSTGRESQL -->
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -93,7 +104,6 @@
             <artifactId>jspecify</artifactId>
             <version>1.0.0</version>
         </dependency>
-
 
         <dependency>
             <groupId>com.google.api-client</groupId>
