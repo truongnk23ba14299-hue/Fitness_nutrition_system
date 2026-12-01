@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   MapPin,
@@ -12,73 +12,33 @@ import {
   Building2,
   Navigation,
   Car,
-  Send,
   ArrowRight,
+  ExternalLink,
+  Copy,
+  MessageCircle,
 } from 'lucide-react';
-import { leadService } from '../../services/leadService';
-import { getApiErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import Button from '../../components/common/Button';
-import Input from '../../components/common/Input';
 
-const TOPICS = [
-  'Membership advice',
-  'Book a 1-on-1 PT session',
-  'InBody & nutrition check',
-  'Corporate plans / membership freeze',
-  'Other',
-];
+// Cập nhật link Zalo & Messenger thật của phòng tập tại đây
+const ZALO_PHONE = '0988111222';
+const ZALO_DISPLAY = '0988 111 222';
+const ZALO_URL = `https://zalo.me/${ZALO_PHONE}`;
+const MESSENGER_HANDLE = 'fitlifegym.vn';
+const MESSENGER_URL = `https://m.me/${MESSENGER_HANDLE}`;
 
 export const ContactPage = () => {
   const { showToast } = useToast();
-  const [formData, setFormData] = useState({
-    fullName: '',
-    phone: '',
-    email: '',
-    topic: TOPICS[0],
-    message: '',
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [submittedLead, setSubmittedLead] = useState(null);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const fullName = formData.fullName.trim();
-    const phone = formData.phone.trim();
-    const message = formData.message.trim();
-    if (!fullName || !phone || !message) {
-      showToast('Fill in your name, phone number and message.', 'warning');
-      return;
-    }
-    if (!/^(0|\+84)[0-9]{8,10}$/.test(phone.replace(/[\s.-]/g, ''))) {
-      showToast('Phone number isn’t in a Vietnamese format (e.g. 0912345678).', 'warning');
-      return;
-    }
-
-    setSubmitting(true);
+  const handleCopy = async (value, label) => {
     try {
-      const res = await leadService.createLead({
-        fullName,
-        phone: phone.replace(/[\s.-]/g, ''),
-        email: formData.email.trim() || null,
-        topic: formData.topic,
-        message,
-      });
-      setSubmittedLead(res);
-      showToast(res?.responseMessage || 'Your request was sent.', 'success');
-      setFormData({
-        fullName: '',
-        phone: '',
-        email: '',
-        topic: TOPICS[0],
-        message: '',
-      });
-    } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t send your request. Try again.'), 'error');
-    } finally {
-      setSubmitting(false);
+      await navigator.clipboard.writeText(value);
+      showToast(`Copied ${label}: ${value}`, 'success');
+    } catch {
+      showToast('Could not access clipboard.', 'warning');
     }
   };
+
   const contactItems = [
     {
       icon: MapPin,
@@ -126,18 +86,18 @@ export const ContactPage = () => {
                 <span>CONTACT &amp; MEMBER SUPPORT</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-                We’re ready{' '}
-                <span className="text-amber-200">to help you</span>
+                Message us directly on{' '}
+                <span className="text-amber-200">Zalo or Messenger</span>
               </h1>
               <p className="text-white/85 text-sm sm:text-base leading-relaxed">
-                Visit FitLife in person or reach us by hotline/email for package advice and a free trial session.
+                Reach our front desk team immediately for package pricing, 1-on-1 PT schedules, and free gym tours — no waiting for callbacks.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
               <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
                 <CheckCircle2 className="w-4 h-4 text-brand-300 shrink-0" />
-                <span>Help with packages &amp; PT bookings</span>
+                <span>Instant two-way chat support</span>
               </div>
               <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
                 <Award className="w-4 h-4 text-amber-200 shrink-0" />
@@ -147,12 +107,12 @@ export const ContactPage = () => {
           </div>
         </div>
 
-        {/* Contact Information & Direct Support Grid */}
+        {/* Contact Information & Direct Messaging Channels */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white rounded-3xl border border-zinc-200/95 shadow-elevated overflow-hidden">
-              <div className="h-1.5 w-full bg-brand-500 " />
+              <div className="h-1.5 w-full bg-brand-500" />
               <div className="p-6 sm:p-7 space-y-5">
                 <div className="flex items-center gap-3 border-b border-zinc-100 pb-4">
                   <div className="w-10 h-10 rounded-xl bg-green-100 text-green-700 flex items-center justify-center shrink-0">
@@ -216,7 +176,7 @@ export const ContactPage = () => {
             </div>
           </div>
 
-          {/* Right Column: Consultation Form + Direct Channels */}
+          {/* Right Column: Direct Zalo & Messenger Support */}
           <div className="lg:col-span-7">
             <div className="bg-white rounded-3xl border border-zinc-200/95 shadow-elevated overflow-hidden">
               <div className="h-1.5 w-full bg-ink" />
@@ -226,102 +186,92 @@ export const ContactPage = () => {
                     <MessageSquare className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-extrabold text-zinc-900">Request a consultation</h3>
+                    <h3 className="text-xl font-extrabold text-zinc-900">Chat directly with FitLife</h3>
                     <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-                      Leave your details below — the FitLife front desk &amp; advisors will contact you soon.
+                      Choose Zalo or Facebook Messenger below so our advisors can reply to you directly in real time.
                     </p>
                   </div>
                 </div>
 
-                {submittedLead ? (
-                  <div className="p-5 rounded-2xl bg-green-50 border border-green-200 space-y-3">
-                    <div className="flex items-start gap-3">
-                      <CheckCircle2 className="w-6 h-6 text-brand-600 shrink-0 mt-0.5" />
-                      <div className="space-y-1 text-xs sm:text-sm text-brand-700">
-                        <p className="font-extrabold text-zinc-900">
-                          Received consultation request #{submittedLead.id}
-                        </p>
-                        <p className="text-brand-700 leading-relaxed">
-                          {submittedLead.responseMessage ||
-                            'Request sent! Our customer care team will contact you within 24 hours.'}
-                        </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Zalo Card */}
+                  <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-200 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-600 text-white text-xs font-extrabold">
+                          <MessageCircle className="w-3.5 h-3.5" /> Zalo Official
+                        </span>
+                        <span className="text-[11px] font-bold text-sky-800">05:30 – 22:00</span>
                       </div>
+                      <h4 className="text-base font-extrabold text-zinc-900">Tư vấn qua Zalo</h4>
+                      <p className="text-xs text-zinc-600 leading-relaxed">
+                        Nhắn tin trực tiếp để hỏi giá gói tập, đặt lịch tập thử hoặc hỗ trợ check-in / giữ gói.
+                      </p>
+                      <p className="text-sm font-extrabold text-sky-900 pt-1">
+                        Zalo: {ZALO_DISPLAY}
+                      </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="emerald"
-                      size="sm"
-                      onClick={() => setSubmittedLead(null)}
-                    >
-                      Send another request
-                    </Button>
+
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={ZALO_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-colors"
+                      >
+                        Mở Zalo chat <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(ZALO_PHONE, 'Zalo phone')}
+                        className="h-10 px-3 rounded-xl bg-white border border-sky-200 text-sky-800 hover:bg-sky-100/60 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        title="Copy Zalo number"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Copy
+                      </button>
+                    </div>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <Input
-                        label="Full name *"
-                        placeholder="Jane Nguyen"
-                        value={formData.fullName}
-                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                        required
-                      />
-                      <Input
-                        label="Phone number *"
-                        type="tel"
-                        placeholder="0912 345 678"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        required
-                      />
-                    </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <Input
-                        label="Email (optional)"
-                        type="email"
-                        placeholder="email@fitlife.vn"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      />
-                      <div>
-                        <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                          Topic
-                        </label>
-                        <select
-                          value={formData.topic}
-                          onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                          className="w-full bg-white text-zinc-800 text-xs rounded-xl border border-zinc-200 px-3.5 py-2.5 outline-none focus:border-brand-500"
-                        >
-                          {TOPICS.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
-                          ))}
-                        </select>
+                  {/* Messenger Card */}
+                  <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">
+                          <MessageSquare className="w-3.5 h-3.5" /> Messenger
+                        </span>
+                        <span className="text-[11px] font-bold text-indigo-800">Phản hồi nhanh</span>
                       </div>
+                      <h4 className="text-base font-extrabold text-zinc-900">Facebook Messenger</h4>
+                      <p className="text-xs text-zinc-600 leading-relaxed">
+                        Nhắn trực tiếp tới Fanpage FitLife Gym để được PT tư vấn lộ trình và giải đáp thắc mắc.
+                      </p>
+                      <p className="text-sm font-extrabold text-indigo-900 pt-1">
+                        @{MESSENGER_HANDLE}
+                      </p>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                        What would you like to ask? *
-                      </label>
-                      <textarea
-                        rows={3}
-                        placeholder="Your training goal, when you’re free, or questions about packages..."
-                        value={formData.message}
-                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                        className="w-full bg-white text-zinc-800 text-xs rounded-xl border border-zinc-200 p-3 outline-none focus:border-brand-500"
-                        required
-                      />
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={MESSENGER_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+                      >
+                        Mở Messenger <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(`@${MESSENGER_HANDLE}`, 'Messenger page')}
+                        className="h-10 px-3 rounded-xl bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100/60 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        title="Copy Messenger handle"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Copy
+                      </button>
                     </div>
+                  </div>
+                </div>
 
-                    <Button type="submit" variant="emerald" isLoading={submitting} className="w-full sm:w-auto">
-                      <Send className="w-4 h-4" /> Send request
-                    </Button>
-                  </form>
-                )}
-
+                {/* Hotline & Email fallback */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-zinc-100">
                   <a
                     href="tel:19008899"
@@ -335,12 +285,12 @@ export const ContactPage = () => {
 
                   <a
                     href="mailto:support@fitlifegym.vn"
-                    className="p-4 rounded-2xl bg-sky-50 border border-sky-200 hover:bg-sky-100/70 transition-colors space-y-1.5"
+                    className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 hover:bg-zinc-100/70 transition-colors space-y-1.5"
                   >
-                    <div className="flex items-center gap-2 text-sky-800 font-extrabold text-sm">
+                    <div className="flex items-center gap-2 text-zinc-900 font-extrabold text-sm">
                       <Mail className="w-4 h-4" /> support@fitlifegym.vn
                     </div>
-                    <p className="text-xs text-sky-700">Get corporate pricing &amp; membership freezes.</p>
+                    <p className="text-xs text-zinc-600">Corporate memberships &amp; freeze requests.</p>
                   </a>
                 </div>
 
@@ -361,7 +311,7 @@ export const ContactPage = () => {
 
         {/* Google Maps Section */}
         <div className="bg-white rounded-3xl border border-zinc-200/95 shadow-elevated overflow-hidden">
-          <div className="h-1.5 w-full bg-brand-500 " />
+          <div className="h-1.5 w-full bg-brand-500" />
           <div className="p-6 sm:p-8 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
