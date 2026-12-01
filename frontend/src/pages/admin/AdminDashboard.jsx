@@ -10,14 +10,16 @@ import {
   Clock,
   Layers,
   ChevronRight,
-  Dumbbell,
   Settings,
   Sparkles,
+  Scale,
+  AlertCircle,
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { packageService } from '../../services/packageService';
 import { orderService } from '../../services/orderService';
 import { userService } from '../../services/userService';
+import { paymentService } from '../../services/paymentService';
 import { getApiErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import Badge from '../../components/common/Badge';
@@ -51,6 +53,7 @@ export const AdminDashboard = () => {
   const [report, setReport] = useState(null);
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
+  const [reconciliationCount, setReconciliationCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -68,18 +71,22 @@ export const AdminDashboard = () => {
       packageService.getAdminEnrollments(),
       orderService.getAdminOrders(),
       userService.getAllUsersForAdmin(),
+      paymentService.getBankTransactionsSummary(),
     ])
-      .then(([sumRes, revRes, enrRes, ordRes, usrRes]) => {
+      .then(([sumRes, revRes, enrRes, ordRes, usrRes, bankRes]) => {
         if (!active) return;
         if (sumRes.status === 'fulfilled') setSummary(sumRes.value);
         if (revRes.status === 'fulfilled') setRevenueReport(revRes.value);
         if (enrRes.status === 'fulfilled') setReport(enrRes.value);
         if (ordRes.status === 'fulfilled') setOrders(ordRes.value);
         if (usrRes.status === 'fulfilled') setUsers(usrRes.value);
+        if (bankRes.status === 'fulfilled') {
+          setReconciliationCount(Number(bankRes.value?.needsAction) || 0);
+        }
 
-        const firstErr = [sumRes, revRes, enrRes, ordRes, usrRes].find((r) => r.status === 'rejected');
-        if (firstErr && sumRes.status === 'rejected' && enrRes.status === 'rejected') {
-          showToast(getApiErrorMessage(firstErr.reason, 'Couldn’t load dashboard data.'), 'error');
+        const criticalErr = [sumRes, enrRes, ordRes].find((r) => r.status === 'rejected');
+        if (criticalErr) {
+          showToast(getApiErrorMessage(criticalErr.reason, 'Some dashboard data couldn’t be loaded.'), 'error');
         }
       })
       .finally(() => {
@@ -98,12 +105,17 @@ export const AdminDashboard = () => {
 
   const enrollments = extractEnrollments(report);
   const orderList = extractOrders(orders);
+  const pendingOrders = orderList.filter(
+    (o) => String(o?.status || '').toUpperCase() === 'PENDING'
+  );
+
   const revenueEntries = buildRevenueEntries(enrollments, orderList);
   const computedTotalRevenue = sumRevenue(revenueEntries).total;
   const totalRevenue =
     summary?.totalRevenue !== undefined && summary?.totalRevenue !== null
       ? Number(summary.totalRevenue)
       : computedTotalRevenue;
+  const todayRevenue = Number(summary?.todayRevenue ?? 0);
 
   const last6 = lastNMonths(6);
   const hasBackendSeries = Array.isArray(revenueReport?.dataPoints) && revenueReport.dataPoints.length > 0;
@@ -127,60 +139,99 @@ export const AdminDashboard = () => {
     report?.activeCount ??
     enrollments.filter((e) => e.status === 'ACTIVE').length;
   const totalEnrollments = report?.totalEnrollments ?? enrollments.length;
+  const todayCheckIns = summary?.todayCheckIns ?? 0;
+
+  const clientCount = users.length
+    ? users.filter((u) => u.role === 'ROLE_CLIENT').length
+    : summary?.totalMembers ?? 0;
+  const trainerCount = summary?.totalTrainers ?? users.filter((u) => u.role === 'ROLE_TRAINER').length;
   const totalUsersCount = users.length || summary?.totalMembers || 0;
   const totalOrdersCount = summary?.totalOrders ?? orderList.length;
 
+  const hasAlerts = reconciliationCount > 0 || pendingOrders.length > 0;
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* 1. Executive Admin Header Banner */}
-      <div className="mb-1">
-
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold uppercase tracking-wider">
-                Admin control center
-              </span>
-              <span className="text-brand-700 text-xs font-semibold flex items-center gap-1.5 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
-                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                {summary ? `${summary.todayCheckIns ?? 0} check-ins today` : 'All systems running'}
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
-              Overview{' '}
-              <span className="text-brand-700">
-                Revenue &amp; operations
-              </span>
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-              Financial data pulled live from the Spring Boot backend: activated packages, supplement orders and SePay reconciliation stats.
-            </p>
+      {/* 1. Executive Admin Header */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-bold uppercase tracking-wider">
+              Admin control center
+            </span>
+            <span className="text-brand-700 text-xs font-semibold flex items-center gap-1.5 bg-brand-50 px-2.5 py-1 rounded-full border border-brand-200">
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              {todayCheckIns} check-ins today
+            </span>
           </div>
+          <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
+            Overview <span className="text-brand-700">Revenue &amp; operations</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
+            Live club summary across memberships, supplement orders, daily check-ins and SePay bank reconciliation.
+          </p>
+        </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
-            <Link to="/admin/reports" className="flex-1 sm:flex-none">
-              <button className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-50 text-zinc-900 font-semibold text-xs border border-zinc-200 hover:scale-102 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer select-none">
-                <TrendingUp className="w-4 h-4 text-brand-600" />
-                <span>Detailed reports</span>
-              </button>
-            </Link>
-            <Link to="/admin/users" className="flex-1 sm:flex-none">
-              <button className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-brand-500 text-zinc-950 font-bold text-xs shadow-md hover:scale-102 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer select-none">
-                <Users className="w-4 h-4" />
-                <span>Manage accounts</span>
-              </button>
-            </Link>
-          </div>
+        <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+          <Link to="/admin/reports" className="flex-1 sm:flex-none">
+            <Button variant="secondary" size="md" className="w-full sm:w-auto">
+              <TrendingUp className="w-4 h-4 text-brand-600" />
+              <span>Detailed reports</span>
+            </Button>
+          </Link>
+          <Link to="/admin/users" className="flex-1 sm:flex-none">
+            <Button variant="primary" size="md" className="w-full sm:w-auto">
+              <Users className="w-4 h-4" />
+              <span>Manage accounts</span>
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* 2. Top 4 KPI Cards */}
+      {/* 2. Action Queue Banner (chỉ hiện khi có việc cần xử lý) */}
+      {hasAlerts && (
+        <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Needs attention today:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {reconciliationCount > 0 && (
+              <Link
+                to="/admin/reconciliation"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold transition-colors"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span>{reconciliationCount} irregular transfers</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
+            {pendingOrders.length > 0 && (
+              <Link
+                to="/admin/orders"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 text-xs font-bold transition-colors"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>{pendingOrders.length} pending orders</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Top 4 Clickable KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Tổng Doanh Thu */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-green-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+        {/* Total Revenue */}
+        <Link
+          to="/admin/reports"
+          className="group p-4 sm:p-5 rounded-2xl bg-white border border-brand-200/90 shadow-2xs hover:shadow-card hover:border-brand-400 transition-all flex flex-col justify-between"
+        >
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">Total revenue</span>
+              <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">
+                Total revenue
+              </span>
               <div className="w-7 h-7 rounded-lg bg-brand-500 text-ink flex items-center justify-center shadow-xs shrink-0">
                 <DollarSign className="w-3.5 h-3.5" />
               </div>
@@ -189,44 +240,31 @@ export const AdminDashboard = () => {
               {formatPrice(totalRevenue)}
             </div>
           </div>
-          <div className="text-xs text-brand-700 font-semibold mt-3 pt-2.5 border-t border-green-100 flex items-center justify-between gap-2">
+          <div className="text-xs text-brand-700 font-semibold mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1 truncate" title={growthText}>
-              <ArrowUpRight className={`w-3.5 h-3.5 shrink-0 ${growth !== null && growth < 0 ? 'rotate-90 text-rose-600' : ''}`} />
-              <span className={`truncate ${growth !== null && growth < 0 ? 'text-rose-700' : ''}`}>{growthText}</span>
+              <ArrowUpRight
+                className={`w-3.5 h-3.5 shrink-0 ${growth !== null && growth < 0 ? 'rotate-90 text-rose-600' : ''}`}
+              />
+              <span className={`truncate ${growth !== null && growth < 0 ? 'text-rose-700' : ''}`}>
+                {growthText}
+              </span>
             </span>
-            <span className="text-xs px-1.5 py-0.2 rounded bg-green-100 text-green-800 font-bold shrink-0">
-              {thisMonth.label}: {formatCompactVND(thisMonth.total)}
+            <span className="text-xs px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 font-bold shrink-0">
+              Today: {formatCompactVND(todayRevenue)} ₫
             </span>
           </div>
-        </div>
+        </Link>
 
-        {/* Tổng Tài Khoản */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-zinc-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+        {/* Memberships & Check-ins */}
+        <Link
+          to="/admin/package-enrollments"
+          className="group p-4 sm:p-5 rounded-2xl bg-white border border-zinc-200/90 shadow-2xs hover:shadow-card hover:border-sky-300 transition-all flex flex-col justify-between"
+        >
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Total users</span>
-              <div className="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center shadow-xs shrink-0">
-                <Users className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">
-              {totalUsersCount} <span className="text-xs font-normal text-zinc-500">accounts</span>
-            </div>
-          </div>
-          <div className="text-xs text-zinc-700 font-semibold mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between truncate">
-            <span>
-              {users.filter((u) => u.role === 'ROLE_CLIENT').length} members •{' '}
-              {summary?.totalTrainers ?? users.filter((u) => u.role === 'ROLE_TRAINER').length} HLV
-            </span>
-            <span className="text-xs px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-800 font-bold">Users</span>
-          </div>
-        </div>
-
-        {/* Hợp Đồng Gói Tập */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-sky-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">Memberships</span>
+              <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">
+                Memberships
+              </span>
               <div className="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-xs shrink-0">
                 <Package className="w-3.5 h-3.5" />
               </div>
@@ -235,17 +273,24 @@ export const AdminDashboard = () => {
               {activeCount} <span className="text-xs font-normal text-zinc-500">active</span>
             </div>
           </div>
-          <div className="text-xs text-sky-700 font-semibold mt-3 pt-2.5 border-t border-sky-100 flex items-center justify-between truncate">
-            <span>Total: {totalEnrollments} contracts</span>
-            <span className="text-xs px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-bold">Active</span>
+          <div className="text-xs text-sky-700 font-semibold mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2 truncate">
+            <span>{totalEnrollments} total contracts</span>
+            <span className="text-xs px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-bold shrink-0">
+              {todayCheckIns} check-ins
+            </span>
           </div>
-        </div>
+        </Link>
 
-        {/* Đơn Hàng TPCN */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-50 border border-amber-200/90 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between">
+        {/* Supplement Orders */}
+        <Link
+          to="/admin/orders"
+          className="group p-4 sm:p-5 rounded-2xl bg-white border border-zinc-200/90 shadow-2xs hover:shadow-card hover:border-amber-300 transition-all flex flex-col justify-between"
+        >
           <div>
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">Supplement orders</span>
+              <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+                Supplement orders
+              </span>
               <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
                 <ShoppingBag className="w-3.5 h-3.5" />
               </div>
@@ -254,32 +299,64 @@ export const AdminDashboard = () => {
               {totalOrdersCount} <span className="text-xs font-normal text-zinc-500">orders</span>
             </div>
           </div>
-          <div className="text-xs text-amber-700 font-semibold mt-3 pt-2.5 border-t border-amber-100 flex items-center justify-between truncate">
-            <span>{orderList.filter((o) => o.status === 'PENDING').length} orders awaiting review</span>
-            <span className="text-xs px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">Orders</span>
+          <div className="text-xs text-amber-700 font-semibold mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2 truncate">
+            <span>{pendingOrders.length} awaiting review</span>
+            <span className="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold shrink-0">
+              Orders
+            </span>
           </div>
-        </div>
+        </Link>
+
+        {/* Accounts */}
+        <Link
+          to="/admin/users"
+          className="group p-4 sm:p-5 rounded-2xl bg-white border border-zinc-200/90 shadow-2xs hover:shadow-card hover:border-zinc-400 transition-all flex flex-col justify-between"
+        >
+          <div>
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
+                Accounts
+              </span>
+              <div className="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center shadow-xs shrink-0">
+                <Users className="w-3.5 h-3.5" />
+              </div>
+            </div>
+            <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">
+              {totalUsersCount} <span className="text-xs font-normal text-zinc-500">users</span>
+            </div>
+          </div>
+          <div className="text-xs text-zinc-700 font-semibold mt-3 pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2 truncate">
+            <span>
+              {clientCount} members • {trainerCount} trainers
+            </span>
+            <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 font-bold shrink-0">
+              Users
+            </span>
+          </div>
+        </Link>
       </div>
 
-      {/* 3. Main Grid */}
+      {/* 4. Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column (7/12): Revenue Chart & Latest Memberships */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Revenue Chart */}
           <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3.5">
-            <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-green-50 text-green-700 flex items-center justify-center font-bold">
+            <div className="flex items-center justify-between border-b border-zinc-100 pb-3 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center font-bold shrink-0">
                   <TrendingUp className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-bold text-zinc-900">Revenue trend, last 6 months</h3>
-                  <p className="text-xs text-zinc-500">
-                    Activated packages + paid supplement orders • 6-month total: {formatCompactVND(sixMonthTotal)} ₫
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-zinc-900 truncate">
+                    Revenue trend, last 6 months
+                  </h3>
+                  <p className="text-xs text-zinc-500 truncate">
+                    Activated packages + paid orders • 6-month total: {formatCompactVND(sixMonthTotal)} ₫
                   </p>
                 </div>
               </div>
               <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-lg border shadow-2xs whitespace-nowrap ${
+                className={`text-xs font-bold px-2.5 py-1 rounded-lg border shadow-2xs whitespace-nowrap shrink-0 ${
                   growth !== null && growth < 0
                     ? 'text-rose-700 bg-rose-50 border-rose-200'
                     : 'text-green-700 bg-green-50 border-green-200'
@@ -297,7 +374,7 @@ export const AdminDashboard = () => {
               stacked
               height={240}
               highlightIndex={monthly.length - 1}
-              xFormat={(v, item) => (item === monthly[monthly.length - 1] ? `${v} (nay)` : v)}
+              xFormat={(v, item) => (item === monthly[monthly.length - 1] ? `${v} (now)` : v)}
               tooltipLabel={(item) => item.fullLabel}
               emptyText="No revenue in the last 6 months."
               series={[
@@ -307,7 +384,6 @@ export const AdminDashboard = () => {
             />
           </div>
 
-          {/* Recent Package Enrollments */}
           <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
               <div className="flex items-center gap-2.5">
@@ -321,7 +397,7 @@ export const AdminDashboard = () => {
               </div>
               <Link
                 to="/admin/package-enrollments"
-                className="text-xs font-semibold text-brand-700 hover:text-brand-700 flex items-center gap-1 transition-colors"
+                className="text-xs font-semibold text-brand-700 hover:underline flex items-center gap-1"
               >
                 View all <ChevronRight className="w-3.5 h-3.5" />
               </Link>
@@ -335,7 +411,7 @@ export const AdminDashboard = () => {
                   <thead>
                     <tr className="border-b border-zinc-100 text-zinc-500 font-semibold">
                       <th className="pb-2">Member</th>
-                      <th className="pb-2">Packages</th>
+                      <th className="pb-2">Package</th>
                       <th className="pb-2">Amount</th>
                       <th className="pb-2 text-right">Status</th>
                     </tr>
@@ -343,8 +419,12 @@ export const AdminDashboard = () => {
                   <tbody className="divide-y divide-zinc-100 text-zinc-700">
                     {enrollments.slice(0, 5).map((enr) => (
                       <tr key={enr.enrollmentId} className="hover:bg-zinc-50/70 transition-colors">
-                        <td className="py-2.5 font-bold text-zinc-900 whitespace-nowrap">{enr.userFullName}</td>
-                        <td className="py-2.5 text-zinc-500 whitespace-nowrap">{enr.packageTitle}</td>
+                        <td className="py-2.5 font-bold text-zinc-900 whitespace-nowrap">
+                          {enr.userFullName}
+                        </td>
+                        <td className="py-2.5 text-zinc-500 max-w-[180px] truncate">
+                          {enr.packageTitle}
+                        </td>
                         <td className="py-2.5 font-bold text-brand-700 whitespace-nowrap">
                           {formatPrice(enr.totalPrice)}
                         </td>
@@ -360,7 +440,7 @@ export const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Right Column: Orders & Management Shortcuts */}
+        {/* Right Column (5/12): Pending Orders & Operational Shortcuts */}
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
@@ -369,23 +449,30 @@ export const AdminDashboard = () => {
                   <Clock className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-zinc-900">Orders to process</h3>
-                  <p className="text-xs text-zinc-500">Latest supplement orders</p>
+                  <h3 className="text-sm font-bold text-zinc-900">
+                    Orders to process{' '}
+                    {pendingOrders.length > 0 && (
+                      <span className="text-amber-700">({pendingOrders.length} pending)</span>
+                    )}
+                  </h3>
+                  <p className="text-xs text-zinc-500">Top 5 orders awaiting confirmation</p>
                 </div>
               </div>
               <Link
                 to="/admin/orders"
-                className="text-xs font-semibold text-brand-700 hover:text-brand-700 flex items-center gap-1 transition-colors"
+                className="text-xs font-semibold text-brand-700 hover:underline flex items-center gap-1"
               >
-                Inventory <ChevronRight className="w-3.5 h-3.5" />
+                View all <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            {orderList.length === 0 ? (
-              <p className="py-6 text-center text-xs text-zinc-500">No orders yet.</p>
+            {pendingOrders.length === 0 ? (
+              <p className="py-6 text-center text-xs text-zinc-500">
+                No orders awaiting confirmation.
+              </p>
             ) : (
               <div className="divide-y divide-zinc-100">
-                {orderList.slice(0, 5).map((o) => (
+                {pendingOrders.slice(0, 5).map((o) => (
                   <div
                     key={o.orderId}
                     className="py-2.5 flex items-center justify-between gap-3 hover:bg-zinc-50/60 rounded-xl px-2 -mx-2 transition-colors"
@@ -393,7 +480,9 @@ export const AdminDashboard = () => {
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-zinc-900">#{o.orderId}</span>
-                        <span className="text-xs text-zinc-700 font-medium truncate">{o.customerName}</span>
+                        <span className="text-xs text-zinc-700 font-medium truncate">
+                          {o.customerName || o.receiverName}
+                        </span>
                       </div>
                       <p className="text-xs text-zinc-500">
                         {formatDate(o.createdAt)} •{' '}
@@ -404,8 +493,8 @@ export const AdminDashboard = () => {
                     <div className="flex items-center gap-2 shrink-0">
                       <Badge size="sm" status={o.status}>{o.status}</Badge>
                       <Link to="/admin/orders">
-                        <Button variant="secondary" size="sm" className="hover:border-zinc-400">
-                          Details
+                        <Button variant="secondary" size="sm">
+                          Review
                         </Button>
                       </Link>
                     </div>
@@ -418,33 +507,41 @@ export const AdminDashboard = () => {
           <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all space-y-3">
             <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider border-b border-zinc-100 pb-2.5 flex items-center justify-between">
               <span>Admin shortcuts</span>
-              <Sparkles className="w-3.5 h-3.5 text-zinc-600" />
+              <Sparkles className="w-3.5 h-3.5 text-zinc-500" />
             </h3>
             <div className="grid grid-cols-2 gap-2.5">
+              <Link to="/admin/reconciliation" className="group">
+                <div className="relative p-3.5 rounded-xl bg-zinc-50 hover:bg-rose-50/80 border border-zinc-100 hover:border-rose-200 transition-all text-center">
+                  {reconciliationCount > 0 && (
+                    <span className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-[18px]">
+                      {reconciliationCount > 99 ? '99+' : reconciliationCount}
+                    </span>
+                  )}
+                  <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
+                    <Scale className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-bold text-zinc-800 block">Reconciliation</span>
+                </div>
+              </Link>
+
               <Link to="/admin/packages" className="group">
-                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-green-50/80 border border-zinc-100 hover:border-green-200 transition-all text-center">
-                  <div className="w-8 h-8 rounded-lg bg-green-100 text-green-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
+                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-brand-50/80 border border-zinc-100 hover:border-brand-200 transition-all text-center">
+                  <div className="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
                     <Package className="w-4 h-4" />
                   </div>
                   <span className="text-xs font-bold text-zinc-800 block">Gym packages</span>
                 </div>
               </Link>
+
               <Link to="/admin/products" className="group">
-                <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-zinc-50/80 border border-zinc-100 hover:border-zinc-200 transition-all text-center">
-                  <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
-                    <ShoppingBag className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-bold text-zinc-800 block">Supplement stock</span>
-                </div>
-              </Link>
-              <Link to="/admin/equipments" className="group">
                 <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-sky-50/80 border border-zinc-100 hover:border-sky-200 transition-all text-center">
                   <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
-                    <Dumbbell className="w-4 h-4" />
+                    <ShoppingBag className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-bold text-zinc-800 block">Equipment</span>
+                  <span className="text-xs font-bold text-zinc-800 block">Products &amp; stock</span>
                 </div>
               </Link>
+
               <Link to="/admin/settings" className="group">
                 <div className="p-3.5 rounded-xl bg-zinc-50 hover:bg-amber-50/80 border border-zinc-100 hover:border-amber-200 transition-all text-center">
                   <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-1.5 group-hover:scale-105 transition-transform">
