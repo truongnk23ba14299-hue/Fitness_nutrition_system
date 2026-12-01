@@ -296,7 +296,7 @@ export const Navbar = () => {
                   to="/register"
                   className="inline-flex items-center h-10 px-4 rounded-[10px] bg-ink hover:bg-ink-700 text-white text-sm font-semibold transition-colors"
                 >
-                  Tham gia
+                  Sign up
                 </Link>
               </div>
             )}
