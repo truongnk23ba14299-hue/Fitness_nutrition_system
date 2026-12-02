@@ -23,7 +23,7 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 | Mã | Thành viên | Phạm vi | Số test |
 |---|---|---|---|
 | TV1 | _(điền tên)_ | Thanh toán: SePay, webhook, đối soát, idempotency | 41 |
-| TV2 | _(điền tên)_ | Voucher, đơn hàng, sản phẩm | 42 |
+| TV2 | Anh Tuấn | Voucher, đơn hàng, sản phẩm | 42 |
 | TV3 | _(điền tên)_ | Xác thực: login, register, JWT, user | 43 |
 | TV4 | _(điền tên)_ | Booking PT, lịch HLV, scheduler vòng đời | 40 |
 | TV5 | _(điền tên)_ | Gói tập, check-in, POS, lễ tân | 37 |
@@ -86,17 +86,17 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | ID | Service | Tên test | Input | Kết quả mong đợi | Loại | Ưu tiên | Phụ trách | ✓ |
 |---|---|---|---|---|---|---|---|---|
-| VOU-01 | VoucherService | validateVoucher_emptyCode_invalid | code = "" | Invalid "Vui lòng nhập mã giảm giá." | U | P1 | TV2 | ☐ |
-| VOU-02 | VoucherService | validateVoucher_notExist_invalid | code = `KHONGCO` | Invalid "... không tồn tại trong hệ thống." | U | P1 | TV2 | ☐ |
-| VOU-03 | VoucherService | validateVoucher_expired_invalid | expiryDate = hôm qua | Invalid "... đã hết hạn sử dụng." | U | P1 | TV2 | ☐ |
-| VOU-04 | VoucherService | validateVoucher_notStarted_invalid | startDate = ngày mai | Invalid "... chưa đến thời gian áp dụng." | U | P1 | TV2 | ☐ |
-| VOU-05 | VoucherService | validateVoucher_outOfQuantity_invalid | quantity=10, usedCount=10 | Invalid "... đã hết lượt sử dụng." | U | P1 | TV2 | ☐ |
-| VOU-06 | VoucherService | validateVoucher_belowMinOrder_invalid | minOrder=500k, orderTotal=300k | Invalid "Đơn tối thiểu ..." | U | P1 | TV2 | ☐ |
-| VOU-07 | VoucherService | validateVoucher_wrongScope_invalid | scope=`PACKAGE`, áp cho `PRODUCT` | Invalid "... chỉ áp dụng cho ..." | U | P1 | TV2 | ☐ |
-| VOU-08 | VoucherService | validateVoucher_percentWithCap_discountCapped | 20%, cap 100k, order 1tr | discount = 100k | U | P1 | TV2 | ☐ |
-| VOU-09 | VoucherService | validateVoucher_fixedGreaterThanTotal_notNegative | fixed 500k, order 300k | discount ≤ 300k, tổng sau giảm ≥ 0 | U | P1 | TV2 | ☐ |
-| VOU-10 | VoucherService | validateVoucher_caseInsensitiveCode_valid | code=`sale10` (DB: `SALE10`) | Valid | U | P3 | TV2 | ☐ |
-| VOU-11 | VoucherService | applyAndConsumeVoucher_lastSlotTaken_409 | `incrementUsedCountIfAvailable` trả 0 | 409 "... vừa hết lượt sử dụng!" | U | P1 | TV2 | ☐ |
+| VOU-01 | VoucherService | validateVoucher_emptyCode_invalid | code = "" | Invalid "Vui lòng nhập mã giảm giá." | U | P1 | TV2 | ✓ |
+| VOU-02 | VoucherService | validateVoucher_notExist_invalid | code = `KHONGCO` | Invalid "... không tồn tại trong hệ thống." | U | P1 | TV2 | ✓ |
+| VOU-03 | VoucherService | validateVoucher_expired_invalid | expiryDate = hôm qua | Invalid "... đã hết hạn sử dụng." | U | P1 | TV2 | ✓ |
+| VOU-04 | VoucherService | validateVoucher_notStarted_invalid | startDate = ngày mai | Invalid "... chưa đến thời gian áp dụng." | U | P1 | TV2 | ✓ |
+| VOU-05 | VoucherService | validateVoucher_outOfQuantity_invalid | quantity=10, usedCount=10 | Invalid "... đã hết lượt sử dụng." | U | P1 | TV2 | ✓ |
+| VOU-06 | VoucherService | validateVoucher_belowMinOrder_invalid | minOrder=500k, orderTotal=300k | Invalid "Đơn tối thiểu ..." | U | P1 | TV2 | ✓ |
+| VOU-07 | VoucherService | validateVoucher_wrongScope_invalid | scope=`PACKAGE`, áp cho `PRODUCT` | Invalid "... chỉ áp dụng cho ..." | U | P1 | TV2 | ✓ |
+| VOU-08 | VoucherService | validateVoucher_percentWithCap_discountCapped | 20%, cap 100k, order 1tr | discount = 100k | U | P1 | TV2 | ✓ |
+| VOU-09 | VoucherService | validateVoucher_fixedGreaterThanTotal_notNegative | fixed 500k, order 300k | discount ≤ 300k, tổng sau giảm ≥ 0 | U | P1 | TV2 | ✓ |
+| VOU-10 | VoucherService | validateVoucher_caseInsensitiveCode_valid | code=`sale10` (DB: `SALE10`) | Valid | U | P3 | TV2 | ✓ |
+| VOU-11 | VoucherService | applyAndConsumeVoucher_lastSlotTaken_409 | `incrementUsedCountIfAvailable` trả 0 | 409 "... vừa hết lượt sử dụng!" | U | P1 | TV2 | ✓ |
 | VOU-12 | VoucherService | applyAndConsume_concurrent_neverExceedsQuantity | quantity=5, 20 luồng cùng apply | Đúng 5 thành công, usedCount = 5 | I | P1 | TV2 | ☐ |
 | VOU-13 | VoucherService | releaseVoucher_decrementsNotBelowZero | usedCount=0 → release | usedCount vẫn 0 | U | P2 | TV2 | ☐ |
 | VOU-14 | VoucherService | getAvailableVouchers_filtersExpiredAndFull | 1 hợp lệ, 1 hết hạn, 1 hết lượt | Chỉ trả 1 voucher hợp lệ | U | P2 | TV2 | ☐ |
