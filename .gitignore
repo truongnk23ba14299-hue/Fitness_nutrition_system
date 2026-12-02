@@ -30,6 +30,7 @@ target/
 # Log files
 *.log
 logs/
+backend/uploads
 
 # ==========================================
 # 3. CẤU HÌNH IDE & TRÌNH SOẠN THẢO
