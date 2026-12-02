@@ -97,26 +97,26 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 | VOU-09 | VoucherService | validateVoucher_fixedGreaterThanTotal_notNegative | fixed 500k, order 300k | discount ≤ 300k, tổng sau giảm ≥ 0 | U | P1 | TV2 | ✓ |
 | VOU-10 | VoucherService | validateVoucher_caseInsensitiveCode_valid | code=`sale10` (DB: `SALE10`) | Valid | U | P3 | TV2 | ✓ |
 | VOU-11 | VoucherService | applyAndConsumeVoucher_lastSlotTaken_409 | `incrementUsedCountIfAvailable` trả 0 | 409 "... vừa hết lượt sử dụng!" | U | P1 | TV2 | ✓ |
-| VOU-12 | VoucherService | applyAndConsume_concurrent_neverExceedsQuantity | quantity=5, 20 luồng cùng apply | Đúng 5 thành công, usedCount = 5 | I | P1 | TV2 | ☐ |
-| VOU-13 | VoucherService | releaseVoucher_decrementsNotBelowZero | usedCount=0 → release | usedCount vẫn 0 | U | P2 | TV2 | ☐ |
-| VOU-14 | VoucherService | getAvailableVouchers_filtersExpiredAndFull | 1 hợp lệ, 1 hết hạn, 1 hết lượt | Chỉ trả 1 voucher hợp lệ | U | P2 | TV2 | ☐ |
-| AVO-01 | AdminVoucherService | createVoucher_duplicateCode_409 | code đã tồn tại | 409 | U | P2 | TV2 | ☐ |
-| AVO-02 | AdminVoucherService | createVoucher_valid_saved | Request đầy đủ | Voucher lưu, usedCount=0 | U | P2 | TV2 | ☐ |
-| AVO-03 | AdminVoucherService | updateVoucher_quantityBelowUsed_400 | quantity=3, usedCount=5 | 400 "Quantity cannot be less than used count" | U | P2 | TV2 | ☐ |
-| AVO-04 | AdminVoucherService | deleteVoucher_alreadyUsed_rejected | usedCount > 0 | Không xóa (lỗi/không cho phép) | U | P2 | TV2 | ☐ |
-| AVO-05 | AdminVoucherService | deleteVoucher_unused_deleted | usedCount = 0 | Xóa thành công | U | P3 | TV2 | ☐ |
-| ORD-01 | OrderService | createOrder_emptyItems_400 | items = [] | 400 "Order must contain at least one item" | U | P1 | TV2 | ☐ |
-| ORD-02 | OrderService | createOrder_quantityZero_400 | quantity = 0 | 400 "Product Quantity must > 0" | U | P1 | TV2 | ☐ |
-| ORD-03 | OrderService | createOrder_productNotFound_404 | productId không tồn tại | 404 | U | P1 | TV2 | ☐ |
-| ORD-04 | OrderService | createOrder_insufficientStock_409 | stock=2, mua 3 | 409, stock không đổi | U | P1 | TV2 | ☐ |
-| ORD-05 | OrderService | createOrder_valid_decreasesStockAndCreatesQr | stock=10, mua 2, VietQR | stock=8, order `PENDING`, có payment QR | U | P1 | TV2 | ☐ |
-| ORD-06 | OrderService | createOrder_nonVietQrMethod_400 | method=`COD` | 400 "Vui lòng chọn chuyển khoản VietQR..." | U | P2 | TV2 | ☐ |
-| ORD-07 | OrderService | createOrder_withVoucher_totalDiscounted | voucher 10%, tổng 1tr | total = 900k, usedCount +1 | U | P1 | TV2 | ☐ |
-| ORD-08 | OrderService | createOrder_sameIdempotencyKey_returnsExisting | Gọi 2 lần cùng key | Lần 2 trả order cũ, stock chỉ trừ 1 lần | U | P1 | TV2 | ☐ |
-| ORD-09 | OrderService | createOrder_duplicateProductLines_merged | items: [P1×1, P1×2] | 1 order_item P1×3 (không vi phạm unique) | U | P2 | TV2 | ☐ |
-| ORD-10 | OrderService | createOrder_concurrentLastItem_onlyOneSucceeds | stock=1, 2 user đặt song song | 1 thành công, 1 nhận 409, stock=0 | I | P1 | TV2 | ☐ |
-| ORD-11 | OrderService | getMyOrderById_otherUser_404or403 | User B xem order của A | 404/403, không lộ dữ liệu | U | P1 | TV2 | ☐ |
-| ORD-12 | OrderService | getMyOrders_returnsOnlyOwn | A có 2 order, B có 1 | A thấy 2 | U | P2 | TV2 | ☐ |
+| VOU-12 | VoucherService | applyAndConsume_concurrent_neverExceedsQuantity | quantity=5, 20 luồng cùng apply | Đúng 5 thành công, usedCount = 5 | I | P1 | TV2 | ✓ |
+| VOU-13 | VoucherService | releaseVoucher_decrementsNotBelowZero | usedCount=0 → release | usedCount vẫn 0 | U | P2 | TV2 | ✓ |
+| VOU-14 | VoucherService | getAvailableVouchers_filtersExpiredAndFull | 1 hợp lệ, 1 hết hạn, 1 hết lượt | Chỉ trả 1 voucher hợp lệ | U | P2 | TV2 | ✓ |
+| AVO-01 | AdminVoucherService | createVoucher_duplicateCode_409 | code đã tồn tại | 409 | U | P2 | TV2 | ✓ |
+| AVO-02 | AdminVoucherService | createVoucher_valid_saved | Request đầy đủ | Voucher lưu, usedCount=0 | U | P2 | TV2 | ✓ |
+| AVO-03 | AdminVoucherService | updateVoucher_quantityBelowUsed_400 | quantity=3, usedCount=5 | 400 "Quantity cannot be less than used count" | U | P2 | TV2 | ✓ |
+| AVO-04 | AdminVoucherService | deleteVoucher_alreadyUsed_rejected | usedCount > 0 | Không xóa (lỗi/không cho phép) | U | P2 | TV2 | ✓ |
+| AVO-05 | AdminVoucherService | deleteVoucher_unused_deleted | usedCount = 0 | Xóa thành công | U | P3 | TV2 | ✓ |
+| ORD-01 | OrderService | createOrder_emptyItems_400 | items = [] | 400 "Order must contain at least one item" | U | P1 | TV2 | ✓ |
+| ORD-02 | OrderService | createOrder_quantityZero_400 | quantity = 0 | 400 "Product Quantity must > 0" | U | P1 | TV2 | ✓ |
+| ORD-03 | OrderService | createOrder_productNotFound_404 | productId không tồn tại | 404 | U | P1 | TV2 | ✓ |
+| ORD-04 | OrderService | createOrder_insufficientStock_409 | stock=2, mua 3 | 409, stock không đổi | U | P1 | TV2 | ✓ |
+| ORD-05 | OrderService | createOrder_valid_decreasesStockAndCreatesQr | stock=10, mua 2, VietQR | stock=8, order `PENDING`, có payment QR | U | P1 | TV2 | ✓ |
+| ORD-06 | OrderService | createOrder_nonVietQrMethod_400 | method=`COD` | 400 "Vui lòng chọn chuyển khoản VietQR..." | U | P2 | TV2 | ✓ |
+| ORD-07 | OrderService | createOrder_withVoucher_totalDiscounted | voucher 10%, tổng 1tr | total = 900k, usedCount +1 | U | P1 | TV2 | ✓ |
+| ORD-08 | OrderService | createOrder_sameIdempotencyKey_returnsExisting | Gọi 2 lần cùng key | Lần 2 trả order cũ, stock chỉ trừ 1 lần | U | P1 | TV2 | ✓ |
+| ORD-09 | OrderService | createOrder_duplicateProductLines_merged | items: [P1×1, P1×2] | 1 order_item P1×3 (không vi phạm unique) | U | P2 | TV2 | ✓ |
+| ORD-10 | OrderService | createOrder_concurrentLastItem_onlyOneSucceeds | stock=1, 2 user đặt song song | 1 thành công, 1 nhận 409, stock=0 | I | P1 | TV2 | ✓ |
+| ORD-11 | OrderService | getMyOrderById_otherUser_404or403 | User B xem order của A | 404/403, không lộ dữ liệu | U | P1 | TV2 | ✓ |
+| ORD-12 | OrderService | getMyOrders_returnsOnlyOwn | A có 2 order, B có 1 | A thấy 2 | U | P2 | TV2 | ✓ |
 | AOR-01 | AdminOrderService | updateOrderStatus_validTransition_ok | `PENDING` → `CONFIRMED` | Thành công | U | P2 | TV2 | ☐ |
 | AOR-02 | AdminOrderService | updateOrderStatus_invalidTransition_rejected | `COMPLETED` → `PENDING` | Lỗi 400 | U | P2 | TV2 | ☐ |
 | AOR-03 | AdminOrderService | updateOrderStatus_cancel_restoresStockAndCancelsPayment | `PENDING` → `CANCELLED` | Stock hoàn lại, payment `CANCELLED` | U | P1 | TV2 | ☐ |
