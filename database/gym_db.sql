@@ -95,10 +95,10 @@ INSERT INTO packages (id, title, description, price, duration_months, duration_d
 
 -- 2.3. TRAINERS — Hồ sơ HLV
 INSERT INTO trainers (id, user_id, full_name, avatar_url, bio, experience_years, specialty, rating, max_classes, is_active, created_at, updated_at) VALUES
-(1, 3, 'Trần Văn Hoàng (PT)', 'https://images.unsplash.com/photo-1567013127542-490d757e51fc', 'Cựu vận động viên thể hình quốc gia, chứng chỉ cử tạ quốc tế CSCS. Chuyên sâu Tăng cơ - Giảm mỡ cấp tốc và phục hồi chấn thương.', 6, 'Tăng cơ chuyên sâu & Giảm mỡ', 5.0, 5, TRUE, NOW(), NOW()),
-(2, 4, 'Lê Thị Mai (PT Yoga)', 'https://images.unsplash.com/photo-1518611012118-696072aa579a', 'Master Yoga Alliance 500h tại Rishikesh Ấn Độ. Huấn luyện viên Yoga Vinyasa, Yin Yoga và Thon gọn vóc dáng cho nữ giới.', 5, 'Yoga Nâng Cao & Thon Gọn', 4.9, 5, TRUE, NOW(), NOW()),
-(3, 5, 'Nguyễn Quốc Cường (PT Calisthenics)', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb', 'Chuyên gia Calisthenics & Street Workout. Tăng cường sức mạnh bền bỉ từ trọng lượng cơ thể và thăng bằng đỉnh cao.', 4, 'Calisthenics & Sức mạnh cốt lõi', 4.8, 5, TRUE, NOW(), NOW()),
-(4, 6, 'Đỗ Hải Đăng (PT Classic)', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d', 'HLV Thể hình cổ điển (Classic Physique), chuyên gia thiết kế thực đơn siết cơ Eat Clean và Macro dinh dưỡng cho VĐV.', 7, 'Thể hình Cổ Điển & Dinh Dưỡng', 5.0, 5, TRUE, NOW(), NOW());
+(1, 3, 'Trần Văn Hoàng (PT)', 'https://htmediagroup.vn/wp-content/uploads/2022/11/Anh-Gymer-1-min-585x877.jpg', 'Cựu vận động viên thể hình quốc gia, chứng chỉ cử tạ quốc tế CSCS. Chuyên sâu Tăng cơ - Giảm mỡ cấp tốc và phục hồi chấn thương.', 6, 'Tăng cơ chuyên sâu & Giảm mỡ', 5.0, 5, TRUE, NOW(), NOW()),
+(2, 4, 'Lê Thị Mai (PT Yoga)', 'https://tse2.mm.bing.net/th/id/OIP.WjvriQbHLgX5zgDn9bC2ygHaLH?r=0&rs=1&pid=ImgDetMain&o=7&rm=3', 'Master Yoga Alliance 500h tại Rishikesh Ấn Độ. Huấn luyện viên Yoga Vinyasa, Yin Yoga và Thon gọn vóc dáng cho nữ giới.', 5, 'Yoga Nâng Cao & Thon Gọn', 4.9, 5, TRUE, NOW(), NOW()),
+(3, 5, 'Nguyễn Quốc Cường (PT Calisthenics)', 'https://htmediagroup.vn/wp-content/uploads/2022/11/Anh-Gymer-8-min-585x878.jpg', 'Chuyên gia Calisthenics & Street Workout. Tăng cường sức mạnh bền bỉ từ trọng lượng cơ thể và thăng bằng đỉnh cao.', 4, 'Calisthenics & Sức mạnh cốt lõi', 4.8, 5, TRUE, NOW(), NOW()),
+(4, 6, 'Đỗ Hải Đăng (PT Classic)', 'https://th.bing.com/th/id/OIP.r5ZJSOQVFJS91oUInRzkfwHaLH?w=135&h=187&c=7&r=0&o=7&dpr=3&pid=1.7&rm=3', 'HLV Thể hình cổ điển (Classic Physique), chuyên gia thiết kế thực đơn siết cơ Eat Clean và Macro dinh dưỡng cho VĐV.', 7, 'Thể hình Cổ Điển & Dinh Dưỡng', 5.0, 5, TRUE, NOW(), NOW());
 
 -- 2.4. PACKAGE_ENROLLMENTS — Hợp đồng gói tập
 INSERT INTO package_enrollments (id, user_id, package_id, trainer_id, subtotal, discount_amount, voucher_code, total_price, payment_method, start_date, end_date, status, notes, pt_sessions_total, pt_sessions_remaining, created_at) VALUES
