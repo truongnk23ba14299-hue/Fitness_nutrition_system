@@ -1,20 +1,19 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Info, Sparkles } from 'lucide-react';
 import { equipmentService } from '../../services/equipmentService';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
-import ExerciseDetailModal from '../../components/common/ExerciseDetailModal';
 import { VideoBadge } from '../../components/common/ExerciseVideo';
 
 export const EquipmentsPage = () => {
+  const navigate = useNavigate();
   const [equipments, setEquipments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedMuscle, setSelectedMuscle] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [activeModalItem, setActiveModalItem] = useState(null);
-  const [modalLoading, setModalLoading] = useState(false);
 
   const muscleList = [
     { id: 'ALL', label: 'All' },
@@ -41,21 +40,8 @@ export const EquipmentsPage = () => {
     }
   };
 
-  const handleOpenDetail = async (eq) => {
-    setActiveModalItem(eq);
-    if (!eq.workoutGuide) {
-      setModalLoading(true);
-      try {
-        const detail = await equipmentService.getEquipmentById(eq.id);
-        if (detail && detail.workoutGuide) {
-          setActiveModalItem((prev) => ({ ...prev, ...detail }));
-        }
-      } catch (err) {
-        console.error("Error fetching equipment detail:", err);
-      } finally {
-        setModalLoading(false);
-      }
-    }
+  const handleOpenDetail = (eq) => {
+    navigate(`/equipments/${eq.id}`, { state: { equipment: eq } });
   };
 
   const keyword = search.toLowerCase();
@@ -68,7 +54,6 @@ export const EquipmentsPage = () => {
   return (
     <div className="bg-zinc-50/90 py-8 md:py-12 min-h-screen border-b border-zinc-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
         {/* Hero Header Banner */}
         <div className="relative rounded-3xl overflow-hidden bg-ink text-white p-6 sm:p-10 shadow-elevated">
           <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
@@ -76,10 +61,10 @@ export const EquipmentsPage = () => {
           <div className="relative max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
               <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-              <span>FACILITIES & EXERCISE GUIDES</span>
+              <span>FACILITIES &amp; EXERCISE GUIDES</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-              Equipment library &{' '}
+              Equipment library &amp;{' '}
               <span className="text-amber-200">proper form</span>
             </h1>
             <p className="text-white/85 text-sm sm:text-base leading-relaxed">
@@ -170,17 +155,6 @@ export const EquipmentsPage = () => {
             ))}
           </div>
         )}
-
-        {/* Modal: Equipment Detail & Workout Guide with Video Player & Step-by-Step */}
-        {activeModalItem && (
-          <ExerciseDetailModal
-            isOpen={!!activeModalItem}
-            onClose={() => setActiveModalItem(null)}
-            item={activeModalItem}
-            loading={modalLoading}
-          />
-        )}
-
       </div>
     </div>
   );

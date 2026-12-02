@@ -25,6 +25,7 @@ import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 import CartPage from '../pages/client/CartPage';
+import EquipmentDetailPage from '../pages/public/EquipmentDetailPage';
 
 // Client Portal Pages (#14 - #30)
 const ClientDashboard = lazy(() => import('../pages/client/ClientDashboard'));
@@ -95,6 +96,7 @@ export const AppRoutes = () => {
         <Route path="/packages" element={<PackagesPage />} />
         <Route path="/packages/:id" element={<PackageDetailPage />} />
         <Route path="/equipments" element={<EquipmentsPage />} />
+        <Route path="/equipments/:id" element={<EquipmentDetailPage />} />
         <Route path="/trainers" element={<TrainersPage />} />
         <Route path="/trainers/:id" element={<TrainerDetailPage />} />
         <Route path="/products" element={<ProductsPage />} />

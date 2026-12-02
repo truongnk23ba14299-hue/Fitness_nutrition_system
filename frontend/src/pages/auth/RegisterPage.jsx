@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { User, Mail, Phone, ArrowRight, AlertCircle, Loader2, Info } from 'lucide-react';
+import { User, Mail, Phone, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getApiErrorMessage } from '../../services/api';
@@ -204,13 +204,6 @@ export const RegisterPage = () => {
           required
         />
 
-        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-sky-50 border border-sky-200/80 text-xs text-sky-900 leading-relaxed">
-          <Info className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
-          <span>
-            No OTP needed. You can browse workouts, buy packages and shop with VietQR right away.
-            Cash on delivery (COD) and gym check-in require the front desk to verify your phone.
-          </span>
-        </div>
 
         <p className="text-xs text-zinc-500 leading-relaxed pt-0.5">
           By signing up, you agree to the{' '}
