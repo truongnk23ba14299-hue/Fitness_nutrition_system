@@ -25,7 +25,7 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 | TV1 | _(điền tên)_ | Thanh toán: SePay, webhook, đối soát, idempotency | 41 |
 | TV2 | Anh Tuấn | Voucher, đơn hàng, sản phẩm | 42 |
 | TV3 | _(điền tên)_ | Xác thực: login, register, JWT, user | 43 |
-| TV4 | _(điền tên)_ | Booking PT, lịch HLV, scheduler vòng đời | 40 |
+| TV4 | Viet  | Booking PT, lịch HLV, scheduler vòng đời | 40 |
 | TV5 | _(điền tên)_ | Gói tập, check-in, POS, lễ tân | 37 |
 | TV6 | _(điền tên)_ | Dinh dưỡng, giáo án, HLV, tư vấn | 40 |
 | TV7 | _(điền tên)_ | **Hạ tầng test** + ma trận phân quyền + integration + module admin phụ | 40 |
@@ -185,47 +185,46 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | ID | Service | Tên test | Input | Kết quả mong đợi | Loại | Ưu tiên | Phụ trách | ✓ |
 |---|---|---|---|---|---|---|---|---|
-| BKG-01 | BookingService | createPtBooking_notLoggedIn_401 | user = null | "Người dùng chưa đăng nhập" | U | P2 | TV4 | ☐ |
-| BKG-02 | BookingService | createPtBooking_forOtherUser_403 | userId ≠ user hiện tại | "Bạn chỉ có thể đặt lịch cho chính mình" | U | P1 | TV4 | ☐ |
-| BKG-03 | BookingService | createPtBooking_trainerNotFound_404 | trainerId sai | 404 "Không tìm thấy huấn luyện viên" | U | P2 | TV4 | ☐ |
-| BKG-04 | BookingService | createPtBooking_trainerInactive_400 | Trainer `INACTIVE` | "Huấn luyện viên hiện không hoạt động" | U | P2 | TV4 | ☐ |
-| BKG-05 | BookingService | createPtBooking_noSlot_400 | slot = null | "Vui lòng chọn khung giờ tập cố định" | U | P2 | TV4 | ☐ |
-| BKG-06 | BookingService | createPtBooking_slotNotInFixedList_400 | slot 10:15 | "Khung giờ không hợp lệ... 6 khung giờ cố định (90 phút)" | U | P1 | TV4 | ☐ |
-| BKG-07 | BookingService | createPtBooking_startInPast_400 | startDate = hôm qua | "Thời gian bắt đầu khóa tập phải ở tương lai" | U | P1 | TV4 | ☐ |
-| BKG-08 | BookingService | createPtBooking_invalidScheduleDays_400 | scheduleDays = `XYZ` | "Lịch học theo tuần không hợp lệ" | U | P2 | TV4 | ☐ |
-| BKG-09 | BookingService | createPtBooking_trainerFull_409 | maxClasses=5, đã có 5 lớp | 409 "... đã nhận đủ ... lớp" | U | P1 | TV4 | ☐ |
-| BKG-10 | BookingService | createPtBooking_trainerSlotOverlap_409 | Cùng giờ, ngày trong tuần giao nhau với lớp khác của HLV | 409 "... đã có lớp khác của HLV" | U | P1 | TV4 | ☐ |
-| BKG-11 | BookingService | createPtBooking_clientOwnOverlap_409 | Client đã có lịch cùng khung giờ | 409 "Bạn đã có lịch tập khác vào khung giờ ..." | U | P1 | TV4 | ☐ |
-| BKG-12 | BookingService | createPtBooking_blockedSlot_409 | Slot HLV đã khóa | 409 "Khung giờ này HLV đã khóa lịch" | U | P1 | TV4 | ☐ |
-| BKG-13 | BookingService | createPtBooking_nonOverlappingDays_ok | Cùng giờ nhưng T2-T4-T6 vs T3-T5-T7 | Thành công | U | P2 | TV4 | ☐ |
-| BKG-14 | BookingService | 🐞 createPtBooking_concurrentLastSeat_onlyOne | maxClasses còn 1 chỗ, 2 client đặt song song | Chỉ 1 thành công, số lớp ≤ maxClasses | I | P1 | TV4 | ☐ |
-| BKG-15 | BookingService | cancelBooking_otherUser_403 | User B hủy lịch của A | "Bạn không có quyền hủy lịch hẹn này" | U | P1 | TV4 | ☐ |
-| BKG-16 | BookingService | cancelBooking_completed_400 | status `COMPLETED` | "Không thể hủy lịch hẹn đã hoàn thành" | U | P2 | TV4 | ☐ |
-| BKG-17 | BookingService | cancelBooking_alreadyCancelled_400 | status `CANCELLED` | "Lịch hẹn này đã được hủy trước đó" | U | P3 | TV4 | ☐ |
-| BKG-18 | BookingService | cancelBooking_confirmedTooLate_400 | `CONFIRMED`, còn ít hơn thời gian tối thiểu | "Chỉ được hủy lịch hẹn đã xác nhận trước giờ tập tối thiểu ..." | U | P1 | TV4 | ☐ |
-| BKG-19 | BookingService | cancelBooking_valid_notifiesTrainer | Hủy hợp lệ | status `CANCELLED`, tạo notification cho HLV | U | P2 | TV4 | ☐ |
-| TBK-01 | TrainerBookingService | updateStatusByTrainer_otherTrainer_403 | HLV B duyệt lịch của HLV A | "Bạn không có quyền duyệt lịch của HLV khác" | U | P1 | TV4 | ☐ |
-| TBK-02 | TrainerBookingService | updateStatusByTrainer_invalidStatus_400 | status = `COMPLETED` | "HLV chỉ có thể xác nhận (CONFIRMED), từ chối (REJECTED) hoặc hủy..." | U | P2 | TV4 | ☐ |
-| TBK-03 | TrainerBookingService | confirm_capacityFull_409 | Xác nhận khi HLV đã đủ lớp | 409 "... đã đủ ..." | U | P1 | TV4 | ☐ |
-| TBK-04 | TrainerBookingService | confirm_overlapOtherClass_409 | Lớp chờ trùng giờ với lớp đã xác nhận | 409 "... đã bị trùng với lớp #" | U | P1 | TV4 | ☐ |
-| TBK-05 | TrainerBookingService | completeBooking_notConfirmed_400 | status `PENDING` | "Chỉ hoàn thành được lịch đã xác nhận" | U | P2 | TV4 | ☐ |
-| TBK-06 | TrainerBookingService | completeBooking_valid_notifiesClient | `CONFIRMED` | `COMPLETED`, notification "... đã hoàn thành..." | U | P2 | TV4 | ☐ |
-| TBK-07 | TrainerBookingService | reschedule_wrongStatus_400 | `COMPLETED` | "Chỉ đổi giờ lịch đang chờ hoặc đã xác nhận" | U | P2 | TV4 | ☐ |
-| TBK-08 | TrainerBookingService | reschedule_toBlockedSlot_409 | Slot mới đã khóa | 409 "HLV đã khóa khung giờ này" | U | P2 | TV4 | ☐ |
-| TBK-09 | TrainerBookingService | reschedule_toOverlap_409 | Slot mới trùng lớp khác | 409 | U | P1 | TV4 | ☐ |
-| TBK-10 | TrainerBookingService | reschedule_byNonStaff_403 | CLIENT gọi đổi lịch kiểu lễ tân | "Chỉ STAFF hoặc ADMIN mới có quyền thực hiện" | U | P2 | TV4 | ☐ |
-| TBK-11 | TrainerBookingService | updateBlockedSlot_hasBooking_409 | Khóa giờ đã có lịch đặt | 409 "Không thể khóa giờ đã có lịch đặt" | U | P2 | TV4 | ☐ |
-| TBK-12 | TrainerBookingService | createReview_notCompleted_400 | Booking chưa hoàn thành | "Chỉ có thể đánh giá buổi tập đã hoàn thành" | U | P2 | TV4 | ☐ |
-| TBK-13 | TrainerBookingService | createReview_twice_409 | Đánh giá lần 2 | 409 "Buổi tập này đã được đánh giá" | U | P2 | TV4 | ☐ |
-| TBK-14 | TrainerBookingService | createReview_otherUsersBooking_403 | User B đánh giá booking của A | "Bạn chỉ có thể đánh giá buổi tập của mình" | U | P1 | TV4 | ☐ |
-| TBK-15 | TrainerBookingService | updateReview_noReview_404 | Chưa có review | "Buổi tập này chưa có đánh giá để cập nhật" | U | P3 | TV4 | ☐ |
-| TBK-16 | TrainerBookingService | getBookingReview_unrelatedUser_403 | User không liên quan | "Bạn không có quyền xem đánh giá của buổi tập này" | U | P2 | TV4 | ☐ |
-| SLT-01 | PtScheduleSlots | normalizeScheduleDays_variants | `"2,4,6"`, `"6,2,4"`, `""`, `"9"` | `"2,4,6"`, `"2,4,6"`, null, null | U | P2 | TV4 | ☐ |
-| SLT-02 | PtScheduleSlots | daysOverlap_cases | (`2,4,6`,`3,5,7`) / (`2,4`,`4,6`) | false / true | U | P1 | TV4 | ☐ |
-| SLT-03 | PtScheduleSlots | findByCode_invalid_empty | code không tồn tại | Optional rỗng / null | U | P3 | TV4 | ☐ |
-| LCS-01 | LifecycleMaintenanceScheduler | expireOverdueEnrollments_onlyPastEndDate | 1 enrollment hết hạn hôm qua, 1 còn hạn | Chỉ cái hết hạn chuyển `EXPIRED` | U | P1 | TV4 | ☐ |
-| LCS-02 | LifecycleMaintenanceScheduler | cancelStalePendingBookings_pastStart_cancelled | Booking `PENDING` đã quá giờ bắt đầu | `CANCELLED` + notification "Yêu cầu đặt PT đã tự động hủy" | U | P2 | TV4 | ☐ |
-
+| BKG-01 | BookingService | createPtBooking_notLoggedIn_401 | user = null | "Người dùng chưa đăng nhập" | U | P2 | TV4 | ☑ |
+| BKG-02 | BookingService | createPtBooking_forOtherUser_403 | userId ≠ user hiện tại | "Bạn chỉ có thể đặt lịch cho chính mình" | U | P1 | TV4 | ☑ |
+| BKG-03 | BookingService | createPtBooking_trainerNotFound_404 | trainerId sai | 404 "Không tìm thấy huấn luyện viên" | U | P2 | TV4 | ☑ |
+| BKG-04 | BookingService | createPtBooking_trainerInactive_400 | Trainer `INACTIVE` | "Huấn luyện viên hiện không hoạt động" | U | P2 | TV4 | ☑ |
+| BKG-05 | BookingService | createPtBooking_noSlot_400 | slot = null | "Vui lòng chọn khung giờ tập cố định" | U | P2 | TV4 | ☑ |
+| BKG-06 | BookingService | createPtBooking_slotNotInFixedList_400 | slot 10:15 | "Khung giờ không hợp lệ... 6 khung giờ cố định (90 phút)" | U | P1 | TV4 | ☑ |
+| BKG-07 | BookingService | createPtBooking_startInPast_400 | startDate = hôm qua | "Thời gian bắt đầu khóa tập phải ở tương lai" | U | P1 | TV4 | ☑ |
+| BKG-08 | BookingService | createPtBooking_invalidScheduleDays_400 | scheduleDays = `XYZ` | "Lịch học theo tuần không hợp lệ" | U | P2 | TV4 | ☑ |
+| BKG-09 | BookingService | createPtBooking_trainerFull_409 | maxClasses=5, đã có 5 lớp | 409 "... đã nhận đủ ... lớp" | U | P1 | TV4 | ☑ |
+| BKG-10 | BookingService | createPtBooking_trainerSlotOverlap_409 | Cùng giờ, ngày trong tuần giao nhau với lớp khác của HLV | 409 "... đã có lớp khác của HLV" | U | P1 | TV4 | ☑ |
+| BKG-11 | BookingService | createPtBooking_clientOwnOverlap_409 | Client đã có lịch cùng khung giờ | 409 "Bạn đã có lịch tập khác vào khung giờ ..." | U | P1 | TV4 | ☑ |
+| BKG-12 | BookingService | createPtBooking_blockedSlot_409 | Slot HLV đã khóa | 409 "Khung giờ này HLV đã khóa lịch" | U | P1 | TV4 | ☑ |
+| BKG-13 | BookingService | createPtBooking_nonOverlappingDays_ok | Cùng giờ nhưng T2-T4-T6 vs T3-T5-T7 | Thành công | U | P2 | TV4 | ☑ |
+| BKG-14 | BookingService | 🐞 createPtBooking_concurrentLastSeat_onlyOne | maxClasses còn 1 chỗ, 2 client đặt song song | Chỉ 1 thành công, số lớp ≤ maxClasses | I | P1 | TV4 | ☑ |
+| BKG-15 | BookingService | cancelBooking_otherUser_403 | User B hủy lịch của A | "Bạn không có quyền hủy lịch hẹn này" | U | P1 | TV4 | ☑ |
+| BKG-16 | BookingService | cancelBooking_completed_400 | status `COMPLETED` | "Không thể hủy lịch hẹn đã hoàn thành" | U | P2 | TV4 | ☑ |
+| BKG-17 | BookingService | cancelBooking_alreadyCancelled_400 | status `CANCELLED` | "Lịch hẹn này đã được hủy trước đó" | U | P3 | TV4 | ☑ |
+| BKG-18 | BookingService | cancelBooking_confirmedTooLate_400 | `CONFIRMED`, còn ít hơn thời gian tối thiểu | "Chỉ được hủy lịch hẹn đã xác nhận trước giờ tập tối thiểu ..." | U | P1 | TV4 | ☑ |
+| BKG-19 | BookingService | cancelBooking_valid_notifiesTrainer | Hủy hợp lệ | status `CANCELLED`, tạo notification cho HLV | U | P2 | TV4 | ☑ |
+| TBK-01 | TrainerBookingService | updateStatusByTrainer_otherTrainer_403 | HLV B duyệt lịch của HLV A | "Bạn không có quyền duyệt lịch của HLV khác" | U | P1 | TV4 | ☑ |
+| TBK-02 | TrainerBookingService | updateStatusByTrainer_invalidStatus_400 | status = `COMPLETED` | "HLV chỉ có thể xác nhận (CONFIRMED), từ chối (REJECTED) hoặc hủy..." | U | P2 | TV4 | ☑ |
+| TBK-03 | TrainerBookingService | confirm_capacityFull_409 | Xác nhận khi HLV đã đủ lớp | 409 "... đã đủ ..." | U | P1 | TV4 | ☑ |
+| TBK-04 | TrainerBookingService | confirm_overlapOtherClass_409 | Lớp chờ trùng giờ với lớp đã xác nhận | 409 "... đã bị trùng với lớp #" | U | P1 | TV4 | ☑ |
+| TBK-05 | TrainerBookingService | completeBooking_notConfirmed_400 | status `PENDING` | "Chỉ hoàn thành được lịch đã xác nhận" | U | P2 | TV4 | ☑ |
+| TBK-06 | TrainerBookingService | completeBooking_valid_notifiesClient | `CONFIRMED` | `COMPLETED`, notification "... đã hoàn thành..." | U | P2 | TV4 | ☑ |
+| TBK-07 | TrainerBookingService | reschedule_wrongStatus_400 | `COMPLETED` | "Chỉ đổi giờ lịch đang chờ hoặc đã xác nhận" | U | P2 | TV4 | ☑ |
+| TBK-08 | TrainerBookingService | reschedule_toBlockedSlot_409 | Slot mới đã khóa | 409 "HLV đã khóa khung giờ này" | U | P2 | TV4 | ☑ |
+| TBK-09 | TrainerBookingService | reschedule_toOverlap_409 | Slot mới trùng lớp khác | 409 | U | P1 | TV4 | ☑ |
+| TBK-10 | TrainerBookingService | reschedule_byNonStaff_403 | CLIENT gọi đổi lịch kiểu lễ tân | "Chỉ STAFF hoặc ADMIN mới có quyền thực hiện" | U | P2 | TV4 | ☑ |
+| TBK-11 | TrainerBookingService | updateBlockedSlot_hasBooking_409 | Khóa giờ đã có lịch đặt | 409 "Không thể khóa giờ đã có lịch đặt" | U | P2 | TV4 | ☑ |
+| TBK-12 | TrainerBookingService | createReview_notCompleted_400 | Booking chưa hoàn thành | "Chỉ có thể đánh giá buổi tập đã hoàn thành" | U | P2 | TV4 | ☑ |
+| TBK-13 | TrainerBookingService | createReview_twice_409 | Đánh giá lần 2 | 409 "Buổi tập này đã được đánh giá" | U | P2 | TV4 | ☑ |
+| TBK-14 | TrainerBookingService | createReview_otherUsersBooking_403 | User B đánh giá booking của A | "Bạn chỉ có thể đánh giá buổi tập của mình" | U | P1 | TV4 | ☑ |
+| TBK-15 | TrainerBookingService | updateReview_noReview_404 | Chưa có review | "Buổi tập này chưa có đánh giá để cập nhật" | U | P3 | TV4 | ☑ |
+| TBK-16 | TrainerBookingService | getBookingReview_unrelatedUser_403 | User không liên quan | "Bạn không có quyền xem đánh giá của buổi tập này" | U | P2 | TV4 | ☑ |
+| SLT-01 | PtScheduleSlots | normalizeScheduleDays_variants | `"2,4,6"`, `"6,2,4"`, `""`, `"9"` | `"2,4,6"`, `"2,4,6"`, null, null | U | P2 | TV4 | ☑ | (Khi test đúng định dạng MON..SUN:)
+| SLT-02 | PtScheduleSlots | daysOverlap_cases | (`2,4,6`,`3,5,7`) / (`2,4`,`4,6`) | false / true | U | P1 | TV4 | ☑ |(Khi test đúng định dạng MON..SUN:)
+| SLT-03 | PtScheduleSlots | findByCode_invalid_empty | code không tồn tại | Optional rỗng / null | U | P3 | TV4 | ☑ |
+| LCS-01 | LifecycleMaintenanceScheduler | expireOverdueEnrollments_onlyPastEndDate | 1 enrollment hết hạn hôm qua, 1 còn hạn | Chỉ cái hết hạn chuyển `EXPIRED` | U | P1 | TV4 | ☑ |
+| LCS-02 | LifecycleMaintenanceScheduler | cancelStalePendingBookings_pastStart_cancelled | Booking `PENDING` đã quá giờ bắt đầu | `CANCELLED` + notification "Yêu cầu đặt PT đã tự động hủy" | U | P2 | TV4 | ☑ |
 ---
 
 ## TV5 – Gói tập, check-in, POS, lễ tân (`PackageEnrollmentService`, `PackageService`, `PackageDetailService`, `AdminPackageService`, `CheckInService`, `StaffPosService`, `StaffMemberService`)
