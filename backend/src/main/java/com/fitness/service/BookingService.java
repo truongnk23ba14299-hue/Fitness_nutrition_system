@@ -72,7 +72,8 @@ public class BookingService {
 
         User user = resolveUser(request, currentUserEmail);
 
-        Trainer trainer = trainerRepository.findById(request.trainerId())
+        // Khóa dòng Trainer trong transaction để tuần tự hóa kiểm tra maxClasses & trùng lịch
+        Trainer trainer = trainerRepository.findByIdForUpdate(request.trainerId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Không tìm thấy huấn luyện viên"));
@@ -424,12 +425,16 @@ public class BookingService {
             BookPtRequest request,
             String currentUserEmail) {
 
-        User authUser = null;
-
-        if (currentUserEmail != null && !currentUserEmail.isBlank()) {
-            authUser = userRepository.findByLoginId(currentUserEmail)
-                    .orElse(null);
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Người dùng chưa đăng nhập");
         }
+
+        User authUser = userRepository.findByLoginId(currentUserEmail)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy thông tin người dùng"));
 
         if (request.userId() != null) {
             User requestedUser = userRepository.findById(request.userId())
@@ -438,28 +443,19 @@ public class BookingService {
                             "Không tìm thấy người dùng có ID: "
                                     + request.userId()));
 
-            if (authUser != null) {
-                boolean isStaff = authUser.getRole() != null &&
-                        (authUser.getRole().toUpperCase(Locale.ROOT).contains("ADMIN")
-                        || authUser.getRole().toUpperCase(Locale.ROOT).contains("STAFF"));
+            boolean isStaff = authUser.getRole() != null &&
+                    (authUser.getRole().toUpperCase(Locale.ROOT).contains("ADMIN")
+                    || authUser.getRole().toUpperCase(Locale.ROOT).contains("STAFF"));
 
-                if (!isStaff &&
-                        !authUser.getId().equals(requestedUser.getId())) {
-                    throw new ResponseStatusException(
-                            HttpStatus.FORBIDDEN,
-                            "Bạn chỉ có thể đặt lịch cho chính mình");
-                }
+            if (!isStaff && !authUser.getId().equals(requestedUser.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Bạn chỉ có thể đặt lịch cho chính mình");
             }
 
             return requestedUser;
         }
 
-        if (authUser != null) {
-            return authUser;
-        }
-
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "userId không được để trống");
+        return authUser;
     }
 }

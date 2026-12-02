@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
@@ -81,6 +82,15 @@ public class SecurityConfig {
 
                 // Cơ chế Stateless (dùng JWT, không lưu session)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // Trả về 401 JSON thống nhất khi request chưa đăng nhập vào endpoint yêu cầu xác thực
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"status\":401,\"message\":\"Người dùng chưa đăng nhập\"}");
+                        })
+                )
 
                 // Cấu hình quyền truy cập các đường dẫn
                 .authorizeHttpRequests(auth -> auth
