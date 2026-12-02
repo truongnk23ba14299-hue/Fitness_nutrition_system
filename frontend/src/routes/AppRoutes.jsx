@@ -192,7 +192,6 @@ export const AppRoutes = () => {
         <Route path="bookings" element={<StaffBookingsPage />} />
         <Route path="pos" element={<StaffPosPage />} />
         <Route path="lookup" element={<StaffMemberLookupPage />} />
-        <Route path="leads" element={<LeadsManagementPage />} />
       </Route>
 
       {/* ============================================================== */}
@@ -218,7 +217,6 @@ export const AppRoutes = () => {
         <Route path="products" element={<AdminProductsPage />} />
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="reconciliation" element={<AdminReconciliationPage />} />
-        <Route path="leads" element={<LeadsManagementPage />} />
         <Route path="reports" element={<AdminReportsPage />} />
         <Route path="settings" element={<AdminSettingsPage />} />
       </Route>

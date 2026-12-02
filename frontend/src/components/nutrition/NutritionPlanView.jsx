@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flame, UtensilsCrossed, UserCheck, CalendarDays } from 'lucide-react';
-import { NUTRITION_GOALS } from '../../../../../project_final_test/Fitness_nutrition_system/frontend/src/utils/nutritionCalc';
+import { NUTRITION_GOALS } from '../../utils/nutritionCalc';
 
 export const MEAL_SLOTS = ['Sáng', 'Phụ sáng', 'Trưa', 'Phụ chiều', 'Tối', 'Phụ tối'];
 // Giá trị mealSlot lưu ở backend là tiếng Việt; chỉ dịch khi hiển thị
