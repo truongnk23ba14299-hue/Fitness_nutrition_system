@@ -23,7 +23,6 @@ import {
   Salad,
   Scale,
   MessagesSquare,
-  Inbox,
   Dumbbell,
   ScanLine,
 } from 'lucide-react';
@@ -99,7 +98,6 @@ export const NAV_BY_ROLE = {
       group: 'Scheduling',
       items: [
         { path: '/staff/bookings', label: 'PT bookings', icon: Calendar, title: 'PT bookings', subtitle: 'Confirm and assign sessions' },
-        { path: '/staff/leads', label: 'Leads', icon: Inbox, title: 'Leads', subtitle: 'Visitors who left their details on the website' },
       ],
     },
   ],
@@ -117,7 +115,6 @@ export const NAV_BY_ROLE = {
         { path: '/admin/users', label: 'Users', icon: Users, title: 'Users', subtitle: 'Accounts and roles' },
         { path: '/admin/trainers', label: 'Trainer', icon: User, title: 'Trainer', subtitle: 'Trainer list and ratings' },
         { path: '/admin/package-enrollments', label: 'Memberships', icon: Layers, title: 'Memberships', subtitle: 'Membership contracts and revenue' },
-        { path: '/admin/leads', label: 'Leads', icon: Inbox, title: 'Leads', subtitle: 'Visitors who left their details on the website' },
       ],
     },
     {
