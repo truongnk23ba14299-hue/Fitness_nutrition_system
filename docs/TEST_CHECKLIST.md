@@ -122,12 +122,12 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 | AOR-03 | AdminOrderService | updateOrderStatus_cancel_restoresStockAndCancelsPayment | `PENDING` → `CANCELLED` | Stock hoàn lại, payment `CANCELLED` | U | P1 | TV2 | ✓ |
 | AOR-04 | AdminOrderService | 🐞 cancelOrder_concurrentWithNewOrder_stockConsistent | Hủy đơn + đặt đơn mới cùng sản phẩm song song | Stock cuối đúng (không mất cập nhật) | I | P1 | TV2 | ✓ |
 | AOR-05 | AdminOrderService | getOrderById_notFound_404 | id không tồn tại | 404 | U | P3 | TV2 | ✓ |
-| APR-01 | AdminProductService | create_valid_statusActiveWhenStock | stock=5 | status `ACTIVE` | U | P2 | TV2 | ☐ |
-| APR-02 | AdminProductService | create_zeroStock_statusOutOfStock | stock=0 | status `OUT_OF_STOCK` | U | P2 | TV2 | ☐ |
-| APR-03 | AdminProductService | addStock_fromOutOfStock_becomesActive | stock=0, add 10 | stock=10, `ACTIVE` | U | P2 | TV2 | ☐ |
-| APR-04 | AdminProductService | addStock_nonPositive_rejected | add = 0 hoặc −5 | Lỗi 400 | U | P2 | TV2 | ☐ |
-| APR-05 | AdminProductService | 🐞 addStock_concurrentWithOrder_noLostUpdate | Nhập kho + đặt hàng song song | stock cuối = đầu + nhập − mua | I | P1 | TV2 | ☐ |
-| PRD-01 | ProductService | getProductById_notFound_404 | id không tồn tại | 404 | U | P3 | TV2 | ☐ |
+| APR-01 | AdminProductService | create_valid_statusActiveWhenStock | stock=5 | status `ACTIVE` | U | P2 | TV2 | ✓ |
+| APR-02 | AdminProductService | create_zeroStock_statusOutOfStock | stock=0 | status `OUT_OF_STOCK` | U | P2 | TV2 | ✓ |
+| APR-03 | AdminProductService | addStock_fromOutOfStock_becomesActive | stock=0, add 10 | stock=10, `ACTIVE` | U | P2 | TV2 | ✓ |
+| APR-04 | AdminProductService | addStock_nonPositive_rejected | add = 0 hoặc −5 | Lỗi 400 | U | P2 | TV2 | ✓ |
+| APR-05 | AdminProductService | 🐞 addStock_concurrentWithOrder_noLostUpdate | Nhập kho + đặt hàng song song | stock cuối = đầu + nhập − mua | I | P1 | TV2 | ✓ |
+| PRD-01 | ProductService | getProductById_notFound_404 | id không tồn tại | 404 | U | P3 | TV2 | ✓ |
 
 ---
 
