@@ -5,6 +5,8 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -13,18 +15,60 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+@Slf4j
 @Component
 public class JwtTokenProvider {
+
+    public static final long DEFAULT_EXPIRATION_MS = 86_400_000L; // 1 ngày mặc định (24 giờ)
+    private static final int MIN_SECRET_BYTES = 32;
 
     // Khóa bí mật mặc định tối thiểu 256 bits (32 bytes) cho thuật toán HMAC-SHA256
     @Value("${app.jwt.secret:fitnessNutritionSystemSuperSecretKey2026SecureKeyWithAtLeast32Bytes}")
     private String jwtSecret;
 
-    @Value("${app.jwt.expiration-ms:86400000}") // 1 ngày mặc định (24 giờ)
-    private long jwtExpirationMs;
+    @Value("${app.jwt.expiration-ms:86400000}")
+    private String jwtExpirationMsConfig;
+
+    private SecretKey signingKey;
+    private long jwtExpirationMs = DEFAULT_EXPIRATION_MS;
+
+    @PostConstruct
+    public void init() {
+        byte[] secretBytes = jwtSecret == null ? new byte[0] : jwtSecret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < MIN_SECRET_BYTES) {
+            log.warn("app.jwt.secret ngắn hơn {} bytes ({} bytes), tự sinh khóa ngẫu nhiên tạm thời.",
+                    MIN_SECRET_BYTES, secretBytes.length);
+            this.signingKey = Jwts.SIG.HS256.key().build();
+        } else {
+            this.signingKey = Keys.hmacShaKeyFor(secretBytes);
+        }
+
+        long parsedExpiration = DEFAULT_EXPIRATION_MS;
+        if (jwtExpirationMsConfig != null && !jwtExpirationMsConfig.isBlank()) {
+            try {
+                long candidate = Long.parseLong(jwtExpirationMsConfig.trim());
+                if (candidate > 0) {
+                    parsedExpiration = candidate;
+                } else {
+                    log.warn("app.jwt.expiration-ms ({}) <= 0, dùng mặc định {} ms.", candidate, DEFAULT_EXPIRATION_MS);
+                }
+            } catch (NumberFormatException ex) {
+                log.warn("app.jwt.expiration-ms ('{}') không hợp lệ, dùng mặc định {} ms.",
+                        jwtExpirationMsConfig, DEFAULT_EXPIRATION_MS);
+            }
+        }
+        this.jwtExpirationMs = parsedExpiration;
+    }
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+        if (signingKey == null) {
+            init();
+        }
+        return signingKey;
+    }
+
+    long getJwtExpirationMs() {
+        return jwtExpirationMs;
     }
 
     // 1. Sinh Token từ thông tin Authentication sau khi đăng nhập thành công (kèm claim uid bất biến)

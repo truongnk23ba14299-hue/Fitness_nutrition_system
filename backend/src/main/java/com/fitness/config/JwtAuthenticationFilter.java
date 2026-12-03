@@ -43,7 +43,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     UserDetails userDetails = (uid != null)
                             ? userRepository.findById(uid).orElse(null)
                             : null;
-                    if (userDetails == null && loginId != null) {
+                    if (uid == null && loginId != null) {
                         userDetails = userDetailsService.loadUserByUsername(loginId);
                     }
                     if (userDetails != null && userDetails.isAccountNonLocked() && userDetails.isEnabled()) {
