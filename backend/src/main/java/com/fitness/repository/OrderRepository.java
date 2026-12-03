@@ -1,8 +1,10 @@
 package com.fitness.repository;
 
 import com.fitness.model.Order;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -18,6 +20,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByIdAndUserId(Long orderId, Long userId);
 
     Optional<Order> findByUserIdAndIdempotencyKey(Long userId, String idempotencyKey);
+
+    // Khóa dòng đơn hàng khi đổi trạng thái: 2 lệnh hủy cùng lúc không thể cùng thấy PENDING
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.id = :id")
+    Optional<Order> findByIdForUpdate(@Param("id") Long id);
 
     // ==== Minh Quang: phục vụ GET /api/admin/orders + lọc theo trạng thái ====
     @EntityGraph(attributePaths = {"items", "user"})

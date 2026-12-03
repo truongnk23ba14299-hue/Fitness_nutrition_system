@@ -17,4 +17,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.id in :ids order by p.id")
     List<Product> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
+
+    // Khóa các sản phẩm của 1 đơn trước khi hoàn kho (cùng thứ tự id với findAllByIdForUpdate → không deadlock).
+    // Phải gọi TRƯỚC khi chạm vào order.getItems() để Hibernate nạp sản phẩm với giá trị mới nhất.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.id in " +
+           "(select oi.product.id from OrderItem oi where oi.order.id = :orderId) order by p.id")
+    List<Product> findAllByOrderIdForUpdate(@Param("orderId") Long orderId);
 }
