@@ -135,49 +135,49 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | ID | Service | Tên test | Input | Kết quả mong đợi | Loại | Ưu tiên | Phụ trách | ✓ |
 |---|---|---|---|---|---|---|---|---|
-| AUT-01 | LoginService | login_emptyLoginId_400 | loginId = "" | 400 "Vui lòng nhập số điện thoại, tên đăng nhập hoặc email" | U | P1 | TV3 | ☐ |
-| AUT-02 | LoginService | login_byEmail_success | Email + mật khẩu đúng | Trả JWT + thông tin user | U | P1 | TV3 | ☐ |
-| AUT-03 | LoginService | login_byPhoneVariants_success | `0912345678` / `+84912345678` | Đều đăng nhập được cùng user | U | P1 | TV3 | ☐ |
-| AUT-04 | LoginService | login_byUsernameCaseInsensitive_success | `TuanNguyen` vs DB `tuannguyen` | Thành công | U | P2 | TV3 | ☐ |
-| AUT-05 | LoginService | login_wrongPassword_401 | Mật khẩu sai | 401 "...hoặc mật khẩu không chính xác" | U | P1 | TV3 | ☐ |
-| AUT-06 | LoginService | login_unknownUser_401SameMessage | loginId không tồn tại | 401 **cùng thông báo** với sai mật khẩu (không lộ user tồn tại) | U | P1 | TV3 | ☐ |
-| AUT-07 | LoginService | login_lockedAccount_403 | User bị khóa | 403 "Tài khoản của bạn đã bị khóa..." | U | P1 | TV3 | ☐ |
-| AUT-08 | LoginService | processGoogleUser_emailLinkedToOtherGoogle_409 | Email đã gắn googleId khác | Lỗi "Email này đã được liên kết với một tài khoản Google khác" | U | P1 | TV3 | ☐ |
-| AUT-09 | LoginService | processGoogleUser_newUser_createdWithUniqueUsername | Email mới, username trùng | Tạo user, username được thêm hậu tố | U | P2 | TV3 | ☐ |
-| REG-01 | RegisterService | registerWithPhone_passwordMismatch_400 | password ≠ confirm | 400 "Mật khẩu xác nhận không khớp!" | U | P1 | TV3 | ☐ |
-| REG-02 | RegisterService | registerWithPhone_phoneExists_409 | SĐT đã đăng ký | 409 | U | P1 | TV3 | ☐ |
-| REG-03 | RegisterService | registerWithPhone_emailExistsIgnoreCase_409 | `A@X.COM` khi DB có `a@x.com` | 409 "Email này đã được sử dụng!" | U | P1 | TV3 | ☐ |
-| REG-04 | RegisterService | registerWithPhone_valid_passwordHashedRoleClient | Dữ liệu hợp lệ | User role `CLIENT`, mật khẩu đã BCrypt (≠ plain) | U | P1 | TV3 | ☐ |
-| REG-05 | RegisterService | registerWithPhone_concurrentSamePhone_onlyOne | 2 request cùng SĐT song song | 1 thành công, 1 lỗi 409 (unique DB) | I | P2 | TV3 | ☐ |
-| JWT-01 | JwtTokenProvider | generateToken_containsSubjectAndUid | Authentication với User id=5 | `getUsernameFromToken` = username, `getUserIdFromToken` = 5 | U | P1 | TV3 | ☐ |
-| JWT-02 | JwtTokenProvider | validateToken_expired_false | expiration-ms = 1, chờ | `false` | U | P1 | TV3 | ☐ |
-| JWT-03 | JwtTokenProvider | validateToken_wrongSignature_false | Token ký bằng key khác | `false` | U | P1 | TV3 | ☐ |
-| JWT-04 | JwtTokenProvider | validateToken_tamperedPayload_false | Sửa payload (đổi sub) giữ chữ ký | `false` | U | P1 | TV3 | ☐ |
-| JWT-05 | JwtTokenProvider | validateToken_garbage_false | "abc", "", null | `false`, không ném exception | U | P2 | TV3 | ☐ |
-| JWT-06 | JwtTokenProvider | init_shortSecret_fallsBackRandom | secret 10 ký tự | Vẫn khởi tạo, token sinh ra validate được | U | P2 | TV3 | ☐ |
-| JWT-07 | JwtTokenProvider | init_invalidExpiration_usesDefault | expiration-ms = "abc" / "-5" | Dùng 86400000 | U | P3 | TV3 | ☐ |
-| FLT-01 | JwtAuthenticationFilter | noToken_noAuthentication | Không header | SecurityContext rỗng, request vẫn đi tiếp | U | P1 | TV3 | ☐ |
-| FLT-02 | JwtAuthenticationFilter | validToken_setsAuthentication | Bearer token hợp lệ | Authentication = user trong DB | U | P1 | TV3 | ☐ |
-| FLT-03 | JwtAuthenticationFilter | lockedUserValidToken_notAuthenticated | Token hợp lệ nhưng user đã bị khóa | Không set authentication | U | P1 | TV3 | ☐ |
-| FLT-04 | JwtAuthenticationFilter | 🐞 uidDeleted_emailReused_notAuthenticated | Token uid=5 (đã xóa), email đã gán cho user id=9 | **Không** đăng nhập thành user 9 | U | P1 | TV3 | ☐ |
-| RL-01 | RegistrationRateLimiter | underLimit_allowed | 5 lần/giờ, gọi 5 lần | Cả 5 cho phép | U | P2 | TV3 | ☐ |
-| RL-02 | RegistrationRateLimiter | overLimit_blocked | Gọi lần thứ 6 | Bị chặn | U | P1 | TV3 | ☐ |
-| RL-03 | RegistrationRateLimiter | differentIps_independent | IP A hết lượt, IP B gọi | IP B vẫn được | U | P3 | TV3 | ☐ |
-| USR-01 | UserService | changePassword_wrongCurrent_400 | current sai | 400 "Mật khẩu hiện tại không chính xác!" | U | P1 | TV3 | ☐ |
-| USR-02 | UserService | changePassword_sameAsOld_400 | new = old | 400 "Mật khẩu mới không được trùng với mật khẩu cũ!" | U | P2 | TV3 | ☐ |
-| USR-03 | UserService | changePassword_confirmMismatch_400 | new ≠ confirm | 400 "Xác nhận mật khẩu mới không khớp!" | U | P2 | TV3 | ☐ |
-| USR-04 | UserService | changePassword_googleNoPassword_400 | User Google chưa có mật khẩu | 400 "Tài khoản Google chưa có mật khẩu khởi tạo..." | U | P2 | TV3 | ☐ |
-| USR-05 | UserService | setInitialPassword_alreadyHasPassword_400 | User đã có mật khẩu | 400 "Tài khoản đã có mật khẩu..." | U | P2 | TV3 | ☐ |
-| USR-06 | UserService | updateProfile_phoneTakenByOther_409 | SĐT của user khác | 409 "Số điện thoại này đã được tài khoản khác sử dụng..." | U | P1 | TV3 | ☐ |
-| USR-07 | UserService | updateProfile_phoneAccountChangePhone_rejected | User đăng ký bằng SĐT đổi SĐT | Lỗi "Tài khoản đăng nhập bằng SĐT không thể tự đổi SĐT..." | U | P2 | TV3 | ☐ |
-| USR-08 | UserService | updateUserStatus_lockAdmin_rejected | Khóa user role ADMIN | Lỗi "Không thể khóa tài khoản Quản trị viên (ADMIN)!" | U | P1 | TV3 | ☐ |
-| USR-09 | UserService | updateUserStatus_lockSelf_rejected | Admin tự khóa mình | Lỗi "Không thể tự khóa tài khoản của chính mình!" | U | P1 | TV3 | ☐ |
-| USR-10 | UserService | updateUserStatus_staffLockTrainer_rejected | STAFF khóa TRAINER | Lỗi "Lễ tân chỉ được khóa hoặc mở khóa tài khoản hội viên!" | U | P1 | TV3 | ☐ |
-| PHN-01 | PhoneNumbers | normalize_variants | `0912 345 678`, `+84912345678`, `84912345678` | Cùng một dạng chuẩn | U | P2 | TV3 | ☐ |
-| PHN-02 | PhoneNumbers | isValidVnMobile_invalid | `0123`, `abc`, `0012345678` | `false` | U | P2 | TV3 | ☐ |
-| PHN-03 | PhoneNumbers | looksLikePhone_emailOrUsername_false | `a@x.com`, `tuan` | `false` | U | P3 | TV3 | ☐ |
-| PHN-04 | PhoneNumbers | requireValid_invalid_throws400 | `123` | 400 | U | P3 | TV3 | ☐ |
-| GGL-01 | GoogleAuthService | verifyGoogleToken_invalid_401 | Token giả | 401 "Thông tin tài khoản Google không hợp lệ" | U | P2 | TV3 | ☐ |
+| AUT-01 | LoginService | login_emptyLoginId_400 | loginId = "" | 400 "Vui lòng nhập số điện thoại, tên đăng nhập hoặc email" | U | P1 | TV3 | ✓ |
+| AUT-02 | LoginService | login_byEmail_success | Email + mật khẩu đúng | Trả JWT + thông tin user | U | P1 | TV3 | ✓ |
+| AUT-03 | LoginService | login_byPhoneVariants_success | `0912345678` / `+84912345678` | Đều đăng nhập được cùng user | U | P1 | TV3 | ✓ |
+| AUT-04 | LoginService | login_byUsernameCaseInsensitive_success | `TuanNguyen` vs DB `tuannguyen` | Thành công | U | P2 | TV3 | ✓ |
+| AUT-05 | LoginService | login_wrongPassword_401 | Mật khẩu sai | 401 "...hoặc mật khẩu không chính xác" | U | P1 | TV3 | ✓ |
+| AUT-06 | LoginService | login_unknownUser_401SameMessage | loginId không tồn tại | 401 **cùng thông báo** với sai mật khẩu (không lộ user tồn tại) | U | P1 | TV3 | ✓ |
+| AUT-07 | LoginService | login_lockedAccount_403 | User bị khóa | 403 "Tài khoản của bạn đã bị khóa..." | U | P1 | TV3 | ✓ |
+| AUT-08 | LoginService | processGoogleUser_emailLinkedToOtherGoogle_409 | Email đã gắn googleId khác | Lỗi "Email này đã được liên kết với một tài khoản Google khác" | U | P1 | TV3 | ✓ |
+| AUT-09 | LoginService | processGoogleUser_newUser_createdWithUniqueUsername | Email mới, username trùng | Tạo user, username được thêm hậu tố | U | P2 | TV3 | ✓ |
+| REG-01 | RegisterService | registerWithPhone_passwordMismatch_400 | password ≠ confirm | 400 "Mật khẩu xác nhận không khớp!" | U | P1 | TV3 | ✓ |
+| REG-02 | RegisterService | registerWithPhone_phoneExists_409 | SĐT đã đăng ký | 409 | U | P1 | TV3 | ✓ |
+| REG-03 | RegisterService | registerWithPhone_emailExistsIgnoreCase_409 | `A@X.COM` khi DB có `a@x.com` | 409 "Email này đã được sử dụng!" | U | P1 | TV3 | ✓ |
+| REG-04 | RegisterService | registerWithPhone_valid_passwordHashedRoleClient | Dữ liệu hợp lệ | User role `CLIENT`, mật khẩu đã BCrypt (≠ plain) | U | P1 | TV3 | ✓ |
+| REG-05 | RegisterService | registerWithPhone_concurrentSamePhone_onlyOne | 2 request cùng SĐT song song | 1 thành công, 1 lỗi 409 (unique DB) | I | P2 | TV3 | ✓ |
+| JWT-01 | JwtTokenProvider | generateToken_containsSubjectAndUid | Authentication với User id=5 | `getUsernameFromToken` = username, `getUserIdFromToken` = 5 | U | P1 | TV3 | ✓ |
+| JWT-02 | JwtTokenProvider | validateToken_expired_false | expiration-ms = 1, chờ | `false` | U | P1 | TV3 | ✓ |
+| JWT-03 | JwtTokenProvider | validateToken_wrongSignature_false | Token ký bằng key khác | `false` | U | P1 | TV3 | ✓ |
+| JWT-04 | JwtTokenProvider | validateToken_tamperedPayload_false | Sửa payload (đổi sub) giữ chữ ký | `false` | U | P1 | TV3 | ✓ |
+| JWT-05 | JwtTokenProvider | validateToken_garbage_false | "abc", "", null | `false`, không ném exception | U | P2 | TV3 | ✓ |
+| JWT-06 | JwtTokenProvider | init_shortSecret_fallsBackRandom | secret 10 ký tự | Vẫn khởi tạo, token sinh ra validate được | U | P2 | TV3 | ✓ |
+| JWT-07 | JwtTokenProvider | init_invalidExpiration_usesDefault | expiration-ms = "abc" / "-5" | Dùng 86400000 | U | P3 | TV3 | ✓ |
+| FLT-01 | JwtAuthenticationFilter | noToken_noAuthentication | Không header | SecurityContext rỗng, request vẫn đi tiếp | U | P1 | TV3 | ✓ |
+| FLT-02 | JwtAuthenticationFilter | validToken_setsAuthentication | Bearer token hợp lệ | Authentication = user trong DB | U | P1 | TV3 | ✓ |
+| FLT-03 | JwtAuthenticationFilter | lockedUserValidToken_notAuthenticated | Token hợp lệ nhưng user đã bị khóa | Không set authentication | U | P1 | TV3 | ✓ |
+| FLT-04 | JwtAuthenticationFilter | 🐞 uidDeleted_emailReused_notAuthenticated | Token uid=5 (đã xóa), email đã gán cho user id=9 | **Không** đăng nhập thành user 9 | U | P1 | TV3 | ✓ |
+| RL-01 | RegistrationRateLimiter | underLimit_allowed | 5 lần/giờ, gọi 5 lần | Cả 5 cho phép | U | P2 | TV3 | ✓ |
+| RL-02 | RegistrationRateLimiter | overLimit_blocked | Gọi lần thứ 6 | Bị chặn | U | P1 | TV3 | ✓ |
+| RL-03 | RegistrationRateLimiter | differentIps_independent | IP A hết lượt, IP B gọi | IP B vẫn được | U | P3 | TV3 | ✓ |
+| USR-01 | UserService | changePassword_wrongCurrent_400 | current sai | 400 "Mật khẩu hiện tại không chính xác!" | U | P1 | TV3 | ✓ |
+| USR-02 | UserService | changePassword_sameAsOld_400 | new = old | 400 "Mật khẩu mới không được trùng với mật khẩu cũ!" | U | P2 | TV3 | ✓ |
+| USR-03 | UserService | changePassword_confirmMismatch_400 | new ≠ confirm | 400 "Xác nhận mật khẩu mới không khớp!" | U | P2 | TV3 | ✓ |
+| USR-04 | UserService | changePassword_googleNoPassword_400 | User Google chưa có mật khẩu | 400 "Tài khoản Google chưa có mật khẩu khởi tạo..." | U | P2 | TV3 | ✓ |
+| USR-05 | UserService | setInitialPassword_alreadyHasPassword_400 | User đã có mật khẩu | 400 "Tài khoản đã có mật khẩu..." | U | P2 | TV3 | ✓ |
+| USR-06 | UserService | updateProfile_phoneTakenByOther_409 | SĐT của user khác | 409 "Số điện thoại này đã được tài khoản khác sử dụng..." | U | P1 | TV3 | ✓ |
+| USR-07 | UserService | updateProfile_phoneAccountChangePhone_rejected | User đăng ký bằng SĐT đổi SĐT | Lỗi "Tài khoản đăng nhập bằng SĐT không thể tự đổi SĐT..." | U | P2 | TV3 | ✓ |
+| USR-08 | UserService | updateUserStatus_lockAdmin_rejected | Khóa user role ADMIN | Lỗi "Không thể khóa tài khoản Quản trị viên (ADMIN)!" | U | P1 | TV3 | ✓ |
+| USR-09 | UserService | updateUserStatus_lockSelf_rejected | Admin tự khóa mình | Lỗi "Không thể tự khóa tài khoản của chính mình!" | U | P1 | TV3 | ✓ |
+| USR-10 | UserService | updateUserStatus_staffLockTrainer_rejected | STAFF khóa TRAINER | Lỗi "Lễ tân chỉ được khóa hoặc mở khóa tài khoản hội viên!" | U | P1 | TV3 | ✓ |
+| PHN-01 | PhoneNumbers | normalize_variants | `0912 345 678`, `+84912345678`, `84912345678` | Cùng một dạng chuẩn | U | P2 | TV3 | ✓ |
+| PHN-02 | PhoneNumbers | isValidVnMobile_invalid | `0123`, `abc`, `0012345678` | `false` | U | P2 | TV3 | ✓ |
+| PHN-03 | PhoneNumbers | looksLikePhone_emailOrUsername_false | `a@x.com`, `tuan` | `false` | U | P3 | TV3 | ✓ |
+| PHN-04 | PhoneNumbers | requireValid_invalid_throws400 | `123` | 400 | U | P3 | TV3 | ✓ |
+| GGL-01 | GoogleAuthService | verifyGoogleToken_invalid_401 | Token giả | 401 "Thông tin tài khoản Google không hợp lệ" | U | P2 | TV3 | ✓ |
 
 ---
 
