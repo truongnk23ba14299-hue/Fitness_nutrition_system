@@ -6,6 +6,7 @@ import com.fitness.model.Order;
 import com.fitness.model.Payment;
 import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
+import com.fitness.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import java.util.List;
 public class AdminOrderService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
+    private final ProductRepository productRepository;
     private final SePayPaymentService sePayPaymentService;
     private final VoucherService voucherService;
 
@@ -46,7 +48,9 @@ public class AdminOrderService {
     // cancel() sẽ tự hoàn lại tồn kho cho từng sản phẩm trong đơn
     @Transactional
     public AdminOrderResponse updateOrderStatus(Long id, Order.OrderStatus target) {
-        Order order = findOrThrow(id);
+        // Khóa dòng đơn: lệnh đổi trạng thái thứ 2 phải chờ lệnh đầu commit rồi đọc trạng thái mới
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
 
         if (order.getOrderStatus() == target) {
             throw new IllegalArgumentException("Đơn hàng đã ở trạng thái " + target);
@@ -58,7 +62,11 @@ public class AdminOrderService {
                 case SHIPPING -> order.ship();
                 case DELIVERED -> order.deliver();
                 case COMPLETED -> order.complete();
-                case CANCELLED -> order.cancel();
+                case CANCELLED -> {
+                    // Khóa sản phẩm trước khi hoàn kho, tránh ghi đè tồn kho của đơn đặt song song
+                    productRepository.findAllByOrderIdForUpdate(order.getId());
+                    order.cancel();
+                }
                 case PENDING -> throw new IllegalArgumentException("Không thể chuyển đơn hàng về PENDING");
             }
         } catch (IllegalStateException e) {
