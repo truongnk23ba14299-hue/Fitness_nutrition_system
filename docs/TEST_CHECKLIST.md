@@ -117,11 +117,11 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 | ORD-10 | OrderService | createOrder_concurrentLastItem_onlyOneSucceeds | stock=1, 2 user đặt song song | 1 thành công, 1 nhận 409, stock=0 | I | P1 | TV2 | ✓ |
 | ORD-11 | OrderService | getMyOrderById_otherUser_404or403 | User B xem order của A | 404/403, không lộ dữ liệu | U | P1 | TV2 | ✓ |
 | ORD-12 | OrderService | getMyOrders_returnsOnlyOwn | A có 2 order, B có 1 | A thấy 2 | U | P2 | TV2 | ✓ |
-| AOR-01 | AdminOrderService | updateOrderStatus_validTransition_ok | `PENDING` → `CONFIRMED` | Thành công | U | P2 | TV2 | ☐ |
-| AOR-02 | AdminOrderService | updateOrderStatus_invalidTransition_rejected | `COMPLETED` → `PENDING` | Lỗi 400 | U | P2 | TV2 | ☐ |
-| AOR-03 | AdminOrderService | updateOrderStatus_cancel_restoresStockAndCancelsPayment | `PENDING` → `CANCELLED` | Stock hoàn lại, payment `CANCELLED` | U | P1 | TV2 | ☐ |
-| AOR-04 | AdminOrderService | 🐞 cancelOrder_concurrentWithNewOrder_stockConsistent | Hủy đơn + đặt đơn mới cùng sản phẩm song song | Stock cuối đúng (không mất cập nhật) | I | P1 | TV2 | ☐ |
-| AOR-05 | AdminOrderService | getOrderById_notFound_404 | id không tồn tại | 404 | U | P3 | TV2 | ☐ |
+| AOR-01 | AdminOrderService | updateOrderStatus_validTransition_ok | `PENDING` → `CONFIRMED` | Thành công | U | P2 | TV2 | ✓ |
+| AOR-02 | AdminOrderService | updateOrderStatus_invalidTransition_rejected | `COMPLETED` → `PENDING` | Lỗi 400 | U | P2 | TV2 | ✓ |
+| AOR-03 | AdminOrderService | updateOrderStatus_cancel_restoresStockAndCancelsPayment | `PENDING` → `CANCELLED` | Stock hoàn lại, payment `CANCELLED` | U | P1 | TV2 | ✓ |
+| AOR-04 | AdminOrderService | 🐞 cancelOrder_concurrentWithNewOrder_stockConsistent | Hủy đơn + đặt đơn mới cùng sản phẩm song song | Stock cuối đúng (không mất cập nhật) | I | P1 | TV2 | ✓ |
+| AOR-05 | AdminOrderService | getOrderById_notFound_404 | id không tồn tại | 404 | U | P3 | TV2 | ✓ |
 | APR-01 | AdminProductService | create_valid_statusActiveWhenStock | stock=5 | status `ACTIVE` | U | P2 | TV2 | ☐ |
 | APR-02 | AdminProductService | create_zeroStock_statusOutOfStock | stock=0 | status `OUT_OF_STOCK` | U | P2 | TV2 | ☐ |
 | APR-03 | AdminProductService | addStock_fromOutOfStock_becomesActive | stock=0, add 10 | stock=10, `ACTIVE` | U | P2 | TV2 | ☐ |
