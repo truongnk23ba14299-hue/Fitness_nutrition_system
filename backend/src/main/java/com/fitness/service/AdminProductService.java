@@ -80,7 +80,9 @@ public class AdminProductService {
     // qty > 0, cộng dồn, tự chuyển OUT_OF_STOCK -> ACTIVE khi có hàng
     @Transactional
     public AdminProductResponse addStock(Long id, Integer additionalStock) {
-        Product product = findOrThrow(id);
+        // Khóa dòng sản phẩm (SELECT ... FOR UPDATE) để cộng trên giá trị tồn kho mới nhất
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Ko tìm thấy sản phẩm vs id: " + id));
         product.increaseStock(additionalStock);
         return AdminProductResponse.fromEntity(product);
     }
