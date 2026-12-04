@@ -288,6 +288,17 @@ public class SePayPaymentService {
                             + " đã được ghi nhận. Gói tập của bạn đã được kích hoạt.",
                     "/client/my-packages");
         }
+
+        if (enrollment.getVoucherCode() != null && !enrollment.getVoucherCode().isBlank()) {
+            String vCode = enrollment.getVoucherCode().trim();
+            voucherRepository.findByCodeIgnoreCase(vCode).ifPresent(v -> {
+                int updated = voucherRepository.incrementUsedCountIfAvailable(v.getId());
+                if (updated == 0) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Mã giảm giá " + v.getCode() + " đã hết lượt sử dụng, không thể kích hoạt lại. Vui lòng hoàn tiền.");
+                }
+            });
+        }
     }
 
     // ==================== XỬ LÝ GIAO DỊCH TIỀN VÀO ====================
@@ -453,12 +464,7 @@ public class SePayPaymentService {
 
     private void restoreVoucherUsage(String voucherCode) {
         if (voucherCode == null || voucherCode.isBlank()) return;
-        voucherRepository.findByCodeIgnoreCase(voucherCode.trim()).ifPresent(v -> {
-            if (v.getUsedCount() != null && v.getUsedCount() > 0) {
-                v.setUsedCount(v.getUsedCount() - 1);
-                voucherRepository.save(v);
-            }
-        });
+        voucherRepository.decrementUsedCount(voucherCode.trim());
     }
 
     private void validateWebhookApiKey(String authHeader) {

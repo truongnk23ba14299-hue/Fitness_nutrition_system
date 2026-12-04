@@ -1,6 +1,6 @@
 # Checklist Test Case – Fitness Nutrition System (Backend)
 
-> Tổng: **283 test case** · Nhóm 7 người · Mỗi người ~40 test
+> Tổng: **286 test case** · Nhóm 7 người · Mỗi người ~40 test
 > Cập nhật trạng thái bằng cách đổi `☐` → `☑` (xong) hoặc `⚠` (đang fail / bug đã biết)
 
 ## 0. Quy ước chung
@@ -22,7 +22,7 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | Mã | Thành viên | Phạm vi | Số test |
 |---|---|---|---|
-| TV1 | _(điền tên)_ | Thanh toán: SePay, webhook, đối soát, idempotency | 41 |
+| TV1 | _(điền tên)_ | Thanh toán: SePay, webhook, đối soát, idempotency | 44 |
 | TV2 | Anh Tuấn | Voucher, đơn hàng, sản phẩm | 42 |
 | TV3 | _(điền tên)_ | Xác thực: login, register, JWT, user | 43 |
 | TV4 | Viet  | Booking PT, lịch HLV, scheduler vòng đời | 40 |
@@ -38,47 +38,50 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | ID | Service | Tên test | Input | Kết quả mong đợi | Loại | Ưu tiên | Phụ trách | ✓ |
 |---|---|---|---|---|---|---|---|---|
-| PAY-01 | SePayPaymentService | createVietQrPayment_enrollment_createsPending | user, refType=`ENROLLMENT`, refId, amount=500000 | Payment status `PENDING`, có `paymentCode`, có hạn = now + `qr-expire-minutes` | U | P1 | TV1 | ☐ |
-| PAY-02 | SePayPaymentService | createVietQrPayment_invalidRefType_throws | refType=`ABC` | `IllegalArgumentException` "Loại tham chiếu không hợp lệ" | U | P2 | TV1 | ☐ |
-| PAY-03 | SePayPaymentService | createImmediatePaidPayment_cash_createsPaid | refType=`POS`, method=`CASH` | Payment status `PAID` ngay | U | P2 | TV1 | ☐ |
-| PAY-04 | SePayPaymentService | webhook_missingApiKeyConfig_returns500 | Config `webhook-api-key` rỗng | 500 "Chưa cấu hình SePay Webhook API Key" | U | P1 | TV1 | ☐ |
-| PAY-05 | SePayPaymentService | webhook_missingAuthHeader_returns401 | Header `Authorization` = null | 401 "Thiếu Header Authorization Apikey" | U | P1 | TV1 | ☐ |
-| PAY-06 | SePayPaymentService | webhook_wrongApiKey_returns401 | `Authorization: Apikey sai-key` | 401 "SePay Webhook API Key không hợp lệ" | U | P1 | TV1 | ☐ |
-| PAY-07 | SePayPaymentService | webhook_apiKeyCaseInsensitivePrefix_accepted | `Authorization: APIKEY <key đúng>` | Không ném lỗi | U | P3 | TV1 | ☐ |
-| PAY-08 | SePayPaymentService | webhook_nullPayload_returns400 | payload = null | 400 "Webhook payload rỗng" | U | P2 | TV1 | ☐ |
-| PAY-09 | SePayPaymentService | webhook_transferTypeOut_ignored | `transferType=out` | Không tạo bank_transaction, không đổi payment | U | P1 | TV1 | ☐ |
-| PAY-10 | SePayPaymentService | webhook_exactAmount_marksPaidAndActivatesEnrollment | amount = payment.amount, content chứa `paymentCode` | Payment `PAID`, enrollment `PENDING_PAYMENT` → `ACTIVE` | U | P1 | TV1 | ☐ |
-| PAY-11 | SePayPaymentService | webhook_exactAmount_order_marksOrderPaid | refType=`ORDER` | Order paymentStatus = `PAID` | U | P1 | TV1 | ☐ |
-| PAY-12 | SePayPaymentService | webhook_underpaid_notActivated | amount < payment.amount | Payment KHÔNG `PAID`, bank_transaction được ghi nhận bất thường | U | P1 | TV1 | ☐ |
-| PAY-13 | SePayPaymentService | webhook_overpaid_recordedForReconciliation | amount > payment.amount | Ghi bank_transaction để đối soát, không mất tiền | U | P1 | TV1 | ☐ |
-| PAY-14 | SePayPaymentService | webhook_noMatchingCode_recordedUnmatched | content không chứa mã hợp lệ | Ghi bank_transaction "không khớp", trả 200 | U | P1 | TV1 | ☐ |
-| PAY-15 | SePayPaymentService | webhook_codeInContentLowercase_matched | content=`thanh toan pay123abc` | Khớp đúng payment (mã được upper-case) | U | P2 | TV1 | ☐ |
-| PAY-16 | SePayPaymentService | webhook_duplicateTransactionId_ignored | Gửi 2 lần cùng `transactionId` (tuần tự) | Lần 2 bỏ qua, payment chỉ xử lý 1 lần | U | P1 | TV1 | ☐ |
-| PAY-17 | SePayPaymentService | webhook_paymentAlreadyExpired_markedLate | Payment `EXPIRED`, tiền về sau | bank_transaction trạng thái `LATE`, enrollment không tự kích hoạt | U | P1 | TV1 | ☐ |
-| PAY-18 | SePayPaymentService | cancelPayment_pending_cancelsAndRestoresVoucher | Payment `PENDING`, order có voucher | Payment `CANCELLED`, order hủy, voucher usedCount −1 | U | P1 | TV1 | ☐ |
-| PAY-19 | SePayPaymentService | cancelPayment_notPending_throws | Payment `PAID` | 400/409 "Chỉ có thể hủy giao dịch đang chờ thanh toán" | U | P1 | TV1 | ☐ |
-| PAY-20 | SePayPaymentService | cancelPayment_otherUser_forbidden | User B hủy payment của user A | 403 "Bạn không có quyền thao tác trên giao dịch này!" | U | P1 | TV1 | ☐ |
-| PAY-21 | SePayPaymentService | getPaymentStatus_notFound_404 | paymentCode không tồn tại | 404 "Không tìm thấy giao dịch" | U | P2 | TV1 | ☐ |
-| PAY-22 | SePayPaymentService | expireSinglePayment_pending_expiresAndCancelsSource | Payment `PENDING` quá hạn | `EXPIRED`, order/enrollment `CANCELLED`, hoàn kho + voucher | U | P1 | TV1 | ☐ |
-| PAY-23 | SePayPaymentService | expireSinglePayment_alreadyPaid_noChange | Payment đã `PAID` | Không đổi gì | U | P1 | TV1 | ☐ |
-| PAY-24 | SePayPaymentService | simulatePaidForDev_disabled_403 | `dev-simulate-enabled=false` | 403 "Chế độ giả lập thanh toán đang tắt!" | U | P1 | TV1 | ☐ |
-| PAY-25 | SePayPaymentService | simulatePaidForDev_enabled_marksPaid | enabled=true, payment `PENDING` | Payment `PAID` | U | P3 | TV1 | ☐ |
-| PAY-26 | SePayPaymentService | reactivateLatePayment_order_rejected | tx gắn payment refType=`ORDER` | 400 "Chỉ kích hoạt lại được gói tập..." | U | P2 | TV1 | ☐ |
-| PAY-27 | SePayPaymentService | reactivateLatePayment_enrollment_activates | tx LATE, refType=`ENROLLMENT` | Enrollment `ACTIVE`, payment `PAID` | U | P2 | TV1 | ☐ |
-| PAY-28 | SePayPaymentService | 🐞 restoreVoucher_concurrentWithApply_noLostUpdate | 1 luồng hủy (hoàn voucher) + 1 luồng dùng voucher đồng thời | usedCount cuối = đúng (không mất cập nhật) | I | P1 | TV1 | ☐ |
-| PAY-29 | SePayPaymentService | webhookAndExpire_concurrent_onlyOneWins | Webhook + scheduler expire cùng lúc trên 1 payment | Kết quả cuối nhất quán: `PAID` **hoặc** `EXPIRED`+`LATE`, không cả hai | I | P1 | TV1 | ☐ |
-| PAY-30 | PaymentController | webhook_concurrentDuplicate_bothReturn200 | 2 request cùng `transactionId` song song | Cả 2 trả 200, 1 trả `duplicate=true`, chỉ 1 bank_transaction | I | P1 | TV1 | ☐ |
-| PAY-31 | PaymentService | getMyPaymentHistory_returnsOnlyOwn | User A có 2 payment, B có 1 | A chỉ thấy 2 payment của A | U | P2 | TV1 | ☐ |
-| PAY-32 | PaymentService | getMyPaymentHistory_empty_returnsEmptyList | User chưa thanh toán | List rỗng, không lỗi | U | P3 | TV1 | ☐ |
-| PAY-33 | PaymentExpirationScheduler | expireOverduePayments_expiresOnlyOverdue | 2 payment quá hạn, 1 chưa | Chỉ 2 cái bị `EXPIRED` | U | P1 | TV1 | ☐ |
-| PAY-34 | PaymentExpirationScheduler | expireOverduePayments_oneFails_othersContinue | 1 payment ném exception | Các payment khác vẫn được xử lý | U | P2 | TV1 | ☐ |
-| PAY-35 | PaymentExpirationScheduler | expireOverduePayments_none_noop | Không có payment quá hạn | Không gọi `expireSinglePayment` | U | P3 | TV1 | ☐ |
-| PAY-36 | ReconciliationService | resolve_notFound_404 | txId không tồn tại | 404 "Không tìm thấy giao dịch #" | U | P2 | TV1 | ☐ |
-| PAY-37 | ReconciliationService | resolve_alreadyResolved_throws | tx đã xử lý | 400/409 "Giao dịch đã được xử lý" | U | P1 | TV1 | ☐ |
-| PAY-38 | ReconciliationService | resolve_invalidAction_400 | action=`XYZ` | 400 "Cách xử lý không hợp lệ" | U | P2 | TV1 | ☐ |
-| PAY-39 | ReconciliationService | resolve_reactivateNonLate_rejected | action=reactivate, tx không phải `LATE` | 400 "Chỉ kích hoạt lại được khoản chuyển trễ (LATE)" | U | P2 | TV1 | ☐ |
-| PAY-40 | ReconciliationService | summary_countsByStatus | Dữ liệu tx nhiều trạng thái | Số đếm từng trạng thái đúng | U | P3 | TV1 | ☐ |
-| PAY-41 | IdempotencyKeys | normalize_nullBlankValidInvalid | null / "  " / "abc12345" / "abc" / "a b!@#45678" / chuỗi 65 ký tự | null / null / "abc12345" / 400 / 400 / 400 | U | P1 | TV1 | ☐ |
+| PAY-01 | SePayPaymentService | createVietQrPayment_enrollment_createsPending | user, refType=`ENROLLMENT`, refId, amount=500000 | Payment status `PENDING`, có `paymentCode`, có hạn = now + `qr-expire-minutes` | U | P1 | TV1 | ☑ |
+| PAY-02 | SePayPaymentService | createVietQrPayment_invalidRefType_throws | refType=`ABC` | `IllegalArgumentException` "Loại tham chiếu không hợp lệ" | U | P2 | TV1 | ☑ |
+| PAY-03 | SePayPaymentService | createImmediatePaidPayment_cash_createsPaid | refType=`POS`, method=`CASH` | Payment status `PAID` ngay | U | P2 | TV1 | ☑ |
+| PAY-04 | SePayPaymentService | webhook_missingApiKeyConfig_returns500 | Config `webhook-api-key` rỗng | 500 "Chưa cấu hình SePay Webhook API Key" | U | P1 | TV1 | ☑ |
+| PAY-05 | SePayPaymentService | webhook_missingAuthHeader_returns401 | Header `Authorization` = null | 401 "Thiếu Header Authorization Apikey" | U | P1 | TV1 | ☑ |
+| PAY-06 | SePayPaymentService | webhook_wrongApiKey_returns401 | `Authorization: Apikey sai-key` | 401 "SePay Webhook API Key không hợp lệ" | U | P1 | TV1 | ☑ |
+| PAY-07 | SePayPaymentService | webhook_apiKeyCaseInsensitivePrefix_accepted | `Authorization: APIKEY <key đúng>` | Không ném lỗi | U | P3 | TV1 | ☑ |
+| PAY-08 | SePayPaymentService | webhook_nullPayload_returns400 | payload = null | 400 "Webhook payload rỗng" | U | P2 | TV1 | ☑ |
+| PAY-09 | SePayPaymentService | webhook_transferTypeOut_ignored | `transferType=out` | Không tạo bank_transaction, không đổi payment | U | P1 | TV1 | ☑ |
+| PAY-10 | SePayPaymentService | webhook_exactAmount_marksPaidAndActivatesEnrollment | amount = payment.amount, content chứa `paymentCode` | Payment `PAID`, enrollment `PENDING_PAYMENT` → `ACTIVE` | U | P1 | TV1 | ☑ |
+| PAY-11 | SePayPaymentService | webhook_exactAmount_order_marksOrderPaid | refType=`ORDER` | Order paymentStatus = `PAID` | U | P1 | TV1 | ☑ |
+| PAY-12 | SePayPaymentService | webhook_underpaid_notActivated | amount < payment.amount | Payment KHÔNG `PAID`, bank_transaction được ghi nhận bất thường | U | P1 | TV1 | ☑ |
+| PAY-13 | SePayPaymentService | webhook_overpaid_recordedForReconciliation | amount > payment.amount | Ghi bank_transaction để đối soát, không mất tiền | U | P1 | TV1 | ☑ |
+| PAY-14 | SePayPaymentService | webhook_noMatchingCode_recordedUnmatched | content không chứa mã hợp lệ | Ghi bank_transaction "không khớp", trả 200 | U | P1 | TV1 | ☑ |
+| PAY-15 | SePayPaymentService | webhook_codeInContentLowercase_matched | content=`thanh toan pay123abc` | Khớp đúng payment (mã được upper-case) | U | P2 | TV1 | ☑ |
+| PAY-16 | SePayPaymentService | webhook_duplicateTransactionId_ignored | Gửi 2 lần cùng `transactionId` (tuần tự) | Lần 2 bỏ qua, payment chỉ xử lý 1 lần | U | P1 | TV1 | ☑ |
+| PAY-17 | SePayPaymentService | webhook_paymentAlreadyExpired_markedLate | Payment `EXPIRED`, tiền về sau | bank_transaction trạng thái `LATE`, enrollment không tự kích hoạt | U | P1 | TV1 | ☑ |
+| PAY-18 | SePayPaymentService | cancelPayment_pending_cancelsAndRestoresVoucher | Payment `PENDING`, order có voucher | Payment `CANCELLED`, order hủy, voucher usedCount −1 | U | P1 | TV1 | ☑ |
+| PAY-19 | SePayPaymentService | cancelPayment_notPending_throws | Payment `PAID` | 400/409 "Chỉ có thể hủy giao dịch đang chờ thanh toán" | U | P1 | TV1 | ☑ |
+| PAY-20 | SePayPaymentService | cancelPayment_otherUser_forbidden | User B hủy payment của user A | 403 "Bạn không có quyền thao tác trên giao dịch này!" | U | P1 | TV1 | ☑ |
+| PAY-21 | SePayPaymentService | getPaymentStatus_notFound_404 | paymentCode không tồn tại | 404 "Không tìm thấy giao dịch" | U | P2 | TV1 | ☑ |
+| PAY-22 | SePayPaymentService | expireSinglePayment_pending_expiresAndCancelsSource | Payment `PENDING` quá hạn | `EXPIRED`, order/enrollment `CANCELLED`, hoàn kho + voucher | U | P1 | TV1 | ☑ |
+| PAY-23 | SePayPaymentService | expireSinglePayment_alreadyPaid_noChange | Payment đã `PAID` | Không đổi gì | U | P1 | TV1 | ☑ |
+| PAY-24 | SePayPaymentService | simulatePaidForDev_disabled_403 | `dev-simulate-enabled=false` | 403 "Chế độ giả lập thanh toán đang tắt!" | U | P1 | TV1 | ☑ |
+| PAY-25 | SePayPaymentService | simulatePaidForDev_enabled_marksPaid | enabled=true, payment `PENDING` | Payment `PAID` | U | P3 | TV1 | ☑ |
+| PAY-26 | SePayPaymentService | reactivateLatePayment_order_rejected | tx gắn payment refType=`ORDER` | 400 "Chỉ kích hoạt lại được gói tập..." | U | P2 | TV1 | ☑ |
+| PAY-27 | SePayPaymentService | reactivateLatePayment_enrollment_activates | tx LATE, refType=`ENROLLMENT` | Enrollment `ACTIVE`, payment `PAID` | U | P2 | TV1 | ☑ |
+| PAY-28 | SePayPaymentService | 🐞 restoreVoucher_concurrentWithApply_noLostUpdate | 1 luồng hủy (hoàn voucher) + 1 luồng dùng voucher đồng thời | usedCount cuối = đúng (không mất cập nhật) | I | P1 | TV1 | ☑ |
+| PAY-29 | SePayPaymentService | webhookAndExpire_concurrent_onlyOneWins | Webhook + scheduler expire cùng lúc trên 1 payment | Kết quả cuối nhất quán: `PAID` **hoặc** `EXPIRED`+`LATE`, không cả hai | I | P1 | TV1 | ☑ |
+| PAY-30 | PaymentController | webhook_concurrentDuplicate_bothReturn200 | 2 request cùng `transactionId` song song | Cả 2 trả 200, 1 trả `duplicate=true`, chỉ 1 bank_transaction | I | P1 | TV1 | ☑ |
+| PAY-31 | PaymentService | getMyPaymentHistory_returnsOnlyOwn | User A có 2 payment, B có 1 | A chỉ thấy 2 payment của A | U | P2 | TV1 | ☑ |
+| PAY-32 | PaymentService | getMyPaymentHistory_empty_returnsEmptyList | User chưa thanh toán | List rỗng, không lỗi | U | P3 | TV1 | ☑ |
+| PAY-33 | PaymentExpirationScheduler | expireOverduePayments_expiresOnlyOverdue | 2 payment quá hạn, 1 chưa | Chỉ 2 cái bị `EXPIRED` | U | P1 | TV1 | ☑ |
+| PAY-34 | PaymentExpirationScheduler | expireOverduePayments_oneFails_othersContinue | 1 payment ném exception | Các payment khác vẫn được xử lý | U | P2 | TV1 | ☑ |
+| PAY-35 | PaymentExpirationScheduler | expireOverduePayments_none_noop | Không có payment quá hạn | Không gọi `expireSinglePayment` | U | P3 | TV1 | ☑ |
+| PAY-36 | ReconciliationService | resolve_notFound_404 | txId không tồn tại | 404 "Không tìm thấy giao dịch #" | U | P2 | TV1 | ☑ |
+| PAY-37 | ReconciliationService | resolve_alreadyResolved_throws | tx đã xử lý | 400/409 "Giao dịch đã được xử lý" | U | P1 | TV1 | ☑ |
+| PAY-38 | ReconciliationService | resolve_invalidAction_400 | action=`XYZ` | 400 "Cách xử lý không hợp lệ" | U | P2 | TV1 | ☑ |
+| PAY-39 | ReconciliationService | resolve_reactivateNonLate_rejected | action=reactivate, tx không phải `LATE` | 400 "Chỉ kích hoạt lại được khoản chuyển trễ (LATE)" | U | P2 | TV1 | ☑ |
+| PAY-40 | ReconciliationService | summary_countsByStatus | Dữ liệu tx nhiều trạng thái | Số đếm từng trạng thái đúng | U | P3 | TV1 | ☑ |
+| PAY-41 | IdempotencyKeys | normalize_nullBlankValidInvalid | null / "  " / "abc12345" / "abc" / "a b!@#45678" / chuỗi 65 ký tự | null / null / "abc12345" / 400 / 400 / 400 | U | P1 | TV1 | ☑ |
+| PAY-42 | SePayPaymentService | webhook_paymentAlreadyCancelled_markedLate | Payment CANCELLED (khách hủy popup rồi mới CK) | Payment giữ CANCELLED, bank_transaction LATE + báo Admin/Staff, không kích hoạt | U | P1 | TV1 | ☑ |
+| PAY-43 | SePayPaymentService | reactivateLatePayment_cancelledEnrollmentWithVoucher_reconsumesVoucher | tx LATE, enrollment CANCELLED có voucher SALE10 | Payment PAID, enrollment ACTIVE, trừ lại 1 lượt voucher (incrementUsedCountIfAvailable) | U | P1 | TV1 | ☑ |
+| PAY-44 | SePayPaymentService | reactivateLatePayment_voucherOutOfSlots_throws409 | tx LATE, enrollment có voucher nhưng đã hết lượt | 409 "Mã giảm giá ... đã hết lượt sử dụng...", rollback transaction | U | P2 | TV1 | ☑ |
 
 ---
 
@@ -386,14 +389,14 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | Thành viên | P1 | P2 | P3 | Tổng |
 |---|---|---|---|---|
-| TV1 – Thanh toán | 24 | 12 | 5 | 41 |
+| TV1 – Thanh toán | 26 | 13 | 5 | 44 |
 | TV2 – Voucher/Đơn hàng | 23 | 15 | 4 | 42 |
 | TV3 – Xác thực | 25 | 14 | 4 | 43 |
 | TV4 – Booking | 17 | 20 | 3 | 40 |
 | TV5 – Gói tập/Check-in/POS | 13 | 15 | 9 | 37 |
 | TV6 – Dinh dưỡng/HLV | 10 | 19 | 11 | 40 |
 | TV7 – Hạ tầng/Phân quyền | 16 | 14 | 10 | 40 |
-| **Tổng** | **128** | **109** | **46** | **283** |
+| **Tổng** | **130** | **110** | **46** | **286** |
 
 ### Lộ trình gợi ý (2 tuần)
 1. **Ngày 1–2:** TV7 dựng hạ tầng test. Mọi người đọc code service mình phụ trách.
