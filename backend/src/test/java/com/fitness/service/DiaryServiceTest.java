@@ -178,4 +178,30 @@ class DiaryServiceTest {
     // ===============================================================
     // createDiaryEntry - dữ liệu không hợp lệ
     // ===============================================================
+    @Test
+    @DisplayName("DIA-04 createDiaryEntry_invalidQuantity_400")
+    void createDiaryEntry_invalidQuantity_400() {
+        // Không có trường "quantity" trong DiaryEntryRequest: giá trị âm tương ứng là calories < 0.
+        // Ràng buộc @Min(0) nằm trên DTO -> được kiểm tra ở tầng controller (400), không ở service.
+        DiaryEntryRequest negative = request(LocalDate.of(2026, 12, 1), -1);
+        Set<ConstraintViolation<DiaryEntryRequest>> violations = VALIDATOR.validate(negative);
+
+        assertThat(violations)
+                .anySatisfy(v -> assertThat(v.getMessage()).contains("Calo phải lớn hơn hoặc bằng 0"));
+        assertThat(violations).extracting(v -> v.getPropertyPath().toString())
+                .contains("calories");
+
+        // Guard thực sự nằm trong service là ngưỡng trần calo: > 10.000 kcal -> 400
+        User owner = user(1L);
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
+
+        assertThatThrownBy(() -> diaryService.createDiaryEntry(
+                EMAIL, request(LocalDate.of(2026, 12, 1), 10_001)))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST))
+                .hasMessageContaining("Lượng calo tối đa 10000 kcal cho một mục");
+
+        verify(diaryEntryRepository, never()).save(any(DiaryEntry.class));
+    }
 }
