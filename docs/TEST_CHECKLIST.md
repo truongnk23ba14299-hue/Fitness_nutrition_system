@@ -27,7 +27,7 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 | TV3 | _(điền tên)_ | Xác thực: login, register, JWT, user | 43 |
 | TV4 | Viet  | Booking PT, lịch HLV, scheduler vòng đời | 40 |
 | TV5 | _(điền tên)_ | Gói tập, check-in, POS, lễ tân | 37 |
-| TV6 | _(điền tên)_ | Dinh dưỡng, giáo án, HLV, tư vấn | 40 |
+| TV6 | Quang | Dinh dưỡng, giáo án, HLV, tư vấn | 40 |
 | TV7 | _(điền tên)_ | **Hạ tầng test** + ma trận phân quyền + integration + module admin phụ | 40 |
 
 > **TV7 làm trước 1–2 ngày:** thêm Testcontainers + JaCoCo vào `pom.xml`, tạo `application-test.properties`, class `AbstractIntegrationTest`, và test-data builder (`TestUsers`, `TestPackages`...) để cả nhóm dùng chung.
@@ -278,48 +278,63 @@ Các test đánh dấu 🐞 là **bug đã biết**: viết test trước (sẽ 
 
 | ID | Service | Tên test | Input | Kết quả mong đợi | Loại | Ưu tiên | Phụ trách | ✓ |
 |---|---|---|---|---|---|---|---|---|
-| NUT-01 | NutritionTargetService | getNutritionTarget_none_404 | User chưa có mục tiêu | Lỗi "Chưa có mục tiêu dinh dưỡng cho user id" | U | P2 | TV6 | ☐ |
-| NUT-02 | NutritionTargetService | getNutritionTarget_otherClient_403 | Client A xem của B | Lỗi "Không có quyền xem mục tiêu dinh dưỡng..." | U | P1 | TV6 | ☐ |
-| NUT-03 | NutritionTargetService | upsert_trainerNotManagingClient_403 | HLV cập nhật học viên không phụ trách | Lỗi "Học viên này không thuộc danh sách bạn phụ trách" | U | P1 | TV6 | ☐ |
-| NUT-04 | NutritionTargetService | upsert_trainerWithoutProfile_rejected | Tài khoản TRAINER chưa có hồ sơ | Lỗi "Tài khoản HLV chưa có hồ sơ huấn luyện viên" | U | P3 | TV6 | ☐ |
-| NUT-05 | NutritionTargetService | upsert_new_created_existing_updated | Lần 1 tạo, lần 2 sửa | 1 bản ghi duy nhất, giá trị mới | U | P2 | TV6 | ☐ |
-| NUT-06 | NutritionTargetService | upsert_invalidValues_400 | calories âm, protein âm | 400 (validation) | U | P2 | TV6 | ☐ |
-| NPL-01 | NutritionPlanService | createPlan_valid_itemsSortedSaved | Plan + 3 item | Lưu đủ, đúng sort_order | U | P2 | TV6 | ☐ |
-| NPL-02 | NutritionPlanService | createPlan_notManagedClient_403 | HLV tạo cho học viên không phụ trách | 403 | U | P1 | TV6 | ☐ |
-| NPL-03 | NutritionPlanService | getMyPlans_onlyOwn | A có 2 plan, B có 1 | A thấy 2 | U | P2 | TV6 | ☐ |
-| WKP-01 | WorkoutPlanService | createPlan_duplicateDayIndex_rejected | 2 ngày cùng day_index | Lỗi (unique `plan_id, day_index`) | U | P2 | TV6 | ☐ |
-| WKP-02 | WorkoutPlanService | createPlan_notManagedClient_403 | HLV tạo cho học viên không phụ trách | 403 | U | P1 | TV6 | ☐ |
-| WKP-03 | WorkoutPlanService | getPlanById_otherClient_403or404 | Client B xem plan của A | 403/404 | U | P1 | TV6 | ☐ |
-| WKP-04 | WorkoutPlanService | updatePlan_otherTrainer_403 | HLV B sửa plan của HLV A | 403 | U | P1 | TV6 | ☐ |
-| WKP-05 | WorkoutPlanService | getPlansForClient_trainerManaged_ok | HLV xem học viên mình phụ trách | Trả danh sách | U | P3 | TV6 | ☐ |
-| DIA-01 | DiaryService | createDiaryEntry_valid_saved | meal, ngày, khẩu phần | Lưu, calo tính đúng theo khẩu phần | U | P2 | TV6 | ☐ |
-| DIA-02 | DiaryService | getDiaryByDate_sumsCalories | 3 entry trong ngày | Tổng calo/macro đúng | U | P2 | TV6 | ☐ |
-| DIA-03 | DiaryService | deleteDiaryEntry_otherUser_403or404 | Xóa entry của user khác | 403/404, không xóa | U | P1 | TV6 | ☐ |
-| DIA-04 | DiaryService | createDiaryEntry_invalidQuantity_400 | quantity ≤ 0 | 400 | U | P3 | TV6 | ☐ |
-| MEL-01 | MealService | getMeals_filterByKeyword | keyword "gà" | Chỉ món chứa "gà" | U | P3 | TV6 | ☐ |
-| MEL-02 | MealService | toResponse_mapsAllFields | Entity đầy đủ | DTO đúng các trường | U | P3 | TV6 | ☐ |
-| PRG-01 | ProgressService | createMyRecord_valid_saved | Cân nặng, % mỡ | Lưu với user hiện tại | U | P2 | TV6 | ☐ |
-| PRG-02 | ProgressService | createMyRecord_invalidWeight_400 | weight ≤ 0 | 400 | U | P3 | TV6 | ☐ |
-| PRG-03 | ProgressService | deleteMyRecord_otherUser_rejected | Xóa record của người khác | 403/404 | U | P1 | TV6 | ☐ |
-| PRG-04 | ProgressService | getMyRecords_sortedByDate | 3 record | Sắp xếp theo ngày | U | P3 | TV6 | ☐ |
-| TRN-01 | TrainerService | createTrainer_valid_userRoleTrainer | Request hợp lệ | Tạo trainer + user role TRAINER | U | P2 | TV6 | ☐ |
-| TRN-02 | TrainerService | getAllTrainers_publicExcludesInactive | 2 active, 1 inactive | Public chỉ thấy 2, admin thấy 3 | U | P2 | TV6 | ☐ |
-| TRN-03 | TrainerService | updateTrainerStatus_inactive_hiddenPublic | Đổi sang INACTIVE | Không xuất hiện ở API public | U | P2 | TV6 | ☐ |
-| TRN-04 | TrainerService | getTrainerById_notFound_404 | id sai | 404 | U | P3 | TV6 | ☐ |
-| TRN-05 | TrainerService | getTrainerSchedule_showsBookedAndBlocked | Có lịch + slot khóa | Lịch trả đúng trạng thái từng slot | U | P2 | TV6 | ☐ |
-| TRP-01 | TrainerProfileService | updateMyProfile_valid_updated | Bio, chuyên môn | Lưu đúng | U | P3 | TV6 | ☐ |
-| TRP-02 | TrainerProfileService | getMyProfile_noProfile_404 | User TRAINER chưa có hồ sơ | 404 | U | P3 | TV6 | ☐ |
-| TRC-01 | TrainerClientService | getMyClients_onlyAssigned | HLV có 2 học viên | Trả đúng 2 | U | P2 | TV6 | ☐ |
-| TRC-02 | TrainerClientService | getClientDetail_notManaged_403 | Học viên không thuộc HLV | 403 | U | P1 | TV6 | ☐ |
-| TRR-01 | TrainerRelationshipService | isManagedClient_viaTrainerClient_true | Có bản ghi trainer_clients | true | U | P2 | TV6 | ☐ |
-| TRR-02 | TrainerRelationshipService | isManagedClient_viaActiveBooking_true | Có booking active | true | U | P2 | TV6 | ☐ |
-| TRR-03 | TrainerRelationshipService | isManagedClient_noRelation_false | Không liên quan | false | U | P2 | TV6 | ☐ |
-| CNS-01 | ConsultationService | sendMessage_notRelated_403 | Client nhắn HLV không phụ trách mình | 403 | U | P1 | TV6 | ☐ |
-| CNS-02 | ConsultationService | sendMessage_valid_createsSingleUnreadNotification | Gửi 3 tin liên tiếp | Chỉ 1 notification chưa đọc (không spam) | U | P2 | TV6 | ☐ |
-| CNS-03 | ConsultationService | getMessages_marksAsRead | Mở hội thoại | Tin của bên kia → đã đọc | U | P2 | TV6 | ☐ |
-| CNS-04 | ConsultationService | getUnreadSummary_countsPerTrainer | 2 HLV, mỗi người vài tin | Đếm đúng từng HLV | U | P3 | TV6 | ☐ |
+| NUT-01 | NutritionTargetService | getNutritionTarget_none_404 | User chưa có mục tiêu | Lỗi "Chưa có mục tiêu dinh dưỡng cho user id" | U | P2 | TV6 | ☑ |
+| NUT-02 | NutritionTargetService | getNutritionTarget_otherClient_403 | Client A xem của B | Lỗi "Không có quyền xem mục tiêu dinh dưỡng..." | U | P1 | TV6 | ☑ |
+| NUT-03 | NutritionTargetService | upsert_trainerNotManagingClient_403 | HLV cập nhật học viên không phụ trách | Lỗi "Học viên này không thuộc danh sách bạn phụ trách" | U | P1 | TV6 | ☑ |
+| NUT-04 | NutritionTargetService | upsert_trainerWithoutProfile_rejected | Tài khoản TRAINER chưa có hồ sơ | Lỗi "Tài khoản HLV chưa có hồ sơ huấn luyện viên" | U | P3 | TV6 | ☑ |
+| NUT-05 | NutritionTargetService | upsert_new_created_existing_updated | Lần 1 tạo, lần 2 sửa | 1 bản ghi duy nhất, giá trị mới | U | P2 | TV6 | ☑ |
+| NUT-06 | NutritionTargetService | upsert_invalidValues_400 | calories âm, protein âm | 400 (validation) | U | P2 | TV6 | ☑ |
+| NPL-01 | NutritionPlanService | createPlan_valid_itemsSortedSaved | Plan + 3 item | Lưu đủ, đúng sort_order | U | P2 | TV6 | ☑ |
+| NPL-02 | NutritionPlanService | createPlan_notManagedClient_403 | HLV tạo cho học viên không phụ trách | 403 | U | P1 | TV6 | ☑ |
+| NPL-03 | NutritionPlanService | getMyPlans_onlyOwn | A có 2 plan, B có 1 | A thấy 2 | U | P2 | TV6 | ☑ |
+| WKP-01 | WorkoutPlanService | createPlan_duplicateDayIndex_rejected | 2 ngày cùng day_index | Lỗi (unique `plan_id, day_index`) | U | P2 | TV6 | ☑ |
+| WKP-02 | WorkoutPlanService | createPlan_notManagedClient_403 | HLV tạo cho học viên không phụ trách | 403 | U | P1 | TV6 | ☑ |
+| WKP-03 | WorkoutPlanService | getPlanById_otherClient_403or404 | Client B xem plan của A | 403/404 | U | P1 | TV6 | ☑ |
+| WKP-04 | WorkoutPlanService | updatePlan_otherTrainer_403 | HLV B sửa plan của HLV A | 403 | U | P1 | TV6 | ☑ |
+| WKP-05 | WorkoutPlanService | getPlansForClient_trainerManaged_ok | HLV xem học viên mình phụ trách | Trả danh sách | U | P3 | TV6 | ☑ |
+| DIA-01 | DiaryService | createDiaryEntry_valid_saved | meal, ngày, khẩu phần | Lưu, calo tính đúng theo khẩu phần | U | P2 | TV6 | ☑ |
+| DIA-02 | DiaryService | getDiaryByDate_sumsCalories | 3 entry trong ngày | Tổng calo/macro đúng | U | P2 | TV6 | ☑ |
+| DIA-03 | DiaryService | deleteDiaryEntry_otherUser_403or404 | Xóa entry của user khác | 403/404, không xóa | U | P1 | TV6 | ☑ |
+| DIA-04 | DiaryService | createDiaryEntry_invalidQuantity_400 | quantity ≤ 0 | 400 | U | P3 | TV6 | ☑ |
+| MEL-01 | MealService | getMeals_filterByKeyword | keyword "gà" | Chỉ món chứa "gà" | U | P3 | TV6 | ☑ |
+| MEL-02 | MealService | toResponse_mapsAllFields | Entity đầy đủ | DTO đúng các trường | U | P3 | TV6 | ☑ |
+| PRG-01 | ProgressService | createMyRecord_valid_saved | Cân nặng, % mỡ | Lưu với user hiện tại | U | P2 | TV6 | ☑ |
+| PRG-02 | ProgressService | createMyRecord_invalidWeight_400 | weight ≤ 0 | 400 | U | P3 | TV6 | ☑ |
+| PRG-03 | ProgressService | deleteMyRecord_otherUser_rejected | Xóa record của người khác | 403/404 | U | P1 | TV6 | ☑ |
+| PRG-04 | ProgressService | getMyRecords_sortedByDate | 3 record | Sắp xếp theo ngày | U | P3 | TV6 | ☑ |
+| TRN-01 | TrainerService | createTrainer_valid_userRoleTrainer | Request hợp lệ | Tạo trainer + user role TRAINER | U | P2 | TV6 | ☑ |
+| TRN-02 | TrainerService | getAllTrainers_publicExcludesInactive | 2 active, 1 inactive | Public chỉ thấy 2, admin thấy 3 | U | P2 | TV6 | ☑ |
+| TRN-03 | TrainerService | updateTrainerStatus_inactive_hiddenPublic | Đổi sang INACTIVE | Không xuất hiện ở API public | U | P2 | TV6 | ☑ |
+| TRN-04 | TrainerService | getTrainerById_notFound_404 | id sai | 404 | U | P3 | TV6 | ☑ |
+| TRN-05 | TrainerService | getTrainerSchedule_showsBookedAndBlocked | Có lịch + slot khóa | Lịch trả đúng trạng thái từng slot | U | P2 | TV6 | ☑ |
+| TRP-01 | TrainerProfileService | updateMyProfile_valid_updated | Bio, chuyên môn | Lưu đúng | U | P3 | TV6 | ☑ |
+| TRP-02 | TrainerProfileService | getMyProfile_noProfile_404 | User TRAINER chưa có hồ sơ | 404 | U | P3 | TV6 | ☑ |
+| TRC-01 | TrainerClientService | getMyClients_onlyAssigned | HLV có 2 học viên | Trả đúng 2 | U | P2 | TV6 | ☑ |
+| TRC-02 | TrainerClientService | getClientDetail_notManaged_403 | Học viên không thuộc HLV | 403 | U | P1 | TV6 | ☑ |
+| TRR-01 | TrainerRelationshipService | isManagedClient_viaTrainerClient_true | Có bản ghi trainer_clients | true | U | P2 | TV6 | ☑ |
+| TRR-02 | TrainerRelationshipService | isManagedClient_viaActiveBooking_true | Có booking active | true | U | P2 | TV6 | ☑ |
+| TRR-03 | TrainerRelationshipService | isManagedClient_noRelation_false | Không liên quan | false | U | P2 | TV6 | ☑ |
+| CNS-01 | ConsultationService | sendMessage_notRelated_403 | Client nhắn HLV không phụ trách mình | 403 | U | P1 | TV6 | ☑ |
+| CNS-02 | ConsultationService | sendMessage_valid_createsSingleUnreadNotification | Gửi 3 tin liên tiếp | Chỉ 1 notification chưa đọc (không spam) | U | P2 | TV6 | ☑ |
+| CNS-03 | ConsultationService | getMessages_marksAsRead | Mở hội thoại | Tin của bên kia → đã đọc | U | P2 | TV6 | ☑ |
+| CNS-04 | ConsultationService | getUnreadSummary_countsPerTrainer | 2 HLV, mỗi người vài tin | Đếm đúng từng HLV | U | P3 | TV6 | ☑ |
 
 ---
+
+### Ghi chú triển khai TV6 (đối chiếu code thật)
+
+- NUT-02: ném AccessDeniedException (Spring map thành 403); message có kèm user id.
+- NUT-06: service không tự validate; ràng buộc nằm ở NutritionTargetRequest (@Min, @NotNull), test kiểm tra qua Validator.
+- TRN-04: service trả 
+ull, controller mới map 404.
+- TRP-02: TRAINER chưa có hồ sơ → 403 (404 chỉ khi không thấy tài khoản).
+- DIA-01/02/04: DiaryEntry không có trường khẩu phần/quantity/macro; service lưu nguyên calories client gửi và không tự cộng.
+- DIA-03: 403 khi xóa nhật ký của user khác.
+- MEL-01: getMeals chỉ lọc theo category, không có tìm kiếm theo keyword.
+- PRG-02: ràng buộc cân nặng nằm ở @DecimalMin trên DTO; service không chặn.
+- PRG-03: 404 (truy vấn theo user id).
+- WKP-01: service chặn trùng dayIndex → 400 trước khi save (không phải lỗi unique DB).
+- WKP-03: 403 khi không có quyền xem giáo án.
 
 ## TV7 – Hạ tầng test, phân quyền, integration, module admin phụ
 
