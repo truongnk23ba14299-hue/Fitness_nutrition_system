@@ -107,4 +107,29 @@ class WorkoutPlanServiceTest {
         verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
     }
 
+    @Test
+    @DisplayName("WKP-02 createPlan_notManagedClient_403")
+    void createPlan_notManagedClient_403() {
+        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        Trainer trainer = trainer(10L, trainerUser);
+        User client = user(5L, "Học viên lạ", "ROLE_CLIENT");
+
+        when(userRepository.findByLoginId("trainer@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(trainer));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(client));
+        when(trainerRelationshipService.isManagedClient(10L, 5L)).thenReturn(false);
+
+        WorkoutPlanRequest req = request(5L, "Giáo án", List.of(day(1)));
+
+        assertThatThrownBy(() -> workoutPlanService.createPlan("trainer@fit.vn", req))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("không thuộc danh sách bạn phụ trách");
+        verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
+    }
+
+    // ===============================================================
+    // getPlanById
+    // ===============================================================
 }
