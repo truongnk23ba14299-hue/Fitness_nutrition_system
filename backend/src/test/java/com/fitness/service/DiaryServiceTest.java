@@ -155,4 +155,27 @@ class DiaryServiceTest {
     // ===============================================================
     // deleteDiaryEntry
     // ===============================================================
+    @Test
+    @DisplayName("DIA-03 deleteDiaryEntry_otherUser_403or404")
+    void deleteDiaryEntry_otherUser_403or404() {
+        User currentUser = user(1L);
+        User otherUser = user(2L);
+        DiaryEntry otherEntry = entry(55L, otherUser, "Nhật ký người khác", 500, "12:00");
+
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(currentUser));
+        when(diaryEntryRepository.findById(55L)).thenReturn(Optional.of(otherEntry));
+
+        assertThatThrownBy(() -> diaryService.deleteDiaryEntry(EMAIL, 55L))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("Bạn không có quyền xóa nhật ký này");
+
+        verify(diaryEntryRepository, never()).delete(any(DiaryEntry.class));
+        verify(diaryEntryRepository, never()).deleteById(anyLong());
+    }
+
+    // ===============================================================
+    // createDiaryEntry - dữ liệu không hợp lệ
+    // ===============================================================
 }
