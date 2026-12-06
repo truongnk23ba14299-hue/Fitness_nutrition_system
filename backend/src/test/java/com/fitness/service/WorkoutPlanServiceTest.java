@@ -132,4 +132,32 @@ class WorkoutPlanServiceTest {
     // ===============================================================
     // getPlanById
     // ===============================================================
+    @Test
+    @DisplayName("WKP-03 getPlanById_otherClient_403or404")
+    void getPlanById_otherClient_forbidden() {
+        User otherClient = user(5L, "Người lạ", "ROLE_CLIENT");
+        User owner = user(1L, "Chủ giáo án", "ROLE_CLIENT");
+        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+
+        WorkoutPlan plan = WorkoutPlan.builder()
+                .id(99L)
+                .client(owner)
+                .trainer(trainer(10L, trainerUser))
+                .title("Giáo án của người khác")
+                .status("ACTIVE")
+                .build();
+
+        when(userRepository.findByLoginId("other@fit.vn")).thenReturn(Optional.of(otherClient));
+        when(workoutPlanRepository.findById(99L)).thenReturn(Optional.of(plan));
+
+        // Không phải chủ sở hữu, không phải HLV phụ trách, không phải ADMIN → 403
+        assertThatThrownBy(() -> workoutPlanService.getPlanById("other@fit.vn", 99L))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    // ===============================================================
+    // updatePlan
+    // ===============================================================
 }
