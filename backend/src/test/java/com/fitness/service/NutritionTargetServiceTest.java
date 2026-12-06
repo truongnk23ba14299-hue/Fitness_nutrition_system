@@ -182,4 +182,24 @@ class NutritionTargetServiceTest {
         verify(nutritionTargetRepository, times(2)).findByUserId(1L);
     }
 
+    @Test
+    @DisplayName("NUT-06 upsert_invalidValues_400: calories âm, protein âm → vi phạm validation (400)")
+    void upsert_invalidValues_400() {
+        // Service không tự validate: ràng buộc 400 nằm ở Bean Validation trên DTO (controller @Valid).
+        NutritionTargetRequest req = request(-100, -5, 0, 10);
+        req.setAge(25);
+
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+            Set<ConstraintViolation<NutritionTargetRequest>> violations = validator.validate(req);
+
+            assertThat(violations)
+                    .extracting(v -> v.getPropertyPath().toString())
+                    .contains("targetCalories", "proteinG");
+            assertThat(violations)
+                    .extracting(v -> v.getMessage())
+                    .contains("Calo mục tiêu phải từ 500 kcal trở lên",
+                            "Protein không được âm");
+        }
+    }
 }
