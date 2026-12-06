@@ -146,4 +146,26 @@ class TrainerServiceTest {
     // ---------------------------------------------------------------
     // updateTrainerStatus
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRN-03 updateTrainerStatus_inactive_hiddenPublic — tắt hoạt động thì HLV biến mất khỏi danh sách public")
+    void updateTrainerStatus_inactive_hiddenPublic() {
+        Trainer t1 = trainer(1L, "HLV A", true);
+        when(trainerRepository.findById(1L)).thenReturn(Optional.of(t1));
+        when(trainerRepository.save(any(Trainer.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TrainerResponse res = trainerService.updateTrainerStatus(1L, false);
+
+        assertThat(res.isActive()).isFalse();
+        assertThat(t1.getIsActive()).isFalse();
+
+        // Sau khi tắt, repository public không còn trả về HLV này
+        when(bookingRepository.findByStatusIn(any())).thenReturn(List.of());
+        when(trainerRepository.findByIsActiveTrue()).thenReturn(List.of());
+
+        assertThat(trainerService.getAllTrainers()).isEmpty();
+    }
+
+    // ---------------------------------------------------------------
+    // getTrainerById
+    // ---------------------------------------------------------------
 }
