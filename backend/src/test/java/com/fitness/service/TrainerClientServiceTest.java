@@ -128,4 +128,22 @@ class TrainerClientServiceTest {
     // ---------------------------------------------------------------
     // getClientDetail
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRC-02 getClientDetail_notManaged_403 — học viên không thuộc quyền quản lý thì ném FORBIDDEN, không đọc hồ sơ")
+    void getClientDetail_notManaged_403() {
+        User owner = user(5L, "HLV A", "hlv@fit.vn");
+        Trainer trainer = trainer(3L, owner);
+
+        stubCurrentTrainer("hlv@fit.vn", owner, trainer);
+        when(trainerRelationshipService.isManagedClient(3L, 99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> trainerClientService.getClientDetail(99L, "hlv@fit.vn"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("không thuộc quyền quản lý");
+
+        verify(userRepository, never()).findById(anyLong());
+        verify(bodyRecordRepository, never()).findByUser_IdOrderByRecordDateDescIdDesc(anyLong());
+    }
 }
