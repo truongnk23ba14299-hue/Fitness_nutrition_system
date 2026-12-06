@@ -144,4 +144,42 @@ class NutritionTargetServiceTest {
         verify(nutritionTargetRepository, org.mockito.Mockito.never()).saveAndFlush(any());
     }
 
+    @Test
+    @DisplayName("NUT-05 upsert_new_created_existing_updated: lần 1 tạo, lần 2 sửa → 1 bản ghi, giá trị mới")
+    void upsert_new_created_existing_updated() {
+        User owner = user(1L, "ROLE_CLIENT", "Nguyen Van A");
+
+        // Giả lập "DB" bằng 1 ô nhớ duy nhất → chứng minh chỉ có 1 bản ghi được tái sử dụng.
+        NutritionTarget[] store = new NutritionTarget[1];
+
+        when(userRepository.findByLoginId("a@fit.vn")).thenReturn(Optional.of(owner));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(nutritionTargetRepository.findByUserId(1L))
+                .thenAnswer(inv -> Optional.ofNullable(store[0]));
+        when(nutritionTargetRepository.saveAndFlush(any(NutritionTarget.class)))
+                .thenAnswer(inv -> {
+                    store[0] = inv.getArgument(0);
+                    return store[0];
+                });
+
+        NutritionTargetResponse first = nutritionTargetService
+                .upsertNutritionTarget(1L, "a@fit.vn", request(1800, 120, 200, 50));
+        NutritionTargetResponse second = nutritionTargetService
+                .upsertNutritionTarget(1L, "a@fit.vn", request(2000, 150, 220, 60));
+
+        assertThat(first.getTargetCalories()).isEqualTo(1800);
+        assertThat(second.getTargetCalories()).isEqualTo(2000);
+        assertThat(second.getProteinG()).isEqualTo(150);
+        assertThat(second.getCarbsG()).isEqualTo(220);
+        assertThat(second.getFatG()).isEqualTo(60);
+        assertThat(second.getSource()).isEqualTo("SELF");
+        assertThat(second.getSetByTrainerId()).isNull();
+
+        ArgumentCaptor<NutritionTarget> captor = ArgumentCaptor.forClass(NutritionTarget.class);
+        verify(nutritionTargetRepository, times(2)).saveAndFlush(captor.capture());
+        assertThat(captor.getAllValues()).hasSize(2);
+        assertThat(captor.getAllValues().get(0)).isSameAs(captor.getAllValues().get(1));
+        verify(nutritionTargetRepository, times(2)).findByUserId(1L);
+    }
+
 }
