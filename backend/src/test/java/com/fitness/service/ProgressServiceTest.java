@@ -1,0 +1,124 @@
+package com.fitness.service;
+
+import com.fitness.dto.BodyRecordRequest;
+import com.fitness.dto.BodyRecordResponse;
+import com.fitness.model.BodyRecord;
+import com.fitness.model.User;
+import com.fitness.repository.BodyRecordRepository;
+import com.fitness.repository.UserRepository;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ProgressServiceTest {
+
+    private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
+
+    private static final String EMAIL = "hocvien@fit.vn";
+
+    @Mock private BodyRecordRepository bodyRecordRepository;
+    @Mock private UserRepository userRepository;
+
+    @InjectMocks
+    private ProgressService progressService;
+
+    // ---------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------
+    private static User user(Long id, Double heightCm) {
+        return User.builder()
+                .id(id)
+                .fullName("Hoc Vien")
+                .email(EMAIL)
+                .username("hocvien" + id)
+                .role("ROLE_CLIENT")
+                .status("ACTIVE")
+                .heightCm(heightCm)
+                .build();
+    }
+
+    private static BodyRecord record(Long id, LocalDate date, String weight) {
+        return BodyRecord.builder()
+                .id(id)
+                .recordDate(date)
+                .weightKg(new BigDecimal(weight))
+                .heightCm(new BigDecimal("175.0"))
+                .bmi(new BigDecimal("22.9"))
+                .createdAt(LocalDateTime.of(2026, 12, 1, 7, 0))
+                .build();
+    }
+
+    // ===============================================================
+    // createMyRecord
+    // ===============================================================
+    @Test
+    @DisplayName("PRG-01 createMyRecord_valid_saved")
+    void createMyRecord_valid_saved() {
+        User owner = user(1L, 170.0);
+        BodyRecordRequest req = new BodyRecordRequest(
+                LocalDate.of(2026, 12, 1),
+                new BigDecimal("70.0"),
+                new BigDecimal("175.0"),
+                new BigDecimal("18.5"),
+                new BigDecimal("32.1"),
+                "  đo buổi sáng  ");
+
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
+        when(bodyRecordRepository.save(any(BodyRecord.class))).thenAnswer(inv -> {
+            BodyRecord r = inv.getArgument(0);
+            r.setId(10L);
+            r.setCreatedAt(LocalDateTime.of(2026, 12, 1, 7, 0));
+            return r;
+        });
+
+        BodyRecordResponse res = progressService.createMyRecord(EMAIL, req);
+
+        ArgumentCaptor<BodyRecord> captor = ArgumentCaptor.forClass(BodyRecord.class);
+        verify(bodyRecordRepository).save(captor.capture());
+        BodyRecord saved = captor.getValue();
+
+        assertThat(saved.getUser().getId()).isEqualTo(1L);
+        assertThat(saved.getRecordDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(saved.getWeightKg()).isEqualByComparingTo("70.0");
+        // chiều cao nhập trong lần đo được ưu tiên hơn chiều cao hồ sơ (170)
+        assertThat(saved.getHeightCm()).isEqualByComparingTo("175.0");
+        assertThat(saved.getBodyFatPct()).isEqualByComparingTo("18.5");
+        assertThat(saved.getMuscleKg()).isEqualByComparingTo("32.1");
+        // BMI = 70 / (1.75^2) = 22.857... -> làm tròn 1 chữ số = 22.9
+        assertThat(saved.getBmi()).isEqualByComparingTo("22.9");
+        assertThat(saved.getNote()).isEqualTo("đo buổi sáng");
+
+        assertThat(res.id()).isEqualTo(10L);
+        assertThat(res.recordDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(res.weightKg()).isEqualByComparingTo("70.0");
+        assertThat(res.heightCm()).isEqualByComparingTo("175.0");
+        assertThat(res.bmi()).isEqualByComparingTo("22.9");
+        assertThat(res.note()).isEqualTo("đo buổi sáng");
+        assertThat(res.createdAt()).isNotNull();
+    }
+
+}
