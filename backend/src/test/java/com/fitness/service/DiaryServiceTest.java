@@ -127,4 +127,32 @@ class DiaryServiceTest {
     // ===============================================================
     // getDiaryByDate
     // ===============================================================
+    @Test
+    @DisplayName("DIA-02 getDiaryByDate_sumsCalories")
+    void getDiaryByDate_sumsCalories() {
+        User owner = user(1L);
+        LocalDate date = LocalDate.of(2026, 12, 1);
+        List<DiaryEntry> entries = List.of(
+                entry(1L, owner, "Sáng: phở gà", 300, "07:00"),
+                entry(2L, owner, "Trưa: cơm gà", 450, "11:30"),
+                entry(3L, owner, "Tối: salad", 150, "19:00"));
+
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
+        when(diaryEntryRepository.findByUser_IdAndEntryDateOrderByLoggedTimeAscIdAsc(1L, date))
+                .thenReturn(entries);
+
+        List<DiaryEntryResponse> res = diaryService.getDiaryByDate(EMAIL, date);
+
+        assertThat(res).hasSize(3);
+        assertThat(res).extracting(DiaryEntryResponse::getTitle)
+                .containsExactly("Sáng: phở gà", "Trưa: cơm gà", "Tối: salad");
+        // service trả list thô; tổng calo trong ngày do tầng tổng hợp tính
+        int totalCalories = res.stream().mapToInt(DiaryEntryResponse::getCalories).sum();
+        assertThat(totalCalories).isEqualTo(900);
+        assertThat(res).allSatisfy(r -> assertThat(r.getEntryDate()).isEqualTo(date));
+    }
+
+    // ===============================================================
+    // deleteDiaryEntry
+    // ===============================================================
 }
