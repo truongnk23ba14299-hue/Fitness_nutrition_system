@@ -153,4 +153,25 @@ class ProgressServiceTest {
     // ===============================================================
     // deleteMyRecord
     // ===============================================================
+    @Test
+    @DisplayName("PRG-03 deleteMyRecord_otherUser_rejected")
+    void deleteMyRecord_otherUser_rejected() {
+        User currentUser = user(1L, 170.0);
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(currentUser));
+        // truy vấn có điều kiện user_id -> bản ghi của người khác không tìm thấy
+        when(bodyRecordRepository.findByIdAndUser_Id(99L, 1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> progressService.deleteMyRecord(99L, EMAIL))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.NOT_FOUND))
+                .hasMessageContaining("Không tìm thấy bản ghi chỉ số InBody hoặc bạn không có quyền xóa!");
+
+        verify(bodyRecordRepository, never()).delete(any(BodyRecord.class));
+        verify(bodyRecordRepository, never()).deleteById(any(Long.class));
+    }
+
+    // ===============================================================
+    // getMyRecords
+    // ===============================================================
 }
