@@ -137,4 +137,33 @@ class NutritionPlanServiceTest {
         assertThat(response.getStatus()).isEqualTo("ACTIVE");
     }
 
+    @Test
+    @DisplayName("NPL-02 createPlan_notManagedClient_403: HLV tạo cho học viên không phụ trách → 403")
+    void createPlan_notManagedClient_403() {
+        User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
+        Trainer trainer = trainer(5L, trainerUser);
+        User client = user(2L, "ROLE_CLIENT", "Học viên B");
+
+        NutritionPlanRequest request = new NutritionPlanRequest();
+        request.setClientId(2L);
+        request.setTitle("Thực đơn");
+        request.setItems(List.of(item("Sáng", "Yến mạch", 300, 0)));
+
+        when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.of(trainer));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(client));
+        when(trainerRelationshipService.isManagedClient(5L, 2L)).thenReturn(false);
+
+        assertThatThrownBy(() -> nutritionPlanService.createPlan("hlv@fit.vn", request))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("Học viên này không thuộc danh sách bạn phụ trách");
+
+        verify(nutritionPlanRepository, never()).saveAndFlush(any());
+    }
+
+    // ===============================================================
+    // getMyPlans
+    // ===============================================================
 }
