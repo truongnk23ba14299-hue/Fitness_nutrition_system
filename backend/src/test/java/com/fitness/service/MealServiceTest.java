@@ -80,4 +80,22 @@ class MealServiceTest {
     // ===============================================================
     // toResponse
     // ===============================================================
+    @Test
+    @DisplayName("MEL-02 toResponse_mapsAllFields")
+    void toResponse_mapsAllFields() {
+        MealLibraryItem entity = meal(7L, "Ức gà áp chảo", "Bữa trưa", 350);
+
+        MealResponse res = MealService.toResponse(entity);
+
+        assertThat(res.getId()).isEqualTo(7L);
+        assertThat(res.getName()).isEqualTo("Ức gà áp chảo");
+        assertThat(res.getCategory()).isEqualTo("Bữa trưa");
+        assertThat(res.getCalories()).isEqualTo(350);
+        assertThat(res.getProteinG()).isEqualByComparingTo("31.5");
+        assertThat(res.getCarbsG()).isEqualByComparingTo("42.0");
+        assertThat(res.getFatG()).isEqualByComparingTo("8.5");
+        assertThat(res.getServing()).isEqualTo("1 bát");
+        assertThat(res.getImageUrl()).isEqualTo("https://cdn.fit.vn/meal-7.jpg");
+        assertThat(res.getDescription()).isEqualTo("Mô tả món 7");
+    }
 }
