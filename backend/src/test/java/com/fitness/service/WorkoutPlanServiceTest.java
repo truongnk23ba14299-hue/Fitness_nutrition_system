@@ -192,4 +192,35 @@ class WorkoutPlanServiceTest {
     // ===============================================================
     // getPlansForClient
     // ===============================================================
+    @Test
+    @DisplayName("WKP-05 getPlansForClient_trainerManaged_ok")
+    void getPlansForClient_trainerManaged_ok() {
+        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        Trainer trainer = trainer(10L, trainerUser);
+        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+
+        WorkoutPlan plan = WorkoutPlan.builder()
+                .id(50L)
+                .client(client)
+                .trainer(trainer)
+                .title("Giáo án tuần 1")
+                .status("ACTIVE")
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(userRepository.findByLoginId("trainer@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(trainer));
+        when(trainerRelationshipService.isManagedClient(10L, 1L)).thenReturn(true);
+        when(workoutPlanRepository
+                .findByClient_IdAndTrainer_IdOrderByCreatedAtDescIdDesc(1L, 10L))
+                .thenReturn(List.of(plan));
+
+        List<WorkoutPlanResponse> result = workoutPlanService.getPlansForClient("trainer@fit.vn", 1L);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getTitle()).isEqualTo("Giáo án tuần 1");
+        assertThat(result.get(0).getClientId()).isEqualTo(1L);
+        assertThat(result.get(0).getTrainerId()).isEqualTo(10L);
+        verify(workoutPlanRepository, never()).findByClient_IdOrderByCreatedAtDescIdDesc(anyLong());
+    }
 }
