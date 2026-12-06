@@ -184,4 +184,43 @@ class TrainerServiceTest {
     // ---------------------------------------------------------------
     // getTrainerSchedule
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRN-05 getTrainerSchedule_showsBookedAndBlocked — slot có lịch DAILY là BOOKED, slot bị chặn là BLOCKED, còn lại AVAILABLE")
+    void getTrainerSchedule_showsBookedAndBlocked() {
+        LocalDate date = LocalDate.of(2026, 1, 5);
+        Trainer t = trainer(1L, "HLV A", true);
+
+        when(trainerRepository.findById(1L)).thenReturn(Optional.of(t));
+        when(bookingRepository.findByTrainer_IdAndStatusInOrderByBookingDateTimeAsc(eq(1L), any()))
+                .thenReturn(List.of(booking("06:00-07:30", "DAILY")));
+        when(blockedSlotRepository.findByTrainer_IdOrderBySlotStartAsc(1L))
+                .thenReturn(List.of(TrainerBlockedSlot.builder()
+                        .id(1L)
+                        .trainer(t)
+                        .slotStart(LocalDateTime.of(date, LocalTime.of(8, 0)))
+                        .reason("Nghỉ phép")
+                        .build()));
+
+        TrainerScheduleResponse res = trainerService.getTrainerSchedule(1L, date);
+
+        assertThat(res.trainerId()).isEqualTo(1L);
+        assertThat(res.date()).isEqualTo(date);
+        assertThat(res.activeClasses()).isEqualTo(1L);
+        assertThat(res.remainingClasses()).isEqualTo(4L);
+        assertThat(res.busyBookings()).hasSize(1);
+        assertThat(res.busyBookings().get(0).userId()).isNull(); // public: ẩn danh tính học viên
+
+        assertThat(slotStatus(res, "06:00-07:30")).isEqualTo("BOOKED");
+        assertThat(slotStatus(res, "08:00-09:30")).isEqualTo("BLOCKED");
+        assertThat(slotStatus(res, "14:00-15:30")).isEqualTo("AVAILABLE");
+        assertThat(res.slots()).hasSize(PtScheduleSlots.STANDARD_SLOTS.size());
+    }
+
+    private static String slotStatus(TrainerScheduleResponse res, String code) {
+        return res.slots().stream()
+                .filter(s -> s.code().equals(code))
+                .findFirst()
+                .map(TrainerScheduleResponse.ScheduleSlot::status)
+                .orElseThrow();
+    }
 }
