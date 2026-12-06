@@ -1,0 +1,110 @@
+package com.fitness.service;
+
+import com.fitness.dto.WorkoutPlanDayRequest;
+import com.fitness.dto.WorkoutPlanRequest;
+import com.fitness.dto.WorkoutPlanResponse;
+import com.fitness.model.Trainer;
+import com.fitness.model.User;
+import com.fitness.model.WorkoutPlan;
+import com.fitness.repository.EquipmentRepository;
+import com.fitness.repository.NotificationRepository;
+import com.fitness.repository.TrainerRepository;
+import com.fitness.repository.UserRepository;
+import com.fitness.repository.WorkoutPlanRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class WorkoutPlanServiceTest {
+
+    @Mock private WorkoutPlanRepository workoutPlanRepository;
+    @Mock private UserRepository userRepository;
+    @Mock private TrainerRepository trainerRepository;
+    @Mock private EquipmentRepository equipmentRepository;
+    @Mock private TrainerRelationshipService trainerRelationshipService;
+    @Mock private NotificationRepository notificationRepository;
+
+    @InjectMocks
+    private WorkoutPlanService workoutPlanService;
+
+    // ---------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------
+    private static User user(Long id, String fullName, String role) {
+        return User.builder()
+                .id(id)
+                .fullName(fullName)
+                .role(role)
+                .build();
+    }
+
+    private static Trainer trainer(Long id, User user) {
+        return Trainer.builder()
+                .id(id)
+                .user(user)
+                .fullName(user != null ? user.getFullName() : "HLV")
+                .build();
+    }
+
+    private static WorkoutPlanDayRequest day(int dayIndex) {
+        WorkoutPlanDayRequest d = new WorkoutPlanDayRequest();
+        d.setDayIndex(dayIndex);
+        d.setTitle("Buổi " + dayIndex);
+        d.setFocus("Ngực");
+        return d;
+    }
+
+    private static WorkoutPlanRequest request(Long clientId, String title, List<WorkoutPlanDayRequest> days) {
+        WorkoutPlanRequest r = new WorkoutPlanRequest();
+        r.setClientId(clientId);
+        r.setTitle(title);
+        r.setStatus("ACTIVE");
+        r.setDays(days);
+        return r;
+    }
+
+    // ===============================================================
+    // createPlan
+    // ===============================================================
+    @Test
+    @DisplayName("WKP-01 createPlan_duplicateDayIndex_rejected")
+    void createPlan_duplicateDayIndex_rejected() {
+        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        Trainer trainer = trainer(10L, trainerUser);
+        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+
+        when(userRepository.findByLoginId("trainer@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(trainer));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(client));
+        when(trainerRelationshipService.isManagedClient(10L, 1L)).thenReturn(true);
+
+        // Hai ngày trùng dayIndex=1 → vi phạm ràng buộc duy nhất (plan_id, day_index)
+        WorkoutPlanRequest req = request(1L, "Giáo án tuần 1", List.of(day(1), day(1)));
+
+        assertThatThrownBy(() -> workoutPlanService.createPlan("trainer@fit.vn", req))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST))
+                .hasMessageContaining("Trùng ngày tập");
+        verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
+    }
+
+}
