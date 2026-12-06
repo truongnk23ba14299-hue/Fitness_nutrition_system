@@ -43,4 +43,21 @@ class TrainerRelationshipServiceTest {
     // ---------------------------------------------------------------
     // isManagedClient: booking CONFIRMED/COMPLETED
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRR-02 isManagedClient_viaActiveBooking_true — không có gói tập nhưng có booking CONFIRMED/COMPLETED thì vẫn là học viên quản lý")
+    void isManagedClient_viaActiveBooking_true() {
+        when(trainerClientRepository.existsByTrainer_IdAndUser_Id(3L, 12L)).thenReturn(false);
+        when(bookingRepository.existsByTrainer_IdAndUser_IdAndStatusIn(
+                3L, 12L, TrainerRelationshipService.MANAGED_BOOKING_STATUSES)).thenReturn(true);
+
+        boolean managed = trainerRelationshipService.isManagedClient(3L, 12L);
+
+        assertThat(managed).isTrue();
+        verify(bookingRepository).existsByTrainer_IdAndUser_IdAndStatusIn(
+                3L, 12L, TrainerRelationshipService.MANAGED_BOOKING_STATUSES);
+    }
+
+    // ---------------------------------------------------------------
+    // isManagedClient: không có quan hệ
+    // ---------------------------------------------------------------
 }
