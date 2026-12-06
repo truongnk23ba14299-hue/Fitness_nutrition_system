@@ -89,4 +89,18 @@ class NutritionTargetServiceTest {
                 .hasMessageContaining("Chưa có mục tiêu dinh dưỡng cho user id: 5");
     }
 
+    @Test
+    @DisplayName("NUT-02 getNutritionTarget_otherClient_403: Client A xem của B → AccessDeniedException")
+    void getNutritionTarget_otherClient_403() {
+        // currentUserId = 1 (client A), targetUserId = 2 (client B)
+        assertThatThrownBy(() -> nutritionTargetService.getNutritionTarget(2L, 1L, "ROLE_CLIENT"))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("Không có quyền xem mục tiêu dinh dưỡng của user id: 2");
+
+        verify(nutritionTargetRepository, org.mockito.Mockito.never()).findByUserId(any());
+    }
+
+    // ===============================================================
+    // upsertNutritionTarget
+    // ===============================================================
 }
