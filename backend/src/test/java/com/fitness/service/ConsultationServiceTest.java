@@ -165,4 +165,30 @@ class ConsultationServiceTest {
     // ===============================================================
     // getUnreadSummary
     // ===============================================================
+    @Test
+    @DisplayName("CNS-04 getUnreadSummary_countsPerTrainer")
+    void getUnreadSummary_countsPerTrainer() {
+        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+        Trainer trainer10 = trainer(10L, user(2L, "HLV An", "ROLE_TRAINER"));
+        Trainer trainer20 = trainer(20L, user(3L, "HLV Bảo", "ROLE_TRAINER"));
+
+        when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
+        when(messageRepository.findByClient_IdOrderByCreatedAtDescIdDesc(1L)).thenReturn(List.of(
+                message(client, trainer10, "TRAINER", null, "Tin 1 từ HLV An"),
+                message(client, trainer10, "TRAINER", null, "Tin 2 từ HLV An"),
+                message(client, trainer10, "TRAINER", LocalDateTime.now(), "HLV An đã đọc"),
+                message(client, trainer10, "CLIENT", null, "Học viên tự gửi"),
+                message(client, trainer20, "TRAINER", null, "Tin từ HLV Bảo")
+        ));
+
+        List<ConsultationSummaryResponse> result = consultationService.getUnreadSummary("client@fit.vn");
+
+        assertThat(result).hasSize(2);
+        assertThat(result).filteredOn(s -> s.trainerId().equals(10L))
+                .singleElement()
+                .satisfies(s -> assertThat(s.unreadCount()).isEqualTo(2L));
+        assertThat(result).filteredOn(s -> s.trainerId().equals(20L))
+                .singleElement()
+                .satisfies(s -> assertThat(s.unreadCount()).isEqualTo(1L));
+    }
 }
