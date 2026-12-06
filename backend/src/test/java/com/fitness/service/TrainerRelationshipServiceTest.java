@@ -60,4 +60,15 @@ class TrainerRelationshipServiceTest {
     // ---------------------------------------------------------------
     // isManagedClient: không có quan hệ
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRR-03 isManagedClient_noRelation_false — không gói tập, không booking hợp lệ thì trả false")
+    void isManagedClient_noRelation_false() {
+        when(trainerClientRepository.existsByTrainer_IdAndUser_Id(3L, 13L)).thenReturn(false);
+        when(bookingRepository.existsByTrainer_IdAndUser_IdAndStatusIn(
+                3L, 13L, TrainerRelationshipService.MANAGED_BOOKING_STATUSES)).thenReturn(false);
+
+        boolean managed = trainerRelationshipService.isManagedClient(3L, 13L);
+
+        assertThat(managed).isFalse();
+    }
 }
