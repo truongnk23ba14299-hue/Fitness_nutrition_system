@@ -88,4 +88,17 @@ class TrainerProfileServiceTest {
     // ---------------------------------------------------------------
     // getMyProfile
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRP-02 getMyProfile_noProfile_docsSay404_actual403 — tài khoản tồn tại nhưng chưa gắn hồ sơ HLV thì code ném FORBIDDEN")
+    void getMyProfile_noProfile_404() {
+        User u = user(5L, "hlv@fit.vn");
+        when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(u));
+        when(trainerRepository.findByUser_Id(5L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> trainerProfileService.getMyProfile("hlv@fit.vn"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("chưa được liên kết với hồ sơ huấn luyện viên");
+    }
 }
