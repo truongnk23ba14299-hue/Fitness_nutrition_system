@@ -107,4 +107,36 @@ class ConsultationServiceTest {
         verify(notificationRepository, never()).save(any(Notification.class));
     }
 
+    @Test
+    @DisplayName("CNS-02 sendMessage_valid_createsSingleUnreadNotification")
+    void sendMessage_valid_createsSingleUnreadNotification() {
+        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        Trainer trainer = trainer(10L, trainerUser);
+
+        when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
+        when(trainerRepository.findById(10L)).thenReturn(Optional.of(trainer));
+        when(trainerRelationshipService.isManagedClient(10L, 1L)).thenReturn(true);
+        when(messageRepository.saveAndFlush(any(ConsultationMessage.class))).thenAnswer(inv -> {
+            ConsultationMessage m = inv.getArgument(0);
+            m.setId(100L);
+            return m;
+        });
+        // Lần đầu chưa có thông báo chưa đọc; các lần sau đã tồn tại → không tạo thêm
+        when(notificationRepository.existsByUserIdAndTypeAndLinkAndIsReadFalse(
+                2L, "CONSULTATION", "/trainer/consultations?client=1"))
+                .thenReturn(false, true, true);
+
+        consultationService.sendMessage("client@fit.vn", 1L, request("Tin 1", 10L));
+        consultationService.sendMessage("client@fit.vn", 1L, request("Tin 2", 10L));
+        consultationService.sendMessage("client@fit.vn", 1L, request("Tin 3", 10L));
+
+        verify(messageRepository, times(3)).saveAndFlush(any(ConsultationMessage.class));
+        // Gửi 3 tin liên tiếp → chỉ 1 thông báo chưa đọc cho đúng hội thoại
+        verify(notificationRepository, times(1)).save(any(Notification.class));
+    }
+
+    // ===============================================================
+    // getMessages
+    // ===============================================================
 }
