@@ -174,4 +174,28 @@ class ProgressServiceTest {
     // ===============================================================
     // getMyRecords
     // ===============================================================
+    @Test
+    @DisplayName("PRG-04 getMyRecords_sortedByDate")
+    void getMyRecords_sortedByDate() {
+        User owner = user(1L, 170.0);
+        // repository đã sắp xếp recordDate giảm dần, id giảm dần; service giữ nguyên thứ tự
+        List<BodyRecord> records = List.of(
+                record(3L, LocalDate.of(2026, 12, 3), "70.5"),
+                record(2L, LocalDate.of(2026, 12, 2), "71.0"),
+                record(1L, LocalDate.of(2026, 12, 1), "72.0"));
+
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
+        when(bodyRecordRepository.findByUser_IdOrderByRecordDateDescIdDesc(1L)).thenReturn(records);
+
+        List<BodyRecordResponse> res = progressService.getMyRecords(EMAIL);
+
+        assertThat(res).hasSize(3);
+        assertThat(res).extracting(BodyRecordResponse::id).containsExactly(3L, 2L, 1L);
+        assertThat(res).extracting(BodyRecordResponse::recordDate)
+                .containsExactly(
+                        LocalDate.of(2026, 12, 3),
+                        LocalDate.of(2026, 12, 2),
+                        LocalDate.of(2026, 12, 1));
+        verify(bodyRecordRepository).findByUser_IdOrderByRecordDateDescIdDesc(1L);
+    }
 }
