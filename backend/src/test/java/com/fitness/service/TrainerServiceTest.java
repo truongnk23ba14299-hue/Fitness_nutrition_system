@@ -121,4 +121,29 @@ class TrainerServiceTest {
     // ---------------------------------------------------------------
     // getAllTrainers (public vs admin)
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRN-02 getAllTrainers_publicExcludesInactive — public chỉ trả 2 HLV active, admin thấy cả 3")
+    void getAllTrainers_publicExcludesInactive() {
+        Trainer t1 = trainer(1L, "HLV A", true);
+        Trainer t2 = trainer(2L, "HLV B", true);
+        Trainer t3 = trainer(3L, "HLV C", false);
+
+        when(bookingRepository.findByStatusIn(any())).thenReturn(List.of());
+        when(trainerRepository.findByIsActiveTrue()).thenReturn(List.of(t1, t2));
+        when(trainerRepository.searchTrainersForAdmin(null, null)).thenReturn(List.of(t1, t2, t3));
+
+        List<TrainerResponse> publicList = trainerService.getAllTrainers();
+        List<TrainerResponse> adminList = trainerService.getAllTrainersForAdmin(null, null);
+
+        assertThat(publicList).hasSize(2);
+        assertThat(publicList).extracting(TrainerResponse::id).containsExactly(1L, 2L);
+        assertThat(publicList).allMatch(TrainerResponse::isActive);
+
+        assertThat(adminList).hasSize(3);
+        assertThat(adminList).extracting(TrainerResponse::id).containsExactly(1L, 2L, 3L);
+    }
+
+    // ---------------------------------------------------------------
+    // updateTrainerStatus
+    // ---------------------------------------------------------------
 }
