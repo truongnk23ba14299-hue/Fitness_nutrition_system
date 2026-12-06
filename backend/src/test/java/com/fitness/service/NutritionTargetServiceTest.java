@@ -124,4 +124,24 @@ class NutritionTargetServiceTest {
         verify(nutritionTargetRepository, org.mockito.Mockito.never()).saveAndFlush(any());
     }
 
+    @Test
+    @DisplayName("NUT-04 upsert_trainerWithoutProfile_rejected: TRAINER chưa có hồ sơ → 403")
+    void upsert_trainerWithoutProfile_rejected() {
+        User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
+        User client = user(2L, "ROLE_CLIENT", "Học viên B");
+
+        when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(client));
+        when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> nutritionTargetService
+                .upsertNutritionTarget(2L, "hlv@fit.vn", request(1800, 120, 200, 50)))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("Tài khoản HLV chưa có hồ sơ huấn luyện viên");
+
+        verify(nutritionTargetRepository, org.mockito.Mockito.never()).saveAndFlush(any());
+    }
+
 }
