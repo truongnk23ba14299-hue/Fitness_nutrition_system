@@ -1,0 +1,124 @@
+package com.fitness.service;
+
+import com.fitness.dto.TrainerRequest;
+import com.fitness.dto.TrainerResponse;
+import com.fitness.dto.TrainerScheduleResponse;
+import com.fitness.model.Booking;
+import com.fitness.model.Trainer;
+import com.fitness.model.TrainerBlockedSlot;
+import com.fitness.model.User;
+import com.fitness.repository.BookingRepository;
+import com.fitness.repository.TrainerBlockedSlotRepository;
+import com.fitness.repository.TrainerRepository;
+import com.fitness.repository.UserRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TrainerServiceTest {
+
+    @Mock private TrainerRepository trainerRepository;
+    @Mock private BookingRepository bookingRepository;
+    @Mock private TrainerBlockedSlotRepository blockedSlotRepository;
+    @Mock private UserRepository userRepository;
+
+    @InjectMocks
+    private TrainerService trainerService;
+
+    // ---------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------
+    private static Trainer trainer(long id, String name, boolean active) {
+        return Trainer.builder()
+                .id(id)
+                .fullName(name)
+                .specialty("Gym")
+                .experienceYears(5)
+                .isActive(active)
+                .maxClasses(5)
+                .build();
+    }
+
+    private static User user(long id, String email, String role) {
+        return User.builder()
+                .id(id)
+                .fullName("User " + id)
+                .email(email)
+                .username(email)
+                .role(role)
+                .status("ACTIVE")
+                .build();
+    }
+
+    private static TrainerRequest request(String fullName, String specialty, Long userId) {
+        return new TrainerRequest(fullName, specialty, 4, "Bio", null, 4.5, true, userId, 6);
+    }
+
+    private static Booking booking(String timeSlot, String days) {
+        Trainer t = trainer(1L, "HLV A", true);
+        return Booking.builder()
+                .id(100L)
+                .trainer(t)
+                .bookingDateTime(LocalDateTime.of(2026, 1, 5, 6, 0))
+                .timeSlot(timeSlot)
+                .scheduleDays(days)
+                .status("CONFIRMED")
+                .build();
+    }
+
+    // ---------------------------------------------------------------
+    // createTrainer
+    // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRN-01 createTrainer_valid_userRoleTrainer — tạo HLV gắn tài khoản CLIENT, tài khoản được nâng thành ROLE_TRAINER")
+    void createTrainer_valid_userRoleTrainer() {
+        User client = user(10L, "hlv@fit.vn", "ROLE_CLIENT");
+        when(userRepository.findById(10L)).thenReturn(Optional.of(client));
+        when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(trainerRepository.save(any(Trainer.class))).thenAnswer(inv -> {
+            Trainer t = inv.getArgument(0);
+            t.setId(1L);
+            return t;
+        });
+
+        TrainerResponse res = trainerService.createTrainer(request("  Nguyen Van A  ", "  Gym  ", 10L));
+
+        ArgumentCaptor<Trainer> trainerCaptor = ArgumentCaptor.forClass(Trainer.class);
+        verify(trainerRepository).save(trainerCaptor.capture());
+        Trainer saved = trainerCaptor.getValue();
+
+        assertThat(saved.getFullName()).isEqualTo("Nguyen Van A");
+        assertThat(saved.getSpecialty()).isEqualTo("Gym");
+        assertThat(saved.getUser()).isSameAs(client);
+        assertThat(saved.getRating()).isEqualTo(4.5);
+        assertThat(saved.getMaxClasses()).isEqualTo(6);
+        assertThat(client.getRole()).isEqualTo("ROLE_TRAINER");
+        verify(userRepository).save(client);
+
+        assertThat(res.id()).isEqualTo(1L);
+        assertThat(res.userId()).isEqualTo(10L);
+        assertThat(res.userEmail()).isEqualTo("hlv@fit.vn");
+    }
+
+    // ---------------------------------------------------------------
+    // getAllTrainers (public vs admin)
+    // ---------------------------------------------------------------
+}
