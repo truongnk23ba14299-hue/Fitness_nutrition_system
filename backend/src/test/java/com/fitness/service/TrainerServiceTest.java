@@ -168,4 +168,20 @@ class TrainerServiceTest {
     // ---------------------------------------------------------------
     // getTrainerById
     // ---------------------------------------------------------------
+    @Test
+    @DisplayName("TRN-04 getTrainerById_notFound_docsSay404_actualNull — code thật trả null chứ không ném 404")
+    void getTrainerById_notFound_404() {
+        when(bookingRepository.countByTrainer_IdAndStatusIn(eq(99L), any())).thenReturn(0L);
+        when(trainerRepository.findById(99L)).thenReturn(Optional.empty());
+
+        TrainerResponse res = trainerService.getTrainerById(99L);
+
+        // Hành vi thật: trả null (controller mới là nơi quyết định 404)
+        assertThat(res).isNull();
+        verify(trainerRepository).findById(99L);
+    }
+
+    // ---------------------------------------------------------------
+    // getTrainerSchedule
+    // ---------------------------------------------------------------
 }
