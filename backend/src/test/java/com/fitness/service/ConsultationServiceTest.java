@@ -139,4 +139,30 @@ class ConsultationServiceTest {
     // ===============================================================
     // getMessages
     // ===============================================================
+    @Test
+    @DisplayName("CNS-03 getMessages_marksAsRead")
+    void getMessages_marksAsRead() {
+        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+        Trainer trainer = trainer(10L, user(2L, "HLV An", "ROLE_TRAINER"));
+        ConsultationMessage msg = message(client, trainer, "TRAINER", null, "Bạn nên ăn nhiều protein");
+
+        when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
+        when(trainerRepository.findById(10L)).thenReturn(Optional.of(trainer));
+        when(trainerRelationshipService.isManagedClient(10L, 1L)).thenReturn(true);
+        when(messageRepository.markReadFromSender(eq(1L), eq(10L), eq("TRAINER"), any(LocalDateTime.class)))
+                .thenReturn(1);
+        when(messageRepository.findByClient_IdAndTrainer_IdOrderByCreatedAtAscIdAsc(1L, 10L))
+                .thenReturn(List.of(msg));
+
+        List<ConsultationMessageResponse> result = consultationService.getMessages("client@fit.vn", 1L, 10L);
+
+        // Học viên đọc → đánh dấu đã đọc các tin do HLV (phía bên kia) gửi
+        verify(messageRepository).markReadFromSender(eq(1L), eq(10L), eq("TRAINER"), any(LocalDateTime.class));
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getContent()).isEqualTo("Bạn nên ăn nhiều protein");
+    }
+
+    // ===============================================================
+    // getUnreadSummary
+    // ===============================================================
 }
