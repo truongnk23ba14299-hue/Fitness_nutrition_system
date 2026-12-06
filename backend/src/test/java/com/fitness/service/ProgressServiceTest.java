@@ -121,4 +121,36 @@ class ProgressServiceTest {
         assertThat(res.createdAt()).isNotNull();
     }
 
+    @Test
+    @DisplayName("PRG-02 createMyRecord_invalidWeight_400")
+    void createMyRecord_invalidWeight_400() {
+        // Không có guard cân nặng trong ProgressService; ràng buộc @DecimalMin nằm trên BodyRecordRequest
+        // và được kiểm tra ở tầng controller -> 400. Kiểm tra đúng ràng buộc đã sinh ra lỗi đó.
+        BodyRecordRequest tooLight = new BodyRecordRequest(
+                LocalDate.of(2026, 12, 1),
+                new BigDecimal("0.5"),
+                new BigDecimal("175.0"),
+                null, null, null);
+
+        Set<ConstraintViolation<BodyRecordRequest>> violations = VALIDATOR.validate(tooLight);
+
+        assertThat(violations)
+                .anySatisfy(v -> assertThat(v.getMessage()).contains("Cân nặng phải lớn hơn 1 kg"));
+        assertThat(violations).extracting(v -> v.getPropertyPath().toString())
+                .contains("weightKg");
+
+        // Thực tế service KHÔNG tự chặn: nếu bỏ qua tầng validate, bản ghi vẫn được lưu.
+        User owner = user(1L, 170.0);
+        when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
+        when(bodyRecordRepository.save(any(BodyRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BodyRecordResponse res = progressService.createMyRecord(EMAIL, tooLight);
+
+        assertThat(res.weightKg()).isEqualByComparingTo("0.5");
+        verify(bodyRecordRepository).save(any(BodyRecord.class));
+    }
+
+    // ===============================================================
+    // deleteMyRecord
+    // ===============================================================
 }
