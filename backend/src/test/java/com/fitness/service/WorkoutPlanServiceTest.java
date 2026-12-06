@@ -160,4 +160,36 @@ class WorkoutPlanServiceTest {
     // ===============================================================
     // updatePlan
     // ===============================================================
+    @Test
+    @DisplayName("WKP-04 updatePlan_otherTrainer_403")
+    void updatePlan_otherTrainer_forbidden() {
+        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        Trainer currentTrainer = trainer(10L, trainerUser);
+        Trainer otherTrainer = trainer(99L, user(3L, "HLV Khác", "ROLE_TRAINER"));
+
+        WorkoutPlan plan = WorkoutPlan.builder()
+                .id(99L)
+                .client(user(1L, "Học viên Bình", "ROLE_CLIENT"))
+                .trainer(otherTrainer)
+                .title("Giáo án của HLV khác")
+                .status("ACTIVE")
+                .build();
+
+        when(userRepository.findByLoginId("trainer@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(workoutPlanRepository.findById(99L)).thenReturn(Optional.of(plan));
+        when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(currentTrainer));
+
+        WorkoutPlanRequest req = request(1L, "Sửa giáo án", List.of(day(1)));
+
+        assertThatThrownBy(() -> workoutPlanService.updatePlan("trainer@fit.vn", 99L, req))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("chỉ được sửa giáo án do mình tạo");
+        verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
+    }
+
+    // ===============================================================
+    // getPlansForClient
+    // ===============================================================
 }
