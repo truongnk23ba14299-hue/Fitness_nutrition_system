@@ -166,4 +166,26 @@ class NutritionPlanServiceTest {
     // ===============================================================
     // getMyPlans
     // ===============================================================
+    @Test
+    @DisplayName("NPL-03 getMyPlans_onlyOwn: A có 2 plan → chỉ trả 2 plan của A")
+    void getMyPlans_onlyOwn() {
+        User clientA = user(1L, "ROLE_CLIENT", "Học viên A");
+        NutritionPlan plan1 = plan(101L, clientA, "Plan A1");
+        NutritionPlan plan2 = plan(102L, clientA, "Plan A2");
+
+        when(userRepository.findByLoginId("a@fit.vn")).thenReturn(Optional.of(clientA));
+        when(nutritionPlanRepository.findByClient_IdOrderByCreatedAtDescIdDesc(1L))
+                .thenReturn(List.of(plan1, plan2));
+
+        List<NutritionPlanResponse> result = nutritionPlanService.getMyPlans("a@fit.vn");
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(NutritionPlanResponse::getClientId)
+                .containsOnly(1L);
+        assertThat(result).extracting(NutritionPlanResponse::getId)
+                .containsExactlyInAnyOrder(101L, 102L);
+
+        verify(nutritionPlanRepository).findByClient_IdOrderByCreatedAtDescIdDesc(1L);
+        verify(nutritionPlanRepository, never()).findByClient_IdOrderByCreatedAtDescIdDesc(2L);
+    }
 }
