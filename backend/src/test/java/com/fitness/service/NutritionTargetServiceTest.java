@@ -103,4 +103,25 @@ class NutritionTargetServiceTest {
     // ===============================================================
     // upsertNutritionTarget
     // ===============================================================
+    @Test
+    @DisplayName("NUT-03 upsert_trainerNotManagingClient_403: HLV cập nhật học viên không phụ trách → 403")
+    void upsert_trainerNotManagingClient_403() {
+        User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
+        User client = user(2L, "ROLE_CLIENT", "Học viên B");
+
+        when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(client));
+        when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.of(trainer(5L, trainerUser)));
+        when(trainerRelationshipService.isManagedClient(5L, 2L)).thenReturn(false);
+
+        assertThatThrownBy(() -> nutritionTargetService
+                .upsertNutritionTarget(2L, "hlv@fit.vn", request(1800, 120, 200, 50)))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("Học viên này không thuộc danh sách bạn phụ trách");
+
+        verify(nutritionTargetRepository, org.mockito.Mockito.never()).saveAndFlush(any());
+    }
+
 }
