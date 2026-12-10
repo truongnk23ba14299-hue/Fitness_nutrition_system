@@ -92,7 +92,7 @@ export const HomePage = () => {
       setPackages(pkgRes.status === 'fulfilled' ? pkgRes.value.filter((p) => p.isActive !== false) : []);
       setTrainers(trRes.status === 'fulfilled' ? trRes.value.filter((t) => t.isActive !== false) : []);
       setProducts(prodRes.status === 'fulfilled' ? prodRes.value.filter((p) => p.isActive !== false) : []);
-      setEquipments(eqRes.status === 'fulfilled' ? eqRes.value : []);
+      setEquipments(eqRes.status === 'fulfilled' ? eqRes.value.filter((e) => e.isActive !== false) : []);
     });
   }, []);
 

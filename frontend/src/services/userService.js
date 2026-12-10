@@ -36,6 +36,11 @@ export const userService = {
     const response = await api.put(`/api/admin/users/${id}/status`, { status });
     return response.data;
   },
+
+    updateUserByAdmin: async (id, data) => {
+    const response = await api.put(`/api/admin/users/${id}`, data);
+    return response.data;
+  },
 };
 
 export default userService;

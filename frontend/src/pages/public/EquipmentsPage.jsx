@@ -32,7 +32,7 @@ export const EquipmentsPage = () => {
     try {
       const param = selectedMuscle === 'ALL' ? '' : selectedMuscle;
       const data = await equipmentService.getAllEquipments(param);
-      setEquipments(data);
+      setEquipments(data.filter((eq) => eq.isActive !== false));
     } catch (e) {
       console.error(e);
     } finally {

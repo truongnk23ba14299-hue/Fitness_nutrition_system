@@ -10,6 +10,11 @@ export const paymentService = {
     return Array.isArray(res.data) ? res.data : [];
   },
 
+    getAllAdminPayments: async () => {
+    const res = await api.get('/api/payments/admin/all', { skipCache: true });
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
   /**
    * GET /api/payments/{paymentCode}/status
    * Polling kiểm tra trạng thái thanh toán VietQR (3 giây/lần)

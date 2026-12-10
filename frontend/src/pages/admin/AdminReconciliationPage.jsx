@@ -1,266 +1,343 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Sparkles, Scale, RefreshCw, BadgeCheck, Inbox } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Sparkles, Receipt, RefreshCw, Search, Eye, Printer, Inbox } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { paymentService } from '../../services/paymentService';
 import { getApiErrorMessage } from '../../services/api';
 import { formatDateTime } from '../../utils/dateUtils';
-import { bankTxStatus, formatVnd } from '../../utils/bankTransactionLabels';
+import Card from '../../components/common/Card';
+import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
 import EmptyState from '../../components/common/EmptyState';
+import PrintableInvoiceModal, { formatPaymentMethodLabel } from '../../components/common/PrintableInvoiceModal';
 
-const FILTERS = [
-  { id: 'ACTION', label: 'Irregular' },
-  { id: 'DUPLICATE', label: 'Duplicate transfer' },
-  { id: 'LATE', label: 'Late transfer' },
-  { id: 'UNDERPAID', label: 'Underpaid' },
-  { id: 'OVERPAID', label: 'Overpaid' },
-  { id: 'UNMATCHED', label: 'Wrong reference' },
-  { id: 'REACTIVATED', label: 'Reactivated' },
-  { id: 'REFUNDED', label: 'Refunded' },
-  { id: 'ALL', label: 'All transactions' },
-];
+const formatVnd = (val) =>
+  `${new Intl.NumberFormat('vi-VN').format(Number(val) || 0)} ₫`;
 
-const REF_LABEL = { ORDER: 'Orders', ENROLLMENT: 'Packages', POS: 'Point of sale' };
+const REF_LABELS = { ENROLLMENT: 'Package', ORDER: 'Order', POS: 'Counter POS' };
 
 export const AdminReconciliationPage = () => {
   const { showToast } = useToast();
-  const [filter, setFilter] = useState('ACTION');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [resolving, setResolving] = useState(null); // { tx, action }
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [methodFilter, setMethodFilter] = useState('ALL');
+  const [selectedTx, setSelectedTx] = useState(null);
+  const [printDoc, setPrintDoc] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRows(await paymentService.getBankTransactions(filter));
+      const data = await paymentService.getAllAdminPayments();
+      setRows(Array.isArray(data) ? data : []);
     } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t load transactions.'), 'error');
+      showToast(getApiErrorMessage(err, 'Couldn’t load customer transactions.'), 'error');
     } finally {
       setLoading(false);
     }
-  }, [filter, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const openReactivate = (tx) => {
-    setResolving({ tx, action: 'REACTIVATED' });
-    setNote('');
-  };
+  const normalizedStatus = (tx) => String(tx.paymentStatus || tx.status || '').toUpperCase();
 
-  const openRefund = (tx) => {
-    setResolving({ tx, action: 'REFUNDED' });
-    setNote('');
-  };
+  const stats = useMemo(() => {
+    let paidTotal = 0;
+    let paidCount = 0;
+    let pendingCount = 0;
+    let cancelledCount = 0;
 
-  const submitResolve = async () => {
-    if (!resolving) return;
-    setSaving(true);
-    try {
-      await paymentService.resolveBankTransaction(resolving.tx.id, resolving.action, note.trim() || null);
-      showToast(
-        resolving.action === 'REFUNDED'
-          ? 'Transaction marked as refunded.'
-          : 'Package reactivated for the customer.',
-        'success'
-      );
-      setResolving(null);
-      load();
-    } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t process the transaction.'), 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+    rows.forEach((tx) => {
+      const st = normalizedStatus(tx);
+      if (st === 'PAID') {
+        paidTotal += Number(tx.amount) || 0;
+        paidCount += 1;
+      } else if (st === 'PENDING' || st === 'PENDING_PAYMENT' || st === 'UNPAID') {
+        pendingCount += 1;
+      } else {
+        cancelledCount += 1;
+      }
+    });
 
-  const canReactivate = (tx) =>
-    tx.status === 'LATE' && (tx.refType === 'ENROLLMENT' || tx.refType === 'POS');
+    return { paidTotal, paidCount, pendingCount, cancelledCount };
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    return rows.filter((tx) => {
+      const st = normalizedStatus(tx);
+      if (statusFilter === 'PAID' && st !== 'PAID') return false;
+      if (statusFilter === 'PENDING' && !['PENDING', 'PENDING_PAYMENT', 'UNPAID'].includes(st)) return false;
+      if (statusFilter === 'CLOSED' && !['CANCELLED', 'EXPIRED', 'REFUNDED'].includes(st)) return false;
+
+      if (methodFilter !== 'ALL' && String(tx.paymentMethod || '').toUpperCase() !== methodFilter) {
+        return false;
+      }
+      if (!kw) return true;
+      return [
+        tx.invoiceNo,
+        tx.paymentCode,
+        tx.description,
+        tx.customerName,
+        tx.customerEmail,
+        tx.customerPhone,
+      ].some((v) => v && String(v).toLowerCase().includes(kw));
+    });
+  }, [rows, keyword, statusFilter, methodFilter]);
+
+  const buildInvoiceDoc = (tx) => {
+    const st = normalizedStatus(tx);
+    return {
+      type: tx.refType === 'ORDER' ? 'ORDER' : 'CONTRACT',
+      code: tx.invoiceNo || tx.id,
+      paymentCode: tx.paymentCode,
+      paidAt: tx.paidAt,
+      date: tx.date,
+      customerName: tx.customerName || 'Customer',
+      customerEmail: tx.customerEmail,
+      customerPhone: tx.customerPhone,
+      paymentMethod: tx.paymentMethod,
+      paymentStatus: st,
+      isPaid: st === 'PAID',
+      statusLabel: st,
+      items: (tx.items && tx.items.length > 0)
+        ? tx.items
+        : [{ name: tx.description, quantity: 1, unitPrice: tx.amount, total: tx.amount }],
+      subtotal: Number(tx.subtotal ?? tx.amount) || 0,
+      discountAmount: Number(tx.discountAmount) || 0,
+      voucherCode: tx.voucherCode,
+      totalAmount: Number(tx.amount) || 0,
+    };
+  };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      <div className="mb-1">
-        <div className="relative z-10 space-y-3.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-rose-700" />
-            <span>SePay reconciliation · refunds</span>
+    <div className="max-w-7xl mx-auto space-y-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Customer payment ledger</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight flex items-center gap-3">
-            <Scale className="w-8 h-8 text-rose-700" /> Bank transaction reconciliation
+          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2.5 text-zinc-900">
+            <Receipt className="w-6 h-6 text-brand-700" /> All customer transactions
           </h2>
-          <p className="text-zinc-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-            Every incoming payment is recorded. Duplicate, late, underpaid, overpaid or wrong-reference
-            transfers are flagged to Admin/front desk to follow up with the customer. Packages paid late can be reactivated here.
+          <p className="text-zinc-600 text-xs sm:text-sm">
+            Unified transaction history across memberships, counter POS and supplement orders (VietQR, Cash, COD).
           </p>
         </div>
+
+        <Button variant="secondary" size="sm" onClick={load}>
+          <RefreshCw className="w-3.5 h-3.5" /> Reload
+        </Button>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            className={`shrink-0 text-xs font-bold px-3.5 py-2 rounded-full border cursor-pointer transition-colors ${
-              filter === f.id ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50'
-            }`}
+      {/* KPI Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="p-4 border-zinc-200/80">
+          <span className="text-[11px] font-bold text-zinc-500 uppercase block">Total records</span>
+          <div className="text-2xl font-extrabold text-zinc-900 mt-0.5">{rows.length}</div>
+        </Card>
+        <Card className="p-4 border-zinc-200/80 bg-green-50/40">
+          <span className="text-[11px] font-bold text-brand-700 uppercase block">Collected (Paid)</span>
+          <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">{formatVnd(stats.paidTotal)}</div>
+        </Card>
+        <Card className="p-4 border-zinc-200/80 bg-amber-50/40">
+          <span className="text-[11px] font-bold text-amber-700 uppercase block">Pending / Unpaid</span>
+          <div className="text-2xl font-extrabold text-amber-800 mt-0.5">{stats.pendingCount}</div>
+        </Card>
+        <Card className="p-4 border-zinc-200/80 bg-zinc-50/70">
+          <span className="text-[11px] font-bold text-zinc-600 uppercase block">Cancelled / Expired</span>
+          <div className="text-2xl font-extrabold text-zinc-800 mt-0.5">{stats.cancelledCount}</div>
+        </Card>
+      </div>
+
+      {/* Search + Filter */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-zinc-200/80">
+        <div className="relative w-full lg:w-80">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
+          <input
+            type="text"
+            placeholder="Search customer, phone, invoice or payment code..."
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            className="w-full bg-zinc-50 text-xs pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'ALL', label: 'All' },
+            { id: 'PAID', label: `Paid (${stats.paidCount})` },
+            { id: 'PENDING', label: `Pending (${stats.pendingCount})` },
+            { id: 'CLOSED', label: `Cancelled/Expired (${stats.cancelledCount})` },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setStatusFilter(f.id)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl cursor-pointer transition-colors ${
+                statusFilter === f.id
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-50'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+            className="bg-zinc-50 text-xs font-semibold text-zinc-800 rounded-xl border border-zinc-200 px-3 py-1.5 outline-none"
           >
-            {f.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={load}
-          className="ml-auto shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-full text-zinc-600 hover:bg-zinc-100 cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Reload
-        </button>
+            <option value="ALL">All methods</option>
+            <option value="VIETQR">VietQR</option>
+            <option value="CASH">Cash</option>
+            <option value="COD">COD</option>
+          </select>
+        </div>
       </div>
 
       {loading ? (
         <Spinner size="lg" className="my-12" />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={Inbox}
-          title={filter === 'ACTION' ? 'Nothing needs attention' : 'No transactions'}
-          description="Irregular incoming payments from the SePay webhook will show up here."
-        />
+      ) : filteredRows.length === 0 ? (
+        <Card className="p-8 border-zinc-200/80">
+          <EmptyState
+            icon={Inbox}
+            title="No matching transactions"
+            description="Try a different search keyword or filter."
+          />
+        </Card>
       ) : (
-        <div className="bg-white rounded-3xl border border-zinc-200/80 shadow-2xs overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-zinc-50 text-zinc-500 uppercase tracking-wider text-xs">
-              <tr>
-                <th className="text-left px-4 py-3">Time</th>
-                <th className="text-left px-4 py-3">Code / transfer note</th>
-                <th className="text-left px-4 py-3">Customer</th>
-                <th className="text-right px-4 py-3">Received</th>
-                <th className="text-right px-4 py-3">Excess / to resolve</th>
-                <th className="text-left px-4 py-3">Status</th>
-                <th className="text-right px-4 py-3">Resolve</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {rows.map((tx) => {
-                const st = bankTxStatus(tx.status);
-                const detected = tx.detectedStatus !== tx.status ? bankTxStatus(tx.detectedStatus) : null;
-                return (
-                  <tr key={tx.id} className="align-top hover:bg-zinc-50/60">
-                    <td className="px-4 py-3 whitespace-nowrap text-zinc-600">{formatDateTime(tx.createdAt)}</td>
-                    <td className="px-4 py-3 max-w-[240px]">
-                      <div className="font-bold text-zinc-900">{tx.paymentCode || '—'}</div>
-                      {tx.refType && (
-                        <div className="text-xs text-zinc-500">
-                          {REF_LABEL[tx.refType] || tx.refType} #{tx.refId} · payment {tx.paymentStatus}
-                          {tx.paymentAmount != null && ` · needs ${formatVnd(tx.paymentAmount)}`}
-                        </div>
-                      )}
-                      <div className="text-xs text-zinc-500 truncate" title={tx.content}>
-                        "{tx.content || ''}"
-                      </div>
-                      <div className="text-xs text-zinc-500">Transaction: {tx.gatewayTransactionId || '—'}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-zinc-800">{tx.customerName || 'Unknown'}</div>
-                      <div className="text-xs text-zinc-500">{tx.customerPhone || tx.customerEmail || ''}</div>
-                    </td>
-                    <td className="px-4 py-3 text-right font-bold text-zinc-900 whitespace-nowrap">{formatVnd(tx.amount)}</td>
-                    <td className="px-4 py-3 text-right font-bold whitespace-nowrap text-rose-700">
-                      {tx.refundAmount != null ? formatVnd(tx.refundAmount) : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full border ${st.cls}`}>
-                        {st.label}
-                      </span>
-                      {detected && <div className="text-xs text-zinc-500 mt-1">Detected: {detected.label}</div>}
-                      {tx.resolvedByName && (
-                        <div className="text-xs text-zinc-500 mt-1">
-                          {tx.resolvedByName} · {formatDateTime(tx.resolvedAt)}
-                        </div>
-                      )}
-                      {tx.note && <div className="text-xs text-zinc-500 mt-0.5 italic">"{tx.note}"</div>}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {tx.needsAction ? (
-                        <div className="flex flex-col items-end gap-1.5">
-                          {canReactivate(tx) && (
-                            <button
-                              type="button"
-                              onClick={() => openReactivate(tx)}
-                              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-green-50 text-green-800 border border-green-200 hover:bg-green-100 cursor-pointer whitespace-nowrap"
-                            >
-                              <BadgeCheck className="w-3.5 h-3.5" /> Reactivate package
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => openRefund(tx)}
-                            className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 cursor-pointer whitespace-nowrap"
-                          >
-                            Refunded
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-zinc-500">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Card className="p-4 sm:p-6 border-zinc-200/80">
+          <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-zinc-100 text-zinc-500 uppercase font-semibold">
+                  <th className="pb-3 pr-4 whitespace-nowrap">Time</th>
+                  <th className="pb-3 px-3 whitespace-nowrap">Invoice / Code</th>
+                  <th className="pb-3 px-3 whitespace-nowrap">Customer</th>
+                  <th className="pb-3 px-3 whitespace-nowrap">Description</th>
+                  <th className="pb-3 px-3 whitespace-nowrap">Method</th>
+                  <th className="pb-3 pl-3 pr-8 whitespace-nowrap text-right">Amount</th>
+                  <th className="pb-3 pl-4 pr-3 whitespace-nowrap">Status</th>
+                  <th className="pb-3 pl-3 whitespace-nowrap text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 text-zinc-700 font-medium">
+                {filteredRows.map((tx, i) => {
+                  const st = normalizedStatus(tx);
+                  return (
+                    <tr key={`${tx.id}-${tx.paymentCode || i}`} className="hover:bg-zinc-50/60">
+                      <td className="py-3 pr-4 whitespace-nowrap text-zinc-600">
+                        {tx.date ? formatDateTime(tx.date) : '—'}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="font-bold text-zinc-900 block">{tx.invoiceNo || tx.id}</span>
+                        {tx.paymentCode && <span className="text-[11px] text-zinc-500">{tx.paymentCode}</span>}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span className="font-bold text-zinc-900 block">{tx.customerName || 'Unknown'}</span>
+                        <span className="text-[11px] text-zinc-500">{tx.customerPhone || tx.customerEmail || '—'}</span>
+                      </td>
+                      <td className="py-3 px-3 max-w-[220px]">
+                        <span className="text-[11px] font-bold uppercase text-brand-700 mr-1.5">
+                          [{REF_LABELS[tx.refType] || tx.refType}]
+                        </span>
+                        <span className="truncate block" title={tx.description}>{tx.description}</span>
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">{formatPaymentMethodLabel(tx.paymentMethod)}</td>
+                      <td className="py-3 pl-3 pr-8 text-right font-extrabold text-zinc-900 whitespace-nowrap">
+                        {formatVnd(tx.amount)}
+                      </td>
+                      <td className="py-3 pl-4 pr-3 whitespace-nowrap">
+                        <Badge size="sm" status={st}>{st}</Badge>
+                      </td>
+                      <td className="py-3 pl-3 text-right whitespace-nowrap space-x-1.5">
+                        <button
+                          type="button"
+                          title="View details"
+                          onClick={() => setSelectedTx(tx)}
+                          className="w-8 h-8 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100 inline-flex items-center justify-center text-zinc-700 cursor-pointer"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Print invoice"
+                          onClick={() => setPrintDoc(buildInvoiceDoc(tx))}
+                          className="w-8 h-8 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-100 inline-flex items-center justify-center text-zinc-700 cursor-pointer"
+                        >
+                          <Printer className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
 
+      {/* Detail Modal */}
       <Modal
-        isOpen={Boolean(resolving)}
-        onClose={() => !saving && setResolving(null)}
-        title={resolving?.action === 'REFUNDED' ? 'Confirm refund' : 'Reactivate package'}
+        isOpen={Boolean(selectedTx)}
+        onClose={() => setSelectedTx(null)}
+        title={selectedTx ? `Transaction · ${selectedTx.invoiceNo || selectedTx.id}` : 'Transaction details'}
+        maxWidth="max-w-lg"
         footer={
-          <>
-            <Button variant="secondary" onClick={() => setResolving(null)} disabled={saving}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={submitResolve} disabled={saving}>
-              {saving ? 'Saving...' : 'Confirm'}
-            </Button>
-          </>
+          selectedTx && (
+            <>
+              <Button variant="primary" size="sm" onClick={() => setPrintDoc(buildInvoiceDoc(selectedTx))}>
+                <Printer className="w-3.5 h-3.5" /> Print invoice
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setSelectedTx(null)}>Close</Button>
+            </>
+          )
         }
       >
-        {resolving && (
-          <div className="space-y-3 text-sm text-zinc-700">
-            {resolving.action === 'REFUNDED' ? (
-              <p>
-                Confirm refund of{' '}
-                <strong>{formatVnd(resolving.tx.refundAmount ?? resolving.tx.amount)}</strong> for transaction{' '}
-                <strong>{resolving.tx.paymentCode || resolving.tx.gatewayTransactionId || `#${resolving.tx.id}`}</strong>.
-              </p>
-            ) : (
-              <p>
-                Record <strong>{formatVnd(resolving.tx.amount)}</strong> for code{' '}
-                <strong>{resolving.tx.paymentCode}</strong> and reactivate the customer’s package.
-              </p>
-            )}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Note (contact person, what was discussed...)
-              </label>
-              <textarea
-                rows={3}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={1000}
-                className="w-full bg-white text-sm rounded-xl border border-zinc-200 p-3 outline-none focus:border-brand-500"
-              />
+        {selectedTx && (
+          <div className="space-y-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-1.5">
+              <div className="flex justify-between"><span>Customer:</span><strong>{selectedTx.customerName || 'Unknown'}</strong></div>
+              <div className="flex justify-between"><span>Contact:</span><span>{selectedTx.customerPhone || selectedTx.customerEmail || '—'}</span></div>
+              <div className="flex justify-between"><span>Payment code:</span><strong>{selectedTx.paymentCode || '—'}</strong></div>
+              <div className="flex justify-between"><span>Method:</span><strong>{formatPaymentMethodLabel(selectedTx.paymentMethod)}</strong></div>
+              <div className="flex justify-between items-center">
+                <span>Status:</span>
+                <Badge size="sm" status={normalizedStatus(selectedTx)}>{normalizedStatus(selectedTx)}</Badge>
+              </div>
+              <div className="flex justify-between"><span>Time:</span><span>{selectedTx.date ? formatDateTime(selectedTx.date) : '—'}</span></div>
+            </div>
+            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 space-y-1.5">
+              <p className="font-bold text-zinc-900">{selectedTx.description}</p>
+              <div className="flex justify-between text-zinc-600">
+                <span>Subtotal</span>
+                <span>{formatVnd(selectedTx.subtotal ?? selectedTx.amount)}</span>
+              </div>
+              {Number(selectedTx.discountAmount) > 0 && (
+                <div className="flex justify-between text-green-700">
+                  <span>Discount {selectedTx.voucherCode ? `(${selectedTx.voucherCode})` : ''}</span>
+                  <span>-{formatVnd(selectedTx.discountAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-extrabold text-zinc-900 pt-1.5 border-t border-zinc-100">
+                <span>Total</span>
+                <span className="text-brand-700">{formatVnd(selectedTx.amount)}</span>
+              </div>
             </div>
           </div>
         )}
       </Modal>
+
+      <PrintableInvoiceModal isOpen={!!printDoc} onClose={() => setPrintDoc(null)} doc={printDoc} />
     </div>
-  );
+  );  
 };
 
 export default AdminReconciliationPage;

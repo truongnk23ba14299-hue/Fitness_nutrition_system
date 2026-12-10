@@ -45,6 +45,11 @@ export const productService = {
     const response = await api.put(`/api/admin/products/${id}/stock`, { additionalStock });
     return response.data;
   },
+
+    adminUpdateProductStatus: async (id, status) => {
+    const response = await api.put(`/api/admin/products/${id}/status`, { status });
+    return response.data;
+  },
 };
 
 export default productService;

@@ -218,175 +218,180 @@ export const AdminReportsPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      {/* Hero Banner Block: Theme Indigo & Violet Phân Tích Doanh Thu */}
-      <div className="mb-1">
+    <div className="max-w-7xl mx-auto space-y-3.5">
+      {/* Compact Single-Row Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight leading-tight text-zinc-900">
+            Analytics <span className="text-brand-700">Revenue &amp; growth</span>
+          </h2>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-600 text-[11px] font-bold uppercase tracking-wider">
+            <Sparkles className="w-3 h-3 text-brand-600" />
+            <span>Club performance</span>
+          </span>
+        </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-50 border border-zinc-200 text-zinc-600 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-zinc-600" />
-              <span>Business &amp; club performance analytics</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-              Analytics{' '}
-              <span className="text-brand-700">
-                Revenue &amp; growth
-              </span>
-            </h2>
-            <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Cash flow from activated packages, orders paid via SePay VietQR/COD, and member renewal rate.
-            </p>
-          </div>
-
-          <div className="shrink-0 flex flex-col sm:flex-row gap-3">
-            <label className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white border border-zinc-200 text-xs font-bold text-zinc-900">
-              <Calendar className="w-4 h-4 text-zinc-600" />
-              <span className="sr-only">Report period</span>
-              <select
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-                className="bg-transparent outline-none cursor-pointer text-zinc-900 font-bold"
-              >
-                {periodOptions.map((o) => (
-                  <option key={o.value} value={o.value} className="text-zinc-900">
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white hover:bg-zinc-50 text-zinc-900 font-bold text-xs border border-zinc-200 transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-lg hover:border-zinc-200 hover:text-zinc-700"
+        <div className="shrink-0 flex items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-bold text-zinc-900">
+            <Calendar className="w-3.5 h-3.5 text-zinc-600" />
+            <span className="sr-only">Report period</span>
+            <select
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              className="bg-transparent outline-none cursor-pointer text-zinc-900 font-bold"
             >
-              <Download className="w-4 h-4 text-zinc-600 stroke-[2.2]" />
-              <span>Export Excel report</span>
-            </button>
-          </div>
+              {periodOptions.map((o) => (
+                <option key={o.value} value={o.value} className="text-zinc-900">
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-zinc-50 text-zinc-900 font-bold text-xs border border-zinc-200 transition-colors active:scale-[0.98] cursor-pointer shadow-2xs"
+          >
+            <Download className="w-3.5 h-3.5 text-zinc-600 stroke-[2.2]" />
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5 border-zinc-200/80 bg-green-50/40">
-          <span className="text-xs font-bold text-brand-700 uppercase tracking-wider block">Package revenue</span>
-          <div className="text-2xl font-extrabold text-zinc-900 mt-1">{totals.total ? formatPercent(packageShare) : '—'}</div>
-          <span className="text-xs text-brand-700 mt-0.5 block">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="p-3.5 border-zinc-200/80 bg-green-50/40">
+          <span className="text-[11px] font-bold text-brand-700 uppercase tracking-wider block">Package revenue</span>
+          <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">{totals.total ? formatPercent(packageShare) : '—'}</div>
+          <span className="text-[11px] text-brand-700 mt-0.5 block truncate">
             {formatCompactVND(totals.packages)} ₫ • {packageCount} contracts
           </span>
         </Card>
 
-        <Card className="p-5 border-zinc-200/80 bg-zinc-50/40">
-          <span className="text-xs font-bold text-zinc-700 uppercase tracking-wider block">Supplements &amp; whey</span>
-          <div className="text-2xl font-extrabold text-zinc-800 mt-1">{totals.total ? formatPercent(productShare) : '—'}</div>
-          <span className="text-xs text-zinc-700 mt-0.5 block">
+        <Card className="p-3.5 border-zinc-200/80 bg-zinc-50/40">
+          <span className="text-[11px] font-bold text-zinc-700 uppercase tracking-wider block">Supplements &amp; whey</span>
+          <div className="text-xl sm:text-2xl font-extrabold text-zinc-800 mt-0.5">{totals.total ? formatPercent(productShare) : '—'}</div>
+          <span className="text-[11px] text-zinc-700 mt-0.5 block truncate">
             {formatCompactVND(totals.products)} ₫ • {productCount} orders
           </span>
         </Card>
 
-        <Card className="p-5 border-zinc-200/80 bg-blue-50/40">
-          <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block">Period revenue</span>
-          <div className="text-2xl font-extrabold text-blue-800 mt-1 truncate" title={formatVND(totals.total)}>
+        <Card className="p-3.5 border-zinc-200/80 bg-blue-50/40">
+          <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider block">Period revenue</span>
+          <div className="text-xl sm:text-2xl font-extrabold text-blue-800 mt-0.5 truncate" title={formatVND(totals.total)}>
             {formatVND(totals.total)}
           </div>
-          <span className={`text-xs mt-0.5 block ${change !== null && change < 0 ? 'text-rose-700' : 'text-blue-700'}`}>
+          <span className={`text-[11px] mt-0.5 block truncate ${change !== null && change < 0 ? 'text-rose-700' : 'text-blue-700'}`}>
             {prevLabel
               ? change === null
-                ? `No data yet ${prevLabel} for comparison`
+                ? `No ${prevLabel} baseline`
                 : `${change >= 0 ? '+' : ''}${formatNumberVi(change, 1)}% vs ${prevLabel}`
               : `${periodEntries.length} transactions`}
           </span>
         </Card>
 
-        <Card className="p-5 border-zinc-200/80 bg-amber-50/40">
-          <span className="text-xs font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
+        <Card className="p-3.5 border-zinc-200/80 bg-amber-50/40">
+          <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
             <Repeat className="w-3 h-3" /> Renewal rate
           </span>
-          <div className="text-2xl font-extrabold text-amber-800 mt-1">
+          <div className="text-xl sm:text-2xl font-extrabold text-amber-800 mt-0.5">
             {renewal.rate === null ? '—' : formatPercent(renewal.rate)}
           </div>
-          <span className="text-xs text-amber-700 mt-0.5 block">
-            {renewal.renewed}/{renewal.members} members with 2 or more packages
+          <span className="text-[11px] text-amber-700 mt-0.5 block truncate">
+            {renewal.renewed}/{renewal.members} members renewed
           </span>
         </Card>
       </div>
 
-      {/* Cơ cấu doanh thu */}
-      <Card className="p-6 border-zinc-200/80 space-y-4">
-        <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-          <PieChart className="w-4 h-4 text-zinc-600" /> Revenue mix ({periodLabel})
-        </h3>
-        {totals.total > 0 ? (
-          <>
-            <div
-              className="h-4 w-full rounded-full overflow-hidden bg-zinc-100 flex"
-              role="img"
-              aria-label={`Packages ${formatPercent(packageShare)}, supplements ${formatPercent(productShare)}`}
-            >
-              <div className="h-full bg-brand-500 transition-all" style={{ width: `${packageShare}%` }} />
-              <div className="h-full bg-ink transition-all" style={{ width: `${productShare}%` }} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="flex items-center justify-between rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3">
-                <span className="inline-flex items-center gap-2 font-semibold text-zinc-700">
-                  <span className="w-3 h-3 rounded bg-brand-500 " /> Gym packages
-                </span>
-                <span className="font-extrabold text-zinc-900">
-                  {formatVND(totals.packages)}{' '}
-                  <span className="text-zinc-500 font-semibold">({formatPercent(packageShare)})</span>
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3">
-                <span className="inline-flex items-center gap-2 font-semibold text-zinc-700">
-                  <span className="w-3 h-3 rounded bg-ink" /> Supplements
-                </span>
-                <span className="font-extrabold text-zinc-900">
-                  {formatVND(totals.products)}{' '}
-                  <span className="text-zinc-500 font-semibold">({formatPercent(productShare)})</span>
-                </span>
-              </div>
-            </div>
-          </>
-        ) : (
-          <p className="text-sm text-zinc-500 text-center py-4">No revenue in {periodLabel}.</p>
-        )}
-      </Card>
-
-      {/* Biểu đồ doanh thu theo tháng */}
-      <Card className="p-6 border-zinc-200/80 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-            <BarChart2 className="w-4 h-4 text-brand-600" /> Monthly revenue –{' '}
-            {periodLabel.charAt(0).toUpperCase() + periodLabel.slice(1)}
-          </h3>
-          <div className="flex flex-wrap gap-2 text-xs font-semibold">
-            <span className="px-2.5 py-1 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-600">
-              Avg/month: {formatCompactVND(avgPerMonth)} ₫
-            </span>
-            {bestMonth && (
-              <span className="px-2.5 py-1 rounded-lg bg-green-50 border border-green-200 text-green-700">
-                Peak: {bestMonth.fullLabel} ({formatCompactVND(bestMonth.total)} ₫)
-              </span>
+      {/* Side-by-Side Analytics: Revenue Mix (4/12) & Monthly Chart (8/12) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        <Card className="lg:col-span-4 p-4 border-zinc-200/80 flex flex-col justify-between gap-3">
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2 border-b border-zinc-100 pb-2">
+              <PieChart className="w-4 h-4 text-zinc-600" /> Revenue mix ({periodLabel})
+            </h3>
+            {totals.total > 0 ? (
+              <>
+                <div
+                  className="h-3.5 w-full rounded-full overflow-hidden bg-zinc-100 flex"
+                  role="img"
+                  aria-label={`Packages ${formatPercent(packageShare)}, supplements ${formatPercent(productShare)}`}
+                >
+                  <div className="h-full bg-brand-500 transition-all" style={{ width: `${packageShare}%` }} />
+                  <div className="h-full bg-ink transition-all" style={{ width: `${productShare}%` }} />
+                </div>
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5">
+                    <span className="inline-flex items-center gap-2 font-semibold text-zinc-700 shrink-0">
+                      <span className="w-2.5 h-2.5 rounded bg-brand-500" /> Gym packages
+                    </span>
+                    <span className="font-extrabold text-zinc-900 text-right truncate">
+                      {formatVND(totals.packages)}{' '}
+                      <span className="text-zinc-500 font-semibold">({formatPercent(packageShare)})</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5">
+                    <span className="inline-flex items-center gap-2 font-semibold text-zinc-700 shrink-0">
+                      <span className="w-2.5 h-2.5 rounded bg-ink" /> Supplements
+                    </span>
+                    <span className="font-extrabold text-zinc-900 text-right truncate">
+                      {formatVND(totals.products)}{' '}
+                      <span className="text-zinc-500 font-semibold">({formatPercent(productShare)})</span>
+                    </span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-zinc-500 text-center py-6">No revenue in {periodLabel}.</p>
             )}
           </div>
-        </div>
 
-        <BarChart
-          data={monthly}
-          xKey="label"
-          stacked
-          height={300}
-          highlightIndex={currentMonthIdx >= 0 ? currentMonthIdx : null}
-          tooltipLabel={(item) => item.fullLabel}
-          showValues={monthly.length <= 12}
-          emptyText={`No revenue in ${periodLabel}.`}
-          series={[
-            { key: 'packages', label: 'Packages', color: '#F97316' },
-            { key: 'products', label: 'Supplements', color: '#111418' },
-          ]}
-        />
-      </Card>
+          <div className="pt-2.5 border-t border-zinc-100 grid grid-cols-2 gap-2 text-[11px]">
+            <div className="rounded-lg bg-zinc-50 px-2.5 py-2 border border-zinc-100">
+              <span className="text-zinc-500 block">Transactions</span>
+              <span className="font-bold text-zinc-900">{packageCount + productCount}</span>
+            </div>
+            <div className="rounded-lg bg-zinc-50 px-2.5 py-2 border border-zinc-100">
+              <span className="text-zinc-500 block">Months tracked</span>
+              <span className="font-bold text-zinc-900">{monthly.length}</span>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-8 p-4 border-zinc-200/80 flex flex-col justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-2">
+            <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
+              <BarChart2 className="w-4 h-4 text-brand-600" /> Monthly revenue –{' '}
+              {periodLabel.charAt(0).toUpperCase() + periodLabel.slice(1)}
+            </h3>
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span className="px-2 py-0.5 rounded-md bg-zinc-50 border border-zinc-200 text-zinc-600">
+                Avg/mo: {formatCompactVND(avgPerMonth)} ₫
+              </span>
+              {bestMonth && (
+                <span className="px-2 py-0.5 rounded-md bg-green-50 border border-green-200 text-green-700">
+                  Peak: {bestMonth.fullLabel} ({formatCompactVND(bestMonth.total)} ₫)
+                </span>
+              )}
+            </div>
+          </div>
+
+          <BarChart
+            data={monthly}
+            xKey="label"
+            stacked
+            height={235}
+            highlightIndex={currentMonthIdx >= 0 ? currentMonthIdx : null}
+            tooltipLabel={(item) => item.fullLabel}
+            showValues={monthly.length <= 12}
+            emptyText={`No revenue in ${periodLabel}.`}
+            series={[
+              { key: 'packages', label: 'Packages', color: '#F97316' },
+              { key: 'products', label: 'Supplements', color: '#111418' },
+            ]}
+          />
+        </Card>
+      </div>
     </div>
   );
 };
