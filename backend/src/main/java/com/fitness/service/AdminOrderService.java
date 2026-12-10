@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -23,8 +25,31 @@ public class AdminOrderService {
     private final SePayPaymentService sePayPaymentService;
     private final VoucherService voucherService;
 
-    // ==== Minh Quang: Admin quản lý xử lý đơn hàng của học viên ====
-    // Dùng chung model Order của tuantinhte17-droid (confirm/ship/deliver/complete/cancel)
+    private static final Map<Order.OrderStatus, Set<Order.OrderStatus>> ALLOWED_TRANSITIONS = Map.of(
+            Order.OrderStatus.PENDING, Set.of(
+                    Order.OrderStatus.CONFIRMED,
+                    Order.OrderStatus.CANCELLED
+            ),
+            Order.OrderStatus.CONFIRMED, Set.of(
+                    Order.OrderStatus.PENDING,
+                    Order.OrderStatus.SHIPPING,
+                    Order.OrderStatus.CANCELLED
+            ),
+            Order.OrderStatus.SHIPPING, Set.of(
+                    Order.OrderStatus.CONFIRMED,
+                    Order.OrderStatus.DELIVERED,
+                    Order.OrderStatus.COMPLETED
+            ),
+            Order.OrderStatus.DELIVERED, Set.of(
+                    Order.OrderStatus.SHIPPING,
+                    Order.OrderStatus.COMPLETED
+            ),
+            Order.OrderStatus.COMPLETED, Set.of(
+                    Order.OrderStatus.SHIPPING,
+                    Order.OrderStatus.DELIVERED
+            ),
+            Order.OrderStatus.CANCELLED, Set.of()
+    );
 
     // Xem toàn bộ đơn hàng trong phòng gym (lọc theo PENDING, COMPLETED,...)
     @Transactional(readOnly = true)
@@ -43,8 +68,8 @@ public class AdminOrderService {
         return AdminOrderResponse.fromEntity(findOrThrow(id));
     }
 
-    // Duyệt đơn hàng: PENDING -> CONFIRMED -> SHIPPING -> COMPLETED / CANCELLED
-        @Transactional
+    // Duyệt đơn hàng: tiến từng bước hoặc lùi 1 bước về trạng thái trước đó
+    @Transactional
     public AdminOrderResponse updateOrderStatus(Long id, Order.OrderStatus target) {
         Order order = orderRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
@@ -52,6 +77,13 @@ public class AdminOrderService {
         Order.OrderStatus oldStatus = order.getOrderStatus();
         if (oldStatus == target) {
             throw new IllegalArgumentException("Đơn hàng đã ở trạng thái " + target);
+        }
+
+        Set<Order.OrderStatus> allowed = ALLOWED_TRANSITIONS.getOrDefault(oldStatus, Set.of());
+        if (!allowed.contains(target)) {
+            throw new IllegalArgumentException(
+                    "Không thể chuyển đơn hàng về " + target + " từ trạng thái " + oldStatus
+            );
         }
 
         if (target == Order.OrderStatus.CANCELLED) {
@@ -71,20 +103,6 @@ public class AdminOrderService {
                     : Order.PaymentStatus.UNPAID);
             voucherService.releaseVoucher(order.getVoucherCode());
             return AdminOrderResponse.fromEntity(orderRepository.save(order));
-        }
-
-        // Nếu khôi phục từ CANCELLED sang trạng thái hoạt động -> trừ lại tồn kho
-        if (oldStatus == Order.OrderStatus.CANCELLED) {
-            productRepository.findAllByOrderIdForUpdate(order.getId());
-            try {
-                order.getItems().forEach(i -> i.getProduct().decreaseStock(i.getQuantity()));
-            } catch (IllegalArgumentException ex) {
-                throw new IllegalArgumentException("Không đủ tồn kho để khôi phục đơn hàng: " + ex.getMessage());
-            }
-            if ("COD".equalsIgnoreCase(order.getPaymentMethod())
-                    && order.getPaymentStatus() == Order.PaymentStatus.REFUNDED) {
-                order.setPaymentStatus(Order.PaymentStatus.UNPAID);
-            }
         }
 
         order.setOrderStatus(target);
@@ -112,7 +130,8 @@ public class AdminOrderService {
 
         return AdminOrderResponse.fromEntity(orderRepository.save(order));
     }
-        private Order findOrThrow(Long id) {
+
+    private Order findOrThrow(Long id) {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
     }
