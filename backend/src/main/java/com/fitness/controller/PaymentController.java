@@ -91,4 +91,10 @@ public class PaymentController {
     ) {
         return ResponseEntity.ok(sePayPaymentService.simulatePaidForDev(paymentCode));
     }
+
+    @GetMapping("/admin/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<PaymentHistoryResponse>> getAllPaymentsForAdmin() {
+        return ResponseEntity.ok(paymentService.getAllPaymentHistoryForAdmin());
+    }
 }

@@ -44,35 +44,50 @@ public class AdminOrderService {
     }
 
     // Duyệt đơn hàng: PENDING -> CONFIRMED -> SHIPPING -> COMPLETED / CANCELLED
-    // Đi qua các domain method có sẵn của Order (confirm/ship/deliver/complete/cancel)
-    // cancel() sẽ tự hoàn lại tồn kho cho từng sản phẩm trong đơn
-    @Transactional
+        @Transactional
     public AdminOrderResponse updateOrderStatus(Long id, Order.OrderStatus target) {
-        // Khóa dòng đơn: lệnh đổi trạng thái thứ 2 phải chờ lệnh đầu commit rồi đọc trạng thái mới
         Order order = orderRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
 
-        if (order.getOrderStatus() == target) {
+        Order.OrderStatus oldStatus = order.getOrderStatus();
+        if (oldStatus == target) {
             throw new IllegalArgumentException("Đơn hàng đã ở trạng thái " + target);
         }
 
-        try {
-            switch (target) {
-                case CONFIRMED -> order.confirm();
-                case SHIPPING -> order.ship();
-                case DELIVERED -> order.deliver();
-                case COMPLETED -> order.complete();
-                case CANCELLED -> {
-                    // Khóa sản phẩm trước khi hoàn kho, tránh ghi đè tồn kho của đơn đặt song song
-                    productRepository.findAllByOrderIdForUpdate(order.getId());
-                    order.cancel();
-                }
-                case PENDING -> throw new IllegalArgumentException("Không thể chuyển đơn hàng về PENDING");
-            }
-        } catch (IllegalStateException e) {
-            // Trả 400 thay vì 500 khi luồng chuyển trạng thái không hợp lệ
-            throw new IllegalArgumentException(e.getMessage());
+        if (target == Order.OrderStatus.CANCELLED) {
+            productRepository.findAllByOrderIdForUpdate(order.getId());
+            order.getItems().forEach(i -> i.getProduct().increaseStock(i.getQuantity()));
+            order.setOrderStatus(Order.OrderStatus.CANCELLED);
+
+            paymentRepository.findTopByRefTypeAndRefIdOrderByCreatedAtDesc("ORDER", order.getId())
+                    .ifPresent(payment -> {
+                        if ("PENDING".equals(payment.getStatus())) {
+                            payment.setStatus("CANCELLED");
+                            paymentRepository.save(payment);
+                        }
+                    });
+            order.setPaymentStatus(order.getPaymentStatus() == Order.PaymentStatus.PAID
+                    ? Order.PaymentStatus.REFUNDED
+                    : Order.PaymentStatus.UNPAID);
+            voucherService.releaseVoucher(order.getVoucherCode());
+            return AdminOrderResponse.fromEntity(orderRepository.save(order));
         }
+
+        // Nếu khôi phục từ CANCELLED sang trạng thái hoạt động -> trừ lại tồn kho
+        if (oldStatus == Order.OrderStatus.CANCELLED) {
+            productRepository.findAllByOrderIdForUpdate(order.getId());
+            try {
+                order.getItems().forEach(i -> i.getProduct().decreaseStock(i.getQuantity()));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Không đủ tồn kho để khôi phục đơn hàng: " + ex.getMessage());
+            }
+            if ("COD".equalsIgnoreCase(order.getPaymentMethod())
+                    && order.getPaymentStatus() == Order.PaymentStatus.REFUNDED) {
+                order.setPaymentStatus(Order.PaymentStatus.UNPAID);
+            }
+        }
+
+        order.setOrderStatus(target);
 
         if (target == Order.OrderStatus.COMPLETED && order.getPaymentStatus() != Order.PaymentStatus.PAID) {
             order.setPaymentStatus(Order.PaymentStatus.PAID);
@@ -89,26 +104,15 @@ public class AdminOrderService {
                 sePayPaymentService.createImmediatePaidPayment(
                         order.getUser(), "ORDER", order.getId(), order.getTotalAmount(), method, null);
             }
-        }
-
-        if (target == Order.OrderStatus.CANCELLED) {
-            paymentRepository.findTopByRefTypeAndRefIdOrderByCreatedAtDesc("ORDER", order.getId())
-                    .ifPresent(payment -> {
-                        if ("PENDING".equals(payment.getStatus())) {
-                            payment.setStatus("CANCELLED");
-                            paymentRepository.save(payment);
-                        }
-                    });
-            order.setPaymentStatus(order.getPaymentStatus() == Order.PaymentStatus.PAID
-                    ? Order.PaymentStatus.REFUNDED
-                    : Order.PaymentStatus.UNPAID);
-            voucherService.releaseVoucher(order.getVoucherCode());
+        } else if (oldStatus == Order.OrderStatus.COMPLETED
+                && target != Order.OrderStatus.COMPLETED
+                && "COD".equalsIgnoreCase(order.getPaymentMethod())) {
+            order.setPaymentStatus(Order.PaymentStatus.UNPAID);
         }
 
         return AdminOrderResponse.fromEntity(orderRepository.save(order));
     }
-
-    private Order findOrThrow(Long id) {
+        private Order findOrThrow(Long id) {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
     }

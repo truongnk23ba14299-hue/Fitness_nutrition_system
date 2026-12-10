@@ -77,10 +77,17 @@ public class PackageDetailService {
                         "Không tìm thấy gói tập với ID: " + id
                 ));
 
-        pkg.setIsActive(false);
-        repository.save(pkg);
+        long enrollmentCount = enrollmentRepository.countByWorkoutPackageId(id);
+        if (enrollmentCount > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa vĩnh viễn gói tập đã có " + enrollmentCount
+                            + " lượt đăng ký. Hãy chuyển trạng thái sang Inactive để ẩn bán."
+            );
+        }
 
-        return new PackageDeleteResponse("Đã ẩn/xóa gói tập thành công", id);
+        repository.delete(pkg);
+        return new PackageDeleteResponse("Đã xóa gói tập vĩnh viễn thành công", id);
     }
 
     @Transactional(readOnly = true)

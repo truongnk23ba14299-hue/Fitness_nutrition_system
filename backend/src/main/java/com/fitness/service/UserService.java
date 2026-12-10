@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -169,7 +172,7 @@ public class UserService {
         userRepository.save(user);
     }
 
-     // 4. ADMIN: XEM DANH SÁCH USER (ĐÃ LỌC BỎ CÁC TRƯỜNG RIÊNG TƯ NHẠY CẢM)
+         // 4. ADMIN: XEM DANH SÁCH USER
     public List<UserManagementResponse> getAllUsersForAdmin(String role, String keyword) {
         List<User> users = userRepository.findAll();
 
@@ -185,20 +188,10 @@ public class UserService {
                     String kw = keyword.trim().toLowerCase();
                     return (u.getFullName() != null && u.getFullName().toLowerCase().contains(kw)) ||
                            (u.getEmail() != null && u.getEmail().toLowerCase().contains(kw)) ||
+                           (u.getActualUsername() != null && u.getActualUsername().toLowerCase().contains(kw)) ||
                            (u.getPhone() != null && u.getPhone().toLowerCase().contains(kw));
                 })
-                .map(u -> new UserManagementResponse(
-                        u.getId(),
-                        u.getFullName(),
-                        u.getEmail(),
-                        u.getRole(),
-                        u.getStatus() != null ? u.getStatus() : "ACTIVE",
-                        u.getPhone(),
-                        u.getCreatedAt(),
-                        u.getHeightCm(),
-                        u.getWeightKg(),
-                        u.getAvatarUrl()
-                ))
+                .map(this::toManagementResponse)
                 .toList();
     }
 
@@ -233,18 +226,139 @@ public class UserService {
 
         user.setStatus(request.status().toUpperCase());
         User updated = userRepository.save(user);
+        return toManagementResponse(updated);
+    }
 
+    // 6. ADMIN: CẬP NHẬT TOÀN BỘ THÔNG TIN, TÀI KHOẢN & MẬT KHẨU USER
+    @Transactional
+    public UserManagementResponse updateUserByAdmin(Long id, AdminUpdateUserRequest request, String actorLoginId) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng với ID: " + id));
+
+        User actor = (actorLoginId != null && !actorLoginId.isBlank())
+                ? userRepository.findByLoginId(actorLoginId).orElse(null)
+                : null;
+
+        String normalizedRole = request.role().trim().toUpperCase(Locale.ROOT);
+        if (!normalizedRole.startsWith("ROLE_")) {
+            normalizedRole = "ROLE_" + normalizedRole;
+        }
+        if (!Set.of("ROLE_CLIENT", "ROLE_TRAINER", "ROLE_STAFF", "ROLE_ADMIN").contains(normalizedRole)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vai trò không hợp lệ!");
+        }
+
+        String normalizedStatus = request.status().trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("ACTIVE", "LOCKED").contains(normalizedStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái chỉ có thể là ACTIVE hoặc LOCKED!");
+        }
+
+        if (actor != null && actor.getId().equals(user.getId())) {
+            if ("LOCKED".equals(normalizedStatus)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự khóa tài khoản của chính mình!");
+            }
+            if (!"ROLE_ADMIN".equals(normalizedRole)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự hạ quyền Admin của chính mình!");
+            }
+        }
+        if ("ROLE_ADMIN".equals(normalizedRole) && "LOCKED".equals(normalizedStatus)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể khóa tài khoản Quản trị viên (ADMIN)!");
+        }
+
+        String nextEmail = (request.email() == null || request.email().isBlank())
+                ? null
+                : request.email().trim().toLowerCase(Locale.ROOT);
+        String nextUsername = (request.username() == null || request.username().isBlank())
+                ? null
+                : request.username().trim();
+        String nextPhone = (request.phone() == null || request.phone().isBlank())
+                ? null
+                : PhoneNumbers.requireValid(request.phone());
+
+        if (nextEmail == null && nextPhone == null && nextUsername == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản phải có ít nhất Email, Username hoặc Số điện thoại!");
+        }
+
+        if (nextEmail != null) {
+            userRepository.findByEmailIgnoreCase(nextEmail)
+                    .filter(other -> !other.getId().equals(id))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Email này đã được tài khoản khác sử dụng!");
+                    });
+        }
+        if (nextUsername != null) {
+            userRepository.findByUsernameIgnoreCase(nextUsername)
+                    .filter(other -> !other.getId().equals(id))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên tài khoản (username) này đã tồn tại!");
+                    });
+        }
+        if (nextPhone != null) {
+            userRepository.findByPhone(nextPhone)
+                    .filter(other -> !other.getId().equals(id))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Số điện thoại này đã được tài khoản khác sử dụng!");
+                    });
+        }
+
+        user.setFullName(request.fullName().trim());
+        user.setUsername(nextUsername);
+        user.setEmail(nextEmail);
+        user.setPhone(nextPhone);
+        user.setRole(normalizedRole);
+        user.setStatus(normalizedStatus);
+        user.setAddress(request.address() == null || request.address().isBlank() ? null : request.address().trim());
+        user.setGender(request.gender() == null || request.gender().isBlank() ? null : request.gender().trim().toUpperCase(Locale.ROOT));
+        user.setDateOfBirth(request.dateOfBirth());
+        user.setHeightCm(request.heightCm());
+        user.setWeightKg(request.weightKg());
+        user.setAvatarUrl(request.avatarUrl() == null || request.avatarUrl().isBlank() ? null : request.avatarUrl().trim());
+        user.setMedicalNote(request.medicalNote() == null || request.medicalNote().isBlank() ? null : request.medicalNote().trim());
+
+        if (request.phoneVerified() != null) {
+            boolean verified = Boolean.TRUE.equals(request.phoneVerified()) && nextPhone != null;
+            user.setPhoneVerified(verified);
+            if (verified && user.getPhoneVerifiedAt() == null) {
+                user.setPhoneVerifiedAt(LocalDateTime.now());
+            } else if (!verified) {
+                user.setPhoneVerifiedAt(null);
+            }
+        }
+
+        if (request.newPassword() != null && !request.newPassword().isBlank()) {
+            String rawPass = request.newPassword().trim();
+            if (rawPass.length() < 6) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có ít nhất 6 ký tự!");
+            }
+            user.setPassword(passwordEncoder.encode(rawPass));
+        }
+
+        if (request.mustChangePassword() != null) {
+            user.setMustChangePassword(request.mustChangePassword());
+        }
+
+        return toManagementResponse(userRepository.save(user));
+    }
+
+    private UserManagementResponse toManagementResponse(User u) {
         return new UserManagementResponse(
-                updated.getId(),
-                updated.getFullName(),
-                updated.getEmail(),
-                updated.getRole(),
-                updated.getStatus(),
-                updated.getPhone(),
-                updated.getCreatedAt(),
-                updated.getHeightCm(),
-                updated.getWeightKg(),
-                updated.getAvatarUrl()
+                u.getId(),
+                u.getFullName(),
+                u.getEmail(),
+                u.getRole(),
+                u.getStatus() != null ? u.getStatus() : "ACTIVE",
+                u.getPhone(),
+                u.getCreatedAt(),
+                u.getHeightCm(),
+                u.getWeightKg(),
+                u.getAvatarUrl(),
+                u.getActualUsername(),
+                u.getAddress(),
+                u.getGender(),
+                u.getDateOfBirth(),
+                u.getMedicalNote(),
+                u.hasVerifiedPhone(),
+                u.getAuthProvider(),
+                u.isMustChangePassword()
         );
     }
 }

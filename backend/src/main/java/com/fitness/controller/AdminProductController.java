@@ -55,4 +55,11 @@ public class AdminProductController {
             @Valid @RequestBody com.fitness.dto.UpdateStockRequest req) {
         return ResponseEntity.ok(adminProductService.addStock(id, req.additionalStock()));
     }
+
+        @PutMapping({"/api/admin/products/{id}/status", "/api/admin/product/{id}/status"})
+    public ResponseEntity<AdminProductResponse> updateProductStatus(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.ok(adminProductService.updateStatus(id, body.get("status")));
+    }
 }

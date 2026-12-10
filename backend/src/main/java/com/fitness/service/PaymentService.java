@@ -32,36 +32,53 @@ public class PaymentService {
      * ưu tiên đọc từ bảng payments (có qrUrl, expiresAt, paymentCode),
      * đồng thời giữ tương thích cho các gói CASH chờ quầy / đơn COD chưa phát sinh dòng trong payments.
      */
-    @Transactional(readOnly = true)
+        @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getMyPaymentHistory(User user) {
         if (user == null || user.getId() == null) {
             return List.of();
         }
+        return buildPaymentHistory(
+                paymentRepository.findByUserIdOrderByCreatedAtDesc(user.getId()),
+                packageEnrollmentRepository.findMyEnrollmentsWithPackage(user.getId()),
+                orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
+        );
+    }
 
-        List<PackageEnrollment> enrollments = packageEnrollmentRepository.findMyEnrollmentsWithPackage(user.getId());
+    @Transactional(readOnly = true)
+    public List<PaymentHistoryResponse> getAllPaymentHistoryForAdmin() {
+        return buildPaymentHistory(
+                paymentRepository.findAllByOrderByCreatedAtDesc(),
+                packageEnrollmentRepository.searchEnrollments(""),
+                orderRepository.findAllByOrderByCreatedAtDesc()
+        );
+    }
+
+    private List<PaymentHistoryResponse> buildPaymentHistory(
+            List<Payment> payments,
+            List<PackageEnrollment> enrollments,
+            List<Order> orders
+    ) {
         Map<Long, PackageEnrollment> enrollmentMap = new LinkedHashMap<>();
         for (PackageEnrollment e : enrollments) {
             enrollmentMap.put(e.getId(), e);
         }
 
-        List<Order> orders = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         Map<Long, Order> orderMap = new LinkedHashMap<>();
         for (Order o : orders) {
             orderMap.put(o.getId(), o);
         }
 
-        List<Payment> payments = paymentRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         Set<Long> seenEnrollmentIds = new HashSet<>();
         Set<Long> seenOrderIds = new HashSet<>();
         List<PaymentHistoryResponse> result = new ArrayList<>();
         String bankName = paymentProperties.getSepay().getBankName();
         LocalDateTime now = LocalDateTime.now();
 
-        // 1. Đọc trực tiếp từ bảng payments
         for (Payment p : payments) {
             String effectiveStatus = resolveEffectivePaymentStatus(p, now);
             LocalDateTime paymentDate = p.getPaidAt() != null ? p.getPaidAt() : p.getCreatedAt();
             BigDecimal amount = p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO;
+            User owner = p.getUser();
 
             String displayId;
             String description;
@@ -69,16 +86,20 @@ public class PaymentService {
             BigDecimal discount = BigDecimal.ZERO;
             String voucherCode = null;
             List<PaymentHistoryResponse.PaymentItemDto> items;
+            String customerName = owner != null ? owner.getFullName() : null;
+            String customerEmail = owner != null ? owner.getEmail() : null;
+            String customerPhone = owner != null ? owner.getPhone() : null;
 
             if ("ENROLLMENT".equalsIgnoreCase(p.getRefType()) || "POS".equalsIgnoreCase(p.getRefType())) {
                 PackageEnrollment e = p.getRefId() != null ? enrollmentMap.get(p.getRefId()) : null;
-                if (p.getRefId() != null) {
-                    seenEnrollmentIds.add(p.getRefId());
-                }
+                if (p.getRefId() != null) seenEnrollmentIds.add(p.getRefId());
                 String prefix = "POS".equalsIgnoreCase(p.getRefType()) ? "POS-" : "HD-";
                 displayId = prefix + (p.getRefId() != null ? p.getRefId() : p.getId());
 
                 if (e != null) {
+                    if (customerName == null && e.getUser() != null) customerName = e.getUser().getFullName();
+                    if (customerEmail == null && e.getUser() != null) customerEmail = e.getUser().getEmail();
+                    if (customerPhone == null && e.getUser() != null) customerPhone = e.getUser().getPhone();
                     String pkgTitle = (e.getWorkoutPackage() != null && e.getWorkoutPackage().getTitle() != null)
                             ? e.getWorkoutPackage().getTitle()
                             : "Gói tập Hội viên";
@@ -87,28 +108,20 @@ public class PaymentService {
                     discount = e.getDiscountAmount() != null ? e.getDiscountAmount() : BigDecimal.ZERO;
                     voucherCode = e.getVoucherCode();
                     items = List.of(PaymentHistoryResponse.PaymentItemDto.builder()
-                            .name(pkgTitle)
-                            .quantity(1)
-                            .unitPrice(subtotal)
-                            .total(subtotal)
-                            .build());
+                            .name(pkgTitle).quantity(1).unitPrice(subtotal).total(subtotal).build());
                 } else {
                     description = "Thanh toán gói tập #" + (p.getRefId() != null ? p.getRefId() : p.getId());
                     items = List.of(PaymentHistoryResponse.PaymentItemDto.builder()
-                            .name(description)
-                            .quantity(1)
-                            .unitPrice(amount)
-                            .total(amount)
-                            .build());
+                            .name(description).quantity(1).unitPrice(amount).total(amount).build());
                 }
             } else if ("ORDER".equalsIgnoreCase(p.getRefType())) {
                 Order o = p.getRefId() != null ? orderMap.get(p.getRefId()) : null;
-                if (p.getRefId() != null) {
-                    seenOrderIds.add(p.getRefId());
-                }
+                if (p.getRefId() != null) seenOrderIds.add(p.getRefId());
                 displayId = "DH-" + (p.getRefId() != null ? p.getRefId() : p.getId());
 
                 if (o != null) {
+                    if (customerName == null) customerName = o.getReceiverName();
+                    if (customerPhone == null) customerPhone = o.getPhone();
                     items = mapOrderItems(o);
                     int itemCount = items.isEmpty() ? 1 : items.size();
                     description = "Đơn hàng TPCN #" + o.getId() + " (" + itemCount + " sản phẩm)";
@@ -148,24 +161,23 @@ public class PaymentService {
                     .accountName(p.getAccountName())
                     .expiresAt(p.getExpiresAt())
                     .paidAt(p.getPaidAt())
+                    .customerName(customerName)
+                    .customerEmail(customerEmail)
+                    .customerPhone(customerPhone)
                     .build());
         }
 
-        // 2. Tương thích ngược: gói tập chưa có dòng trong payments (VD: CASH chờ thu tại quầy hoặc dữ liệu cũ)
         for (PackageEnrollment e : enrollments) {
             if (seenEnrollmentIds.contains(e.getId())) continue;
-
             BigDecimal totalPrice = e.getTotalPrice() != null ? e.getTotalPrice() : BigDecimal.ZERO;
             BigDecimal subtotal = e.getSubtotal() != null ? e.getSubtotal() : totalPrice;
             BigDecimal discount = e.getDiscountAmount() != null ? e.getDiscountAmount() : BigDecimal.ZERO;
             String pkgTitle = (e.getWorkoutPackage() != null && e.getWorkoutPackage().getTitle() != null)
                     ? e.getWorkoutPackage().getTitle()
                     : "Gói tập Hội viên";
-
             LocalDateTime paymentDate = e.getCreatedAt() != null
                     ? e.getCreatedAt()
                     : (e.getStartDate() != null ? e.getStartDate().atStartOfDay() : LocalDateTime.now());
-
             String fallbackPaymentStatus = e.getStatus() == EnrollmentStatus.PENDING_PAYMENT
                     ? "PENDING_PAYMENT"
                     : (e.getStatus() == EnrollmentStatus.CANCELLED ? "CANCELLED" : "PAID");
@@ -183,26 +195,22 @@ public class PaymentService {
                     .status(e.getStatus() != null ? e.getStatus().name() : fallbackPaymentStatus)
                     .paymentStatus(fallbackPaymentStatus)
                     .date(paymentDate)
+                    .customerName(e.getUser() != null ? e.getUser().getFullName() : null)
+                    .customerEmail(e.getUser() != null ? e.getUser().getEmail() : null)
+                    .customerPhone(e.getUser() != null ? e.getUser().getPhone() : null)
                     .items(List.of(PaymentHistoryResponse.PaymentItemDto.builder()
-                            .name(pkgTitle)
-                            .quantity(1)
-                            .unitPrice(subtotal)
-                            .total(subtotal)
-                            .build()))
+                            .name(pkgTitle).quantity(1).unitPrice(subtotal).total(subtotal).build()))
                     .build());
         }
 
-        // 3. Tương thích ngược: đơn hàng COD chưa hoàn tất (chưa tạo dòng PAID trong payments) hoặc dữ liệu cũ
         for (Order o : orders) {
             if (seenOrderIds.contains(o.getId())) continue;
-
             BigDecimal totalAmount = o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO;
             BigDecimal subtotal = o.getSubtotal() != null ? o.getSubtotal() : totalAmount;
             BigDecimal discount = o.getDiscountAmount() != null ? o.getDiscountAmount() : BigDecimal.ZERO;
             List<PaymentHistoryResponse.PaymentItemDto> items = mapOrderItems(o);
             int itemCount = items.isEmpty() ? 1 : items.size();
             LocalDateTime orderDate = o.getCreatedAt() != null ? o.getCreatedAt() : LocalDateTime.now();
-
             String fallbackPaymentStatus = o.getPaymentStatus() != null
                     ? o.getPaymentStatus().name()
                     : (o.getOrderStatus() == Order.OrderStatus.COMPLETED ? "PAID" : "UNPAID");
@@ -220,18 +228,19 @@ public class PaymentService {
                     .status(o.getOrderStatus() != null ? o.getOrderStatus().name() : fallbackPaymentStatus)
                     .paymentStatus(fallbackPaymentStatus)
                     .date(orderDate)
+                    .customerName(o.getUser() != null ? o.getUser().getFullName() : o.getReceiverName())
+                    .customerEmail(o.getUser() != null ? o.getUser().getEmail() : null)
+                    .customerPhone(o.getPhone() != null ? o.getPhone() : (o.getUser() != null ? o.getUser().getPhone() : null))
                     .items(items)
                     .build());
         }
 
-        // 4. Sắp xếp toàn bộ hóa đơn theo thời gian mới nhất lên đầu
         result.sort((a, b) -> {
             if (a.getDate() == null && b.getDate() == null) return 0;
             if (a.getDate() == null) return 1;
             if (b.getDate() == null) return -1;
             return b.getDate().compareTo(a.getDate());
         });
-
         return result;
     }
 

@@ -41,6 +41,9 @@ public class PaymentHistoryResponse {
     private String accountName;
     private LocalDateTime expiresAt;
     private LocalDateTime paidAt;
+    private String customerName;
+    private String customerEmail;
+    private String customerPhone;
 
     @Data
     @Builder

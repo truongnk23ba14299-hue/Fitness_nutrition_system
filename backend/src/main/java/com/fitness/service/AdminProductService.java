@@ -64,7 +64,28 @@ public class AdminProductService {
         // Minh Quang: API admin trả đủ thông tin dạng admin (tồn kho, trạng thái, thời gian)
         return AdminProductResponse.fromEntity(productRepository.save(product));
     }
-
+    
+        @Transactional
+    public AdminProductResponse updateStatus(Long id, String rawStatus) {
+        Product product = findOrThrow(id);
+        if (rawStatus == null || rawStatus.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái không được để trống");
+        }
+        Product.ProductStatus target;
+        try {
+            target = Product.ProductStatus.valueOf(rawStatus.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái sản phẩm không hợp lệ");
+        }
+        if (target == Product.ProductStatus.ACTIVE
+                && (product.getStockQuantity() == null || product.getStockQuantity() <= 0)) {
+            target = Product.ProductStatus.OUT_OF_STOCK;
+        }
+        product.setProductStatus(target);
+        product.setUpdatedAt(LocalDateTime.now());
+        return AdminProductResponse.fromEntity(productRepository.save(product));
+    }
+    
     @Transactional
     public void delete(Long id){
         Product product = findOrThrow(id);

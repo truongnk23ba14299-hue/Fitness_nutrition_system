@@ -1,5 +1,6 @@
 package com.fitness.controller;
 
+import com.fitness.dto.AdminUpdateUserRequest;
 import com.fitness.dto.UpdateUserStatusRequest;
 import com.fitness.dto.UserManagementResponse;
 import com.fitness.service.UserService;
@@ -36,5 +37,15 @@ public class AdminUserController {
             @Valid @RequestBody UpdateUserStatusRequest request,
             Authentication authentication) {
         return ResponseEntity.ok(userService.updateUserStatus(id, request, authentication.getName()));
+    }
+
+    // 3. PUT /api/admin/users/{id}: Chỉ ADMIN được sửa toàn bộ thông tin, tài khoản & mật khẩu
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserManagementResponse> updateUserByAdmin(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminUpdateUserRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(userService.updateUserByAdmin(id, request, authentication.getName()));
     }
 }

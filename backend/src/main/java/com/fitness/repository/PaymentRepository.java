@@ -30,4 +30,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     List<Payment> findByStatusAndExpiresAtBefore(String status, LocalDateTime now);
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"user"})
+    List<Payment> findAllByOrderByCreatedAtDesc();
 }
