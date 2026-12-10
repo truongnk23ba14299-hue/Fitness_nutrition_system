@@ -205,85 +205,78 @@ export const StaffPosPage = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Hero Banner Block: Theme Emerald & Teal POS */}
-      <div className="mb-1">
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-brand-700" />
-              <span>Till &amp; on-the-spot invoicing</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-              Sell tickets &amp;{' '}
-              <span className="text-brand-700">
-                packages at the desk (POS)
-              </span>
-            </h2>
-            <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Pick a real package from the system, apply a promo code, take cash or create a SePay VietQR code, and activate the member automatically.
-            </p>
+    <div className="max-w-7xl mx-auto space-y-4">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-[11px] font-bold uppercase tracking-wider">
+            <Sparkles className="w-3 h-3 text-brand-700" />
+            <span>Till &amp; on-the-spot invoicing</span>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={resetForm}
-            className="bg-white text-zinc-900 border-zinc-200 hover:bg-zinc-50 shrink-0"
-          >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset form
-          </Button>
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-900">
+            Sell tickets &amp;{' '}
+            <span className="text-brand-700">packages at the desk (POS)</span>
+          </h2>
         </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={resetForm}
+          className="bg-white text-zinc-900 border-zinc-200 hover:bg-zinc-50 shrink-0 self-start sm:self-auto"
+        >
+          <RotateCcw className="w-3.5 h-3.5" /> Reset form
+        </Button>
       </div>
 
       {loadingPackages ? (
         <Spinner size="lg" className="my-12" />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          {/* Left: POS Form */}
-          <div className="md:col-span-7">
-            <Card className="p-6 sm:p-8 space-y-5 border-zinc-200/90">
-              <form onSubmit={handleCheckout} className="space-y-4">
-                {/* Package Selector */}
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
-                    Choose a ticket / package *
-                  </label>
-                  {packages.length === 0 ? (
-                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-                      No packages are on sale right now.
-                    </div>
-                  ) : (
-                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                      {packages.map((p) => (
-                        <div
-                          key={p.id}
-                          onClick={() => {
-                            setSelectedPkgId(p.id);
-                            setVoucherResult(null);
-                          }}
-                          className={`p-3.5 rounded-xl border cursor-pointer transition-colors flex items-center justify-between gap-3 ${
-                            String(selectedPkgId) === String(p.id)
-                              ? 'bg-green-50 border-brand-500 ring-2 ring-brand-500/30 text-green-950'
-                              : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <span className="font-bold text-xs block truncate">{p.title}</span>
-                            <span className="text-xs text-zinc-500">{formatDurationLabel(p)}</span>
-                          </div>
-                          <span className="text-sm font-extrabold text-zinc-900 shrink-0">
-                            {formatPrice(p.price)}
-                          </span>
+        <form onSubmit={handleCheckout} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {/* Left Column (7/12): Package Grid + Customer Info */}
+          <div className="lg:col-span-7 flex flex-col">
+            <Card className="p-5 space-y-4 border-zinc-200/90 flex-1 flex flex-col justify-between">
+              {/* Package Selector (2-column grid) */}
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-2">
+                  Choose a ticket / package *
+                </label>
+                {packages.length === 0 ? (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                    No packages are on sale right now.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pr-1">
+                    {packages.map((p) => (
+                      <div
+                        key={p.id}
+                        onClick={() => {
+                          setSelectedPkgId(p.id);
+                          setVoucherResult(null);
+                        }}
+                        className={`p-3 rounded-xl border cursor-pointer transition-colors flex items-center justify-between gap-2 ${
+                          String(selectedPkgId) === String(p.id)
+                            ? 'bg-green-50 border-brand-500 ring-2 ring-brand-500/30 text-green-950'
+                            : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-bold text-xs block truncate">{p.title}</span>
+                          <span className="text-[11px] text-zinc-500">{formatDurationLabel(p)}</span>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                        <span className="text-xs sm:text-sm font-extrabold text-zinc-900 shrink-0">
+                          {formatPrice(p.price)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                {/* Customer Info */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              {/* Customer Details */}
+              <div className="space-y-3 pt-2 border-t border-zinc-100">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     label="Customer name *"
                     placeholder="Jane Nguyen"
@@ -300,7 +293,7 @@ export const StaffPosPage = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     label="Customer email (optional)"
                     type="email"
@@ -322,57 +315,107 @@ export const StaffPosPage = () => {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
+              </div>
+            </Card>
+          </div>
 
-                {/* Voucher Input */}
+          {/* Right Column (5/12): Invoice Summary + Voucher + Payment + Action */}
+          <div className="lg:col-span-5 flex flex-col">
+            <Card className="p-5 border-zinc-200/90 space-y-4 flex-1 flex flex-col justify-between">
+              <div className="space-y-3">
+                <h3 className="text-xs font-extrabold text-zinc-800 uppercase tracking-wider border-b border-zinc-100 pb-2">
+                  Desk invoice summary
+                </h3>
+
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex justify-between text-zinc-500 gap-2">
+                    <span>Service:</span>
+                    <span className="font-bold text-zinc-800 text-right truncate max-w-[230px]">
+                      {selectedPkg?.title || 'Not selected'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-zinc-500">
+                    <span>Term / VAT:</span>
+                    <span className="font-bold text-zinc-800">
+                      {formatDurationLabel(selectedPkg)} • VAT Included
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-zinc-500">
+                    <span>List price:</span>
+                    <span className="font-bold text-zinc-800">{formatPrice(basePrice)}</span>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between text-brand-700 font-semibold">
+                      <span>Voucher ({voucherResult?.voucher?.code}):</span>
+                      <span className="font-extrabold">-{formatPrice(discountAmount)}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Voucher Input moved here to balance columns */}
                 {selectedPkg && (
-                  <VoucherInput
-                    subtotal={basePrice}
-                    scope="PACKAGE"
-                    appliedResult={voucherResult}
-                    onApply={(res) => setVoucherResult(res)}
-                    onClear={() => setVoucherResult(null)}
-                  />
+                  <div className="pt-1">
+                    <VoucherInput
+                      subtotal={basePrice}
+                      scope="PACKAGE"
+                      appliedResult={voucherResult}
+                      onApply={(res) => setVoucherResult(res)}
+                      onClear={() => setVoucherResult(null)}
+                    />
+                  </div>
                 )}
+              </div>
 
+              <div className="space-y-3 pt-2 border-t border-zinc-100">
                 {/* Payment Method */}
                 <div>
                   <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
                     Payment method
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={() => setPaymentMethod('CASH')}
-                      className={`py-2.5 px-3 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`py-2 px-2.5 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer ${
                         paymentMethod === 'CASH'
                           ? 'bg-green-50 text-green-900 border-brand-500 ring-2 ring-brand-500/30'
                           : 'bg-white text-zinc-600 border-zinc-200'
                       }`}
                     >
-                      <Banknote className="w-4 h-4 text-brand-600" /> Cash at the front desk
+                      <Banknote className="w-4 h-4 text-brand-600 shrink-0" />
+                      <span className="truncate">Cash at desk</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setPaymentMethod('VIETQR')}
-                      className={`py-2.5 px-3 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer ${
+                      className={`py-2 px-2.5 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 cursor-pointer ${
                         paymentMethod === 'VIETQR'
                           ? 'bg-green-50 text-green-900 border-brand-500 ring-2 ring-brand-500/30'
                           : 'bg-white text-zinc-600 border-zinc-200'
                       }`}
                     >
-                      <QrCode className="w-4 h-4 text-blue-600" /> VietQR transfer
+                      <QrCode className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span className="truncate">VietQR transfer</span>
                     </button>
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none pt-1">
+                {/* Total Box */}
+                <div className="px-4 py-3 bg-green-50 rounded-xl border border-green-200 flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-zinc-900">Total to collect:</span>
+                  <span className="text-xl sm:text-2xl font-extrabold text-zinc-900">
+                    {formatPrice(finalPrice)}
+                  </span>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={autoCheckIn}
                     onChange={(e) => setAutoCheckIn(e.target.checked)}
                     className="w-4 h-4 rounded accent-brand-500"
                   />
-                  Check the customer in automatically once the invoice is activated
+                  Check the customer in automatically once activated
                 </label>
 
                 <Button
@@ -391,75 +434,34 @@ export const StaffPosPage = () => {
                       : 'Take cash & issue invoice'}
                   </span>
                 </Button>
-              </form>
-            </Card>
-          </div>
 
-          {/* Right: Quick POS Summary */}
-          <div className="md:col-span-5 space-y-4">
-            <Card className="p-6 border-zinc-200/90 space-y-4">
-              <h3 className="text-xs font-extrabold text-zinc-800 uppercase tracking-wider border-b border-zinc-100 pb-2">
-                Desk invoice summary
-              </h3>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-zinc-500">
-                  <span>Service:</span>
-                  <span className="font-bold text-zinc-800 text-right max-w-[200px]">
-                    {selectedPkg?.title || 'Not selected'}
-                  </span>
-                </div>
-                <div className="flex justify-between text-zinc-500">
-                  <span>Term:</span>
-                  <span className="font-bold text-zinc-800">{formatDurationLabel(selectedPkg)}</span>
-                </div>
-                <div className="flex justify-between text-zinc-500">
-                  <span>List price:</span>
-                  <span className="font-bold text-zinc-800">{formatPrice(basePrice)}</span>
-                </div>
-                {discountAmount > 0 && (
-                  <div className="flex justify-between text-brand-700 font-semibold">
-                    <span>Voucher ({voucherResult?.voucher?.code}):</span>
-                    <span className="font-extrabold">-{formatPrice(discountAmount)}</span>
+                {pendingSale?.status === 'PENDING_PAYMENT' && pendingSale?.payment && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-bold text-amber-900">
+                        {pendingSale.invoiceCode} awaiting transfer
+                      </p>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setQrModalOpen(true)}
+                      >
+                        <QrCode className="w-3.5 h-3.5" /> Reopen QR
+                      </Button>
+                    </div>
+                    {pendingSale.accountCreated && pendingSale.temporaryPassword && (
+                      <p className="text-[11px] text-zinc-800 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200">
+                        ID: <strong className="font-mono">{pendingSale.loginIdentifier}</strong> • Pass:{' '}
+                        <strong className="font-mono text-rose-700">{pendingSale.temporaryPassword}</strong>
+                      </p>
+                    )}
                   </div>
                 )}
-                <div className="flex justify-between text-zinc-500">
-                  <span>VAT:</span>
-                  <span className="font-bold text-zinc-800">Included</span>
-                </div>
               </div>
-
-              <div className="p-4 bg-green-50 rounded-2xl border border-green-200 flex items-baseline justify-between">
-                <span className="text-xs font-extrabold text-zinc-900">Total to collect:</span>
-                <span className="text-2xl font-extrabold text-zinc-900">{formatPrice(finalPrice)}</span>
-              </div>
-
-              {pendingSale?.status === 'PENDING_PAYMENT' && pendingSale?.payment && (
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-xs">
-                  <p className="font-bold text-amber-900">
-                    Transaction {pendingSale.invoiceCode} awaiting transfer
-                  </p>
-                  {pendingSale.accountCreated && pendingSale.temporaryPassword && (
-                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 space-y-1 text-zinc-800">
-                      <p className="font-bold text-amber-900">New member account created:</p>
-                      <p>Login ID: <strong className="font-mono">{pendingSale.loginIdentifier}</strong></p>
-                      <p>Temp password: <strong className="font-mono text-rose-700">{pendingSale.temporaryPassword}</strong></p>
-                    </div>
-                  )}
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setQrModalOpen(true)}
-                  >
-                    <QrCode className="w-3.5 h-3.5" /> Reopen VietQR code
-                  </Button>
-                </div>
-              )}
             </Card>
           </div>
-        </div>
+        </form>
       )}
 
       <VietQrModal

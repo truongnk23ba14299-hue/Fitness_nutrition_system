@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Calendar, CheckCircle2, Search, Sparkles, Clock, ShieldAlert, X } from 'lucide-react';
+import { Calendar, CheckCircle2, Search, Sparkles, Clock, Trash2, ShieldAlert, X } from 'lucide-react';
 import { bookingService } from '../../services/bookingService';
 import { getApiErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
@@ -154,7 +154,6 @@ export const StaffBookingsPage = () => {
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Hero Banner Block: Theme Cyan & Teal Điều Phối Lịch PT */}
       <div className="mb-1">
-
         <div className="relative z-10 space-y-3.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-cyan-700" />
@@ -278,7 +277,7 @@ export const StaffBookingsPage = () => {
                       </div>
 
                       {canAct && (
-                        <div className="flex flex-wrap gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
                           {b.status === 'PENDING' && (
                             <>
                               <Button
@@ -304,24 +303,32 @@ export const StaffBookingsPage = () => {
                               </Button>
                             </>
                           )}
-                          <Button
-                            variant="secondary"
-                            size="sm"
+                          <button
+                            type="button"
+                            title="Reschedule"
+                            aria-label="Reschedule"
                             disabled={updatingId === b.id}
-                            className="flex-1 py-2"
                             onClick={() => openReschedule(b)}
+                            className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200/80 bg-white text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            <Clock className="w-3.5 h-3.5" /> Reschedule
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                            <Clock className="w-4 h-4" />
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                              Reschedule
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            title="Remove"
+                            aria-label="Remove"
                             disabled={updatingId === b.id}
-                            className="flex-1 py-2 text-rose-700 bg-rose-50/50 hover:bg-rose-100"
                             onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
+                            className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
                           >
-                            Cancel session
-                          </Button>
+                            <Trash2 className="w-4 h-4" />
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                              Remove
+                            </span>
+                          </button>
                         </div>
                       )}
                     </Card>
@@ -374,52 +381,63 @@ export const StaffBookingsPage = () => {
                             <td className="py-3.5 whitespace-nowrap">
                               <Badge size="sm" status={b.status}>{b.status}</Badge>
                             </td>
-                            <td className="py-3.5 text-right space-x-2 whitespace-nowrap">
-                              {b.status === 'PENDING' && (
-                                <>
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    disabled={updatingId === b.id}
-                                    onClick={() => handleUpdateStatus(b.id, 'CONFIRMED')}
-                                  >
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Confirm
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={updatingId === b.id}
-                                    className="text-rose-700 hover:bg-rose-50"
-                                    onClick={() => {
-                                      setRejectTarget(b);
-                                      setRejectReason('');
-                                    }}
-                                  >
-                                    Reject
-                                  </Button>
-                                </>
-                              )}
-                              {canAct && (
-                                <>
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    disabled={updatingId === b.id}
-                                    onClick={() => openReschedule(b)}
-                                  >
-                                    <Clock className="w-3.5 h-3.5" /> Reschedule
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={updatingId === b.id}
-                                    className="text-rose-700 hover:bg-rose-50"
-                                    onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
-                                  >
-                                    Cancel
-                                  </Button>
-                                </>
-                              )}
+                            <td className="py-3.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                {b.status === 'PENDING' && (
+                                  <>
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      disabled={updatingId === b.id}
+                                      onClick={() => handleUpdateStatus(b.id, 'CONFIRMED')}
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" /> Confirm
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={updatingId === b.id}
+                                      className="text-rose-700 hover:bg-rose-50"
+                                      onClick={() => {
+                                        setRejectTarget(b);
+                                        setRejectReason('');
+                                      }}
+                                    >
+                                      Reject
+                                    </Button>
+                                  </>
+                                )}
+                                {canAct && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      title="Reschedule"
+                                      aria-label="Reschedule"
+                                      disabled={updatingId === b.id}
+                                      onClick={() => openReschedule(b)}
+                                      className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200/80 bg-white text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-50"
+                                    >
+                                      <Clock className="w-4 h-4" />
+                                      <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                                        Reschedule
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      title="Remove"
+                                      aria-label="Remove"
+                                      disabled={updatingId === b.id}
+                                      onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
+                                      className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                      <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                                        Remove
+                                      </span>
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );

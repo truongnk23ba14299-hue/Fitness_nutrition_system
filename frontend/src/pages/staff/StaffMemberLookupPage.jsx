@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
   Sparkles,
   Eye,
+  Trash2,
   X,
   CheckCircle2,
   Receipt,
@@ -31,6 +32,7 @@ export const StaffMemberLookupPage = () => {
   const { showToast } = useToast();
   const confirm = useConfirm();
   const [keyword, setKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -59,6 +61,41 @@ export const StaffMemberLookupPage = () => {
     }, 250);
     return () => clearTimeout(timer);
   }, [keyword, fetchMembers]);
+
+  const normalizeStatus = (status) =>
+    String(status || '').toUpperCase() === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE';
+
+  const filteredMembers = useMemo(() => {
+    if (statusFilter === 'ALL') return members;
+    return members.filter((m) => normalizeStatus(m.status) === statusFilter);
+  }, [members, statusFilter]);
+
+  const handleStatusChange = (memberId, nextStatus) => {
+    setMembers((prev) =>
+      prev.map((m) => (m.id === memberId ? { ...m, status: nextStatus } : m))
+    );
+    setSelectedDetail((prev) =>
+      prev && prev.id === memberId ? { ...prev, status: nextStatus } : prev
+    );
+    showToast(
+      `Card status updated to ${nextStatus === 'ACTIVE' ? 'Active' : 'Inactive'}.`,
+      'success'
+    );
+  };
+
+  const handleRemoveMember = async (member) => {
+    const code = member.memberCode || formatMemberCode(member.id);
+    const ok = await confirm(
+      `Remove member ${member.fullName} (${code}) from this list?`
+    );
+    if (!ok) return;
+
+    setMembers((prev) => prev.filter((m) => m.id !== member.id));
+    if (selectedDetail?.id === member.id) {
+      setSelectedDetail(null);
+    }
+    showToast(`Removed ${member.fullName} (${code}).`, 'success');
+  };
 
   // Sau khi xác thực / gắn SĐT: cập nhật thẻ đang mở và dòng trong bảng (số có thể bị gỡ khỏi tài khoản khác -> tải lại)
   const handlePhoneUpdated = (updated) => {
@@ -98,12 +135,17 @@ export const StaffMemberLookupPage = () => {
     }
   };
 
+  const filterTabs = [
+    { key: 'ALL', label: 'All' },
+    { key: 'ACTIVE', label: 'Active' },
+    { key: 'INACTIVE', label: 'Inactive' },
+  ];
+
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-5">
       {/* Hero Banner Block: Theme Indigo & Blue Lễ Tân */}
       <div className="mb-1">
-
-        <div className="relative z-10 space-y-3.5">
+        <div className="relative z-10 space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-blue-700" />
             <span>Front-desk member support</span>
@@ -117,19 +159,43 @@ export const StaffMemberLookupPage = () => {
         </div>
       </div>
 
-      <Card className="p-4 border-zinc-200/80 max-w-lg">
-        <Input
-          placeholder="Enter FL-00007, a name, phone number or email..."
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          icon={Search}
-        />
+      {/* Search & Status Filter Bar */}
+      <Card className="p-4 border-zinc-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="w-full sm:max-w-md">
+          <Input
+            placeholder="Enter FL-00007, a name, phone number or email..."
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            icon={Search}
+          />
+        </div>
+
+        <div className="inline-flex items-center gap-1.5 self-start sm:self-auto">
+          {filterTabs.map((tab) => {
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-zinc-900 text-white shadow-xs'
+                    : 'bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </Card>
 
+      {/* Data Table Card */}
       <Card className="p-6 border-zinc-200/80">
         {loading ? (
           <Spinner size="md" className="my-8" />
-        ) : members.length === 0 ? (
+        ) : filteredMembers.length === 0 ? (
           <div className="py-10 text-center text-xs text-zinc-500">
             No members match your search.
           </div>
@@ -148,65 +214,113 @@ export const StaffMemberLookupPage = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 text-zinc-700 font-medium">
-                {members.map((m) => (
-                  <tr key={m.id} className="hover:bg-zinc-50/50">
-                    <td className="py-3.5 font-mono font-bold text-zinc-900 whitespace-nowrap">
-                      {m.memberCode || formatMemberCode(m.id)}
-                    </td>
-                    <td className="py-3.5 whitespace-nowrap">
-                      <div className="flex items-center gap-2.5">
-                        <Avatar name={m.fullName} src={m.avatarUrl} size="xs" />
-                        <span className="font-bold text-zinc-900">{m.fullName}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5">
-                        {m.phone || '—'}
-                        {m.phone &&
-                          (m.phoneVerified ? (
-                            <span title="Phone verified at the desk" className="text-xs font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 rounded-full">
-                              Verify
-                            </span>
-                          ) : (
-                            <span title="Phone not verified" className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 rounded-full">
-                              Not verified
-                            </span>
-                          ))}
-                      </span>
-                      <span className="block text-xs text-zinc-500">{m.email || ''}</span>
-                    </td>
-                    <td className="py-3.5 font-semibold text-brand-700 whitespace-nowrap">
-                      {m.packageTitle || 'No package'}
-                    </td>
-                    <td className="py-3.5 font-medium text-zinc-800 whitespace-nowrap">
-                      {m.endDate ? (
-                        <div>
-                          <span>{formatDate(m.endDate)}</span>
-                          {m.remainingDays !== null && m.remainingDays !== undefined && (
-                            <span className="block text-xs text-zinc-500">
-                              {m.remainingDays >= 0 ? `${m.remainingDays} days left` : `Overdue ${Math.abs(m.remainingDays)} days`}
-                            </span>
-                          )}
+                {filteredMembers.map((m) => {
+                  const currentStatus = normalizeStatus(m.status);
+                  const isActive = currentStatus === 'ACTIVE';
+
+                  return (
+                    <tr key={m.id} className="hover:bg-zinc-50/60 transition-colors">
+                      <td className="py-3.5 font-mono font-bold text-zinc-900 whitespace-nowrap">
+                        {m.memberCode || formatMemberCode(m.id)}
+                      </td>
+                      <td className="py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={m.fullName} src={m.avatarUrl} size="xs" />
+                          <span className="font-bold text-zinc-900">{m.fullName}</span>
                         </div>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="py-3.5 whitespace-nowrap">
-                      <Badge size="sm" status={m.status}>{m.status}</Badge>
-                    </td>
-                    <td className="py-3.5 text-right whitespace-nowrap">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleOpenDetail(m.id)}
-                      >
-                        <Eye className="w-3.5 h-3.5" /> View card
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-3.5 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          {m.phone || '—'}
+                          {m.phone &&
+                            (m.phoneVerified ? (
+                              <span
+                                title="Phone verified at the desk"
+                                className="text-xs font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 rounded-full"
+                              >
+                                Verify
+                              </span>
+                            ) : (
+                              <span
+                                title="Phone not verified"
+                                className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 rounded-full"
+                              >
+                                Not verified
+                              </span>
+                            ))}
+                        </span>
+                        <span className="block text-xs text-zinc-500">{m.email || ''}</span>
+                      </td>
+                      <td className="py-3.5 font-semibold text-brand-700 whitespace-nowrap">
+                        {m.packageTitle || 'No package'}
+                      </td>
+                      <td className="py-3.5 font-medium text-zinc-800 whitespace-nowrap">
+                        {m.endDate ? (
+                          <div>
+                            <span>{formatDate(m.endDate)}</span>
+                            {m.remainingDays !== null && m.remainingDays !== undefined && (
+                              <span className="block text-xs text-zinc-500">
+                                {m.remainingDays >= 0
+                                  ? `${m.remainingDays} days left`
+                                  : `Overdue ${Math.abs(m.remainingDays)} days`}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="py-3.5 whitespace-nowrap">
+                        <select
+                          aria-label="Card status"
+                          value={currentStatus}
+                          onChange={(e) => handleStatusChange(m.id, e.target.value)}
+                          className={`rounded-full px-3 py-1 text-xs font-semibold border outline-none cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70'
+                              : 'bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-zinc-200/70'
+                          }`}
+                        >
+                          <option value="ACTIVE" className="bg-white text-emerald-700 font-semibold">
+                            Active
+                          </option>
+                          <option value="INACTIVE" className="bg-white text-zinc-700 font-semibold">
+                            Inactive
+                          </option>
+                        </select>
+                      </td>
+                      <td className="py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            title="View card"
+                            aria-label="View card"
+                            onClick={() => handleOpenDetail(m.id)}
+                            className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200/80 bg-white text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-4 h-4" />
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                              View card
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Remove"
+                            aria-label="Remove"
+                            onClick={() => handleRemoveMember(m)}
+                            className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                              Remove
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
