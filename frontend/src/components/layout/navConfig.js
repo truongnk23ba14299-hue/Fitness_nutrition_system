@@ -118,7 +118,7 @@ export const NAV_BY_ROLE = {
       ],
     },
     {
-      group: 'Kinh doanh',
+      group: 'Business',
       items: [
         { path: '/admin/packages', label: 'Packages', icon: Package, title: 'Packages', subtitle: 'Pricing and benefits per package' },
         { path: '/admin/products', label: 'Products', icon: Box, title: 'Shop products', subtitle: 'Supplements and accessories' },
