@@ -1,0 +1,16 @@
+# Sao chép file này thành backend/application-local.properties (đã nằm trong .gitignore).
+# Dùng để cấu hình Gmail SMTP App Password cục bộ mà không commit bí mật lên Git.
+
+# Địa chỉ Gmail dùng để gửi mã OTP cho người đăng ký
+# spring.mail.username=your-gym-sender@gmail.com
+
+# App Password 16 ký tự (tạo tại Google Account -> Security -> 2-Step Verification -> App passwords)
+# KHÔNG dùng mật khẩu đăng nhập Gmail thông thường!
+# spring.mail.password=xxxx xxxx xxxx xxxx
+
+# Địa chỉ hiển thị ở mục From (nên trùng spring.mail.username để tránh bị Gmail đánh dấu spam)
+# app.mail.from=your-gym-sender@gmail.com
+# app.mail.from-name=FitLife Gym & Nutrition
+
+# Đặt true nếu muốn chỉ in OTP ra log console khi dev/test mà không gọi SMTP
+# app.mail.dev-log-only=false

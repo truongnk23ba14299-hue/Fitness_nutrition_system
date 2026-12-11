@@ -11,17 +11,42 @@ export const authService = {
       return response.data;
     } catch (error) {
       throw new Error(
-        getApiErrorMessage(error, 'Incorrect phone/email or password.')
+        getApiErrorMessage(error, 'Incorrect email, phone number, or password.')
       );
     }
   },
 
   /**
-   * POST /api/auth/register-phone — { fullName, phone, password, confirmPassword, email? }
-   * Trả LoginResponse (token) để đăng nhập luôn. Lỗi giữ nguyên để trang đăng ký đọc mã 409/429.
+   * Step 1 registration: POST /api/auth/register/request-otp
+   * { fullName, email, password, confirmPassword }
    */
-  registerPhone: async (data) => {
-    const response = await api.post('/api/auth/register-phone', data);
+  requestRegisterOtp: async (data) => {
+    const response = await api.post('/api/auth/register/request-otp', data);
+    return response.data;
+  },
+
+  /**
+   * Step 2 registration: POST /api/auth/register/verify-otp
+   * { email, otp } -> returns LoginResponse (JWT + user)
+   */
+  verifyRegisterOtp: async (data) => {
+    const response = await api.post('/api/auth/register/verify-otp', data);
+    return response.data;
+  },
+
+  /**
+   * Step 1 forgot password: POST /api/auth/forgot-password/request-otp
+   */
+  requestPasswordResetOtp: async (email) => {
+    const response = await api.post('/api/auth/forgot-password/request-otp', { email });
+    return response.data;
+  },
+
+  /**
+   * Step 2 forgot password: POST /api/auth/forgot-password/reset
+   */
+  resetPasswordWithOtp: async (data) => {
+    const response = await api.post('/api/auth/forgot-password/reset', data);
     return response.data;
   },
 

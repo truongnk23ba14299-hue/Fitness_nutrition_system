@@ -15,6 +15,7 @@ public record UserProfileResponse(
         LocalDateTime createdAt,
         boolean hasActivePackage,
         boolean phoneVerified, // Lễ tân đã xác thực SĐT tại quầy
+        boolean emailVerified,
         String authProvider,
         boolean hasPassword,
         boolean mustChangePassword

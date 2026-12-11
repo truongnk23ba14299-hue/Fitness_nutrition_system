@@ -19,6 +19,8 @@ pnpm-debug.log*
 .env.test.local
 .env.production.local
 .env.local
+backend/application-local.properties
+application-local.properties
 
 # ==========================================
 # 2. BACKEND (Java / Spring Boot / Maven)

@@ -32,7 +32,7 @@ export const LoginPage = () => {
 
     const trimmedIdentifier = identifier.trim();
     if (!trimmedIdentifier) {
-      setFormError('Enter your phone number or email.');
+      setFormError('Enter your email or phone number.');
       return;
     }
     if (!password) {
@@ -91,11 +91,11 @@ export const LoginPage = () => {
 
       <form onSubmit={handleLogin} className="space-y-4">
         <Input
-          label="Phone number or email"
+          label="Email or phone number"
           type="text"
           name="identifier"
           autoComplete="username"
-          placeholder="e.g. 0912 345 678 or email@fitlife.vn"
+          placeholder="e.g. you@gmail.com or 0912 345 678"
           icon={User}
           value={identifier}
           onChange={(e) => {

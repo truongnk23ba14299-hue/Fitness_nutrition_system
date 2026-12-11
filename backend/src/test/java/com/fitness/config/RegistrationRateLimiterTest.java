@@ -50,4 +50,25 @@ class RegistrationRateLimiterTest {
 
         assertThatCode(() -> limiter.checkAndRecord(reqFrom("10.0.0.2"))).doesNotThrowAnyException();
     }
+
+    @Test
+    @DisplayName("RL-04: bước xác minh OTP cho phép ngưỡng riêng (20/giờ) tách biệt với bước gửi OTP (5/giờ)")
+    void otpVerifyScope_higherLimitAndIndependentFromSend() {
+        RegistrationRateLimiter limiter = new RegistrationRateLimiter(5, 20);
+        MockHttpServletRequest req = reqFrom("10.0.0.5");
+
+        for (int i = 0; i < 5; i++) {
+            limiter.checkAndRecord("register-otp", req);
+        }
+        assertThatThrownBy(() -> limiter.checkAndRecord("register-otp", req))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+
+        for (int i = 0; i < 20; i++) {
+            assertThatCode(() -> limiter.checkAndRecordOtpVerify("register-verify", req)).doesNotThrowAnyException();
+        }
+        assertThatThrownBy(() -> limiter.checkAndRecordOtpVerify("register-verify", req))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+    }
 }

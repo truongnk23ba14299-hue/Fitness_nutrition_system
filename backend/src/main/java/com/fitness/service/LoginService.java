@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -99,6 +100,10 @@ public class LoginService {
                     );
                 }
                 user.setGoogleId(googleId);
+                if (!user.hasVerifiedEmail()) {
+                    user.setEmailVerified(true);
+                    user.setEmailVerifiedAt(LocalDateTime.now());
+                }
                 if (isGoogleManagedAvatar(user.getAvatarUrl()) && !isBlank(googleInfo.picture())) {
                     user.setAvatarUrl(fileStorageService.storeGoogleAvatar(googleId, googleInfo.picture()));
                 }
@@ -117,6 +122,8 @@ public class LoginService {
                 user = User.builder()
                         .fullName(fullName)
                         .email(email)
+                        .emailVerified(true)
+                        .emailVerifiedAt(LocalDateTime.now())
                         .username(username)
                         .googleId(googleId)
                         .authProvider("GOOGLE")
@@ -134,6 +141,10 @@ public class LoginService {
                         HttpStatus.CONFLICT,
                         "Google ID đã được liên kết với email khác"
                 );
+            }
+            if (!user.hasVerifiedEmail()) {
+                user.setEmailVerified(true);
+                user.setEmailVerifiedAt(LocalDateTime.now());
             }
             if (isGoogleManagedAvatar(user.getAvatarUrl()) && !isBlank(googleInfo.picture())) {
                 user.setAvatarUrl(fileStorageService.storeGoogleAvatar(googleId, googleInfo.picture()));

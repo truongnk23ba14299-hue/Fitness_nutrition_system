@@ -1,5 +1,6 @@
 package com.fitness.controller;
 
+import com.fitness.config.LoginRateLimiter;
 import com.fitness.dto.GoogleLoginRequest;
 import com.fitness.dto.GoogleUserInfo;
 import com.fitness.dto.LoginRequest;
@@ -8,6 +9,7 @@ import com.fitness.dto.UserResponse;
 import com.fitness.service.GoogleAuthService;
 import com.fitness.service.LoginService;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,12 +27,23 @@ import org.springframework.web.server.ResponseStatusException;
 public class LoginController {
     private final LoginService loginService;
     private final GoogleAuthService googleAuthService;
+    private final LoginRateLimiter loginRateLimiter;
 
     // 1. API Đăng Nhập: POST /api/auth/login
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        LoginResponse response = loginService.login(request);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        loginRateLimiter.checkAllowed(httpRequest);
+        try {
+            LoginResponse response = loginService.login(request);
+            loginRateLimiter.clearFailures(httpRequest);
+            return ResponseEntity.ok(response);
+        } catch (ResponseStatusException ex) {
+            if (ex.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()) {
+                loginRateLimiter.recordFailure(httpRequest);
+            }
+            throw ex;
+        }
     }
 
     // 2. API Xem thông tin cá nhân: GET /api/auth/me

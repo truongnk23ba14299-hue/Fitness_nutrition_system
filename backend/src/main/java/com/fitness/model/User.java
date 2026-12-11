@@ -32,6 +32,14 @@ public class User implements UserDetails {
     @Column(unique = true, length = 150)
     private String email;
 
+    @ColumnDefault("false")
+    @Column(name = "email_verified", nullable = false)
+    @Builder.Default
+    private Boolean emailVerified = false;
+
+    @Column(name = "email_verified_at")
+    private LocalDateTime emailVerifiedAt;
+
     @Column(name = "username", unique = true, length = 60)
     private String username;
 
@@ -125,6 +133,11 @@ public class User implements UserDetails {
     @JsonIgnore
     public boolean hasVerifiedPhone() {
         return Boolean.TRUE.equals(this.phoneVerified);
+    }
+
+    @JsonIgnore
+    public boolean hasVerifiedEmail() {
+        return Boolean.TRUE.equals(this.emailVerified);
     }
 
     @JsonIgnore

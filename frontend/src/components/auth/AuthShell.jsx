@@ -51,7 +51,7 @@ export const AuthShell = ({
             </p>
             <ul className="mt-8 space-y-4">
               {highlights.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-3 text-sm text-zinc-500">
+                <li key={text} className="flex items-center gap-3 text-sm text-zinc-300">
                   <Icon className="w-5 h-5 text-brand-500 shrink-0" aria-hidden="true" />
                   {text}
                 </li>

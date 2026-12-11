@@ -124,6 +124,7 @@ export const ClientProfilePage = () => {
         avatarUrl: updated?.avatarUrl || null,
         phone: updated?.phone || null,
         phoneVerified: Boolean(updated?.phoneVerified),
+        emailVerified: Boolean(updated?.emailVerified),
       });
       setProfile(updated);
       setFormData((f) => ({
@@ -164,9 +165,16 @@ export const ClientProfilePage = () => {
           <Avatar name={formData.fullName || user?.fullName} role={user?.role} size="md" src={formData.avatarUrl} />
           <div className="min-w-0">
             <p className="text-sm font-bold text-zinc-900 truncate">{formData.fullName || 'FitLife member'}</p>
-            <p className="text-[11px] text-zinc-500 truncate">
-              {profile?.email || user?.email || formatPhone(profile?.phone)}
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-[11px] text-zinc-500 truncate">
+                {profile?.email || user?.email || formatPhone(profile?.phone)}
+              </p>
+              {(profile?.email || user?.email) && Boolean(profile?.emailVerified ?? user?.emailVerified) && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-50 border border-green-200 px-1.5 py-0.5 rounded-full shrink-0">
+                  <BadgeCheck className="w-3 h-3" /> Verified
+                </span>
+              )}
+            </div>
           </div>
           <span className="text-[11px] font-bold text-brand-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
             Member
