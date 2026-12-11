@@ -1,4 +1,4 @@
-package com.fitness.controller;
+package com.fitness.controller.admin;
 
 import com.fitness.dto.BankTransactionResponse;
 import com.fitness.dto.ResolveBankTransactionRequest;

@@ -1,4 +1,4 @@
-package com.fitness.controller;
+package com.fitness.controller.admin;
 
 import com.fitness.service.AdminSettingsService;
 import lombok.RequiredArgsConstructor;
