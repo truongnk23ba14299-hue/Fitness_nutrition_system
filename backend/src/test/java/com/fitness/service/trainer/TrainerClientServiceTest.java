@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.trainer;
 
 import com.fitness.dto.TrainerClientResponse;
 import com.fitness.model.EnrollmentStatus;
@@ -11,7 +11,7 @@ import com.fitness.repository.BookingRepository;
 import com.fitness.repository.TrainerClientRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
-import com.fitness.service.trainer.TrainerClientService;
+import com.fitness.service.TrainerRelationshipService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
