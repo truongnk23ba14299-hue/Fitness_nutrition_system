@@ -236,7 +236,7 @@
                                 <rule>
                                     <element>PACKAGE</element>
                                     <includes>
-                                        <include>com.fitness.service</include>
+                                        <include>com.fitness.service*</include>
                                     </includes>
                                     <limits>
                                         <limit>

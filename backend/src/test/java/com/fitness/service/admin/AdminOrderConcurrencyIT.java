@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.admin;
 
 import com.fitness.dto.OrderItemRequest;
 import com.fitness.dto.OrderRequest;
@@ -8,6 +8,7 @@ import com.fitness.model.User;
 import com.fitness.repository.OrderRepository;
 import com.fitness.repository.ProductRepository;
 import com.fitness.repository.UserRepository;
+import com.fitness.service.OrderService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

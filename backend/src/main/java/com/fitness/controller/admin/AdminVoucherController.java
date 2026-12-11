@@ -4,7 +4,7 @@ import com.fitness.dto.CreateVoucherRequest;
 import com.fitness.dto.UpdateVoucherRequest;
 import com.fitness.dto.VoucherResponse;
 import com.fitness.repository.VoucherRepository;
-import com.fitness.service.AdminVoucherService;
+import com.fitness.service.admin.AdminVoucherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

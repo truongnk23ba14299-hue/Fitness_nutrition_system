@@ -3,7 +3,7 @@ package com.fitness.controller.admin;
 import com.fitness.dto.AdminPackageResponse;
 import com.fitness.dto.CreatePackageRequest;
 import com.fitness.model.WorkoutPackage;
-import com.fitness.service.AdminPackageService;
+import com.fitness.service.admin.AdminPackageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
