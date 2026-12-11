@@ -1,7 +1,7 @@
 package com.fitness.service.admin;
 
 import com.fitness.Exception.ResourceNotFoundException;
-import com.fitness.dto.AdminProductResponse;
+import com.fitness.dto.admin.AdminProductResponse;
 import com.fitness.dto.ProductRequest;
 import com.fitness.model.Product;
 import com.fitness.repository.OrderRepository;

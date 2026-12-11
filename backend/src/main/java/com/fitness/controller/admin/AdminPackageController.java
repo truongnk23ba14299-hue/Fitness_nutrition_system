@@ -1,7 +1,7 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.AdminPackageResponse;
-import com.fitness.dto.CreatePackageRequest;
+import com.fitness.dto.admin.AdminPackageResponse;
+import com.fitness.dto.admin.CreatePackageRequest;
 import com.fitness.model.WorkoutPackage;
 import com.fitness.service.admin.AdminPackageService;
 import jakarta.validation.Valid;

@@ -1,6 +1,6 @@
 package com.fitness.service;
 
-import com.fitness.dto.AdminPackageResponse;
+import com.fitness.dto.admin.AdminPackageResponse;
 import com.fitness.dto.PackageDeleteResponse;
 import com.fitness.dto.PackageDetailResponse;
 import com.fitness.dto.PackageStatisticsResponse;

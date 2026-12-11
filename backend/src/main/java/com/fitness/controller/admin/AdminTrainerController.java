@@ -2,7 +2,7 @@ package com.fitness.controller.admin;
 
 import com.fitness.dto.TrainerRequest;
 import com.fitness.dto.TrainerResponse;
-import com.fitness.dto.UpdateTrainerStatusRequest;
+import com.fitness.dto.admin.UpdateTrainerStatusRequest;
 import com.fitness.service.TrainerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

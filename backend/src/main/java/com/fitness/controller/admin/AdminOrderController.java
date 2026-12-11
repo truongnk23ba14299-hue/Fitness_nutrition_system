@@ -1,7 +1,7 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.AdminOrderResponse;
-import com.fitness.dto.UpdateOrderStatusRequest;
+import com.fitness.dto.admin.AdminOrderResponse;
+import com.fitness.dto.admin.UpdateOrderStatusRequest;
 import com.fitness.model.Order;
 import com.fitness.service.admin.AdminOrderService;
 import jakarta.validation.Valid;

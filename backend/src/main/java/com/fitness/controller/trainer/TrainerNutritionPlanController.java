@@ -1,0 +1,30 @@
+package com.fitness.controller.trainer;
+
+import com.fitness.dto.NutritionPlanRequest;
+import com.fitness.dto.NutritionPlanResponse;
+import com.fitness.service.NutritionPlanService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/trainer/nutrition-plans")
+@RequiredArgsConstructor
+@CrossOrigin(origins = "*")
+public class TrainerNutritionPlanController {
+
+    private final NutritionPlanService nutritionPlanService;
+
+    // POST /api/trainer/nutrition-plans — HLV tạo và giao thực đơn cho học viên
+    @PostMapping
+    public ResponseEntity<NutritionPlanResponse> createPlan(
+            Authentication authentication,
+            @Valid @RequestBody NutritionPlanRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(nutritionPlanService.createPlan(authentication.getName(), request));
+    }
+}

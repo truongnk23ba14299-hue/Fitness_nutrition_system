@@ -1,7 +1,7 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.CreateVoucherRequest;
-import com.fitness.dto.UpdateVoucherRequest;
+import com.fitness.dto.admin.CreateVoucherRequest;
+import com.fitness.dto.admin.UpdateVoucherRequest;
 import com.fitness.dto.VoucherResponse;
 import com.fitness.repository.VoucherRepository;
 import com.fitness.service.admin.AdminVoucherService;

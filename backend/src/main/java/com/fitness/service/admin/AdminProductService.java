@@ -1,5 +1,5 @@
 package com.fitness.service.admin;
-import com.fitness.dto.AdminProductResponse;
+import com.fitness.dto.admin.AdminProductResponse;
 import com.fitness.dto.ProductResponse;
 import com.fitness.dto.ProductRequest;
 import com.fitness.repository.OrderRepository;

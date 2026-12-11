@@ -3,7 +3,7 @@ package com.fitness.controller.admin;
 import com.fitness.dto.BookingResponse;
 import com.fitness.dto.UpdateBookingStatusRequest;
 import com.fitness.dto.RescheduleBookingRequest;
-import com.fitness.service.TrainerBookingService;
+import com.fitness.service.trainer.TrainerBookingService;
 import jakarta.validation.Valid;
 import com.fitness.service.BookingService;
 import org.springframework.format.annotation.DateTimeFormat;
