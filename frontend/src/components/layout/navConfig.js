@@ -51,7 +51,6 @@ export const NAV_BY_ROLE = {
       items: [
         { path: '/client/diary', label: 'Calorie diary', icon: ClipboardList, title: 'Workout & calorie diary', subtitle: 'Calories in and out every day' },
         { path: '/client/meals', label: 'Meal library', icon: Salad, title: 'Meal library', subtitle: 'Calories and macros for clean meals' },
-        { path: '/client/consultation', label: 'Ask your trainer', icon: MessagesSquare, title: 'Nutrition coaching', subtitle: 'Chat directly with your assigned trainer' },
       ],
     },
     {

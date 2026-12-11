@@ -1,16 +1,14 @@
 import React, { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ClipboardList, Salad, MessagesSquare } from 'lucide-react';
+import { ClipboardList, Salad } from 'lucide-react';
 import { PageSkeleton } from '../../components/common/Skeleton';
 
 const DiaryLogPage = lazy(() => import('./DiaryLogPage'));
 const MealLibraryPage = lazy(() => import('./MealLibraryPage'));
-const ClientConsultationPage = lazy(() => import('./ClientConsultationPage'));
 
 const TABS = [
   { id: 'diary', label: 'Calories diary', icon: ClipboardList },
   { id: 'meals', label: 'Meal Library', icon: Salad },
-  { id: 'consultation', label: 'Ask your trainer', icon: MessagesSquare },
 ];
 
 export const ClientNutritionPage = () => {
@@ -50,7 +48,6 @@ export const ClientNutritionPage = () => {
       <Suspense fallback={<PageSkeleton />}>
         {currentTab === 'diary' && <DiaryLogPage />}
         {currentTab === 'meals' && <MealLibraryPage />}
-        {currentTab === 'consultation' && <ClientConsultationPage />}
       </Suspense>
     </div>
   );

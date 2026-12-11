@@ -27,7 +27,7 @@ const signatureOf = (list) =>
  * - trainerId: chỉ cần khi học viên muốn chọn HLV cụ thể; bỏ trống = HLV phụ trách gần nhất
  * - title / subtitle: tiêu đề hiển thị trên khung chat
  */
-export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHint, className = '' }) => {
+export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHint, compact = false, className = '' }) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -166,7 +166,9 @@ export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHi
       <div
         ref={listRef}
         onScroll={handleScroll}
-        className="flex-1 min-h-[320px] max-h-[60vh] overflow-y-auto px-4 sm:px-5 py-4 space-y-3 bg-zinc-50/60"
+                className={`flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-3 bg-zinc-50/60 ${
+          compact ? 'min-h-0' : 'min-h-[320px] max-h-[60vh]'
+        }`}
       >
         {loading ? (
           <Spinner />
@@ -219,7 +221,6 @@ export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHi
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
           maxLength={2000}
-          placeholder="Type a message... (Enter to send, Shift+Enter for a new line)"
           className="flex-1 resize-none max-h-32 bg-zinc-50 text-zinc-800 text-sm rounded-2xl border border-zinc-200 px-3.5 py-2.5 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
         />
         <button

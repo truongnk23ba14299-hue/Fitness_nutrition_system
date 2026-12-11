@@ -142,6 +142,7 @@ export const AppRoutes = () => {
         <Route path="nutrition-plan" element={<NutritionPlanPage />} />
         <Route path="meals" element={<MealLibraryPage />} />
         <Route path="consultation" element={<ClientConsultationPage />} />
+        <Route path="consultations" element={<Navigate to="/client/consultation" replace />} />
         <Route path="diary" element={<DiaryLogPage />} />
         <Route path="progress" element={<ProgressTrackingPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
