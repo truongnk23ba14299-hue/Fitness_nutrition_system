@@ -1,10 +1,10 @@
-package com.fitness.controller;
+package com.fitness.controller.booking;
 
-import com.fitness.dto.TrainerResponse;
-import com.fitness.dto.TrainerScheduleResponse;
-import com.fitness.service.TrainerService;
+import com.fitness.dto.booking.TrainerResponse;
+import com.fitness.dto.booking.TrainerScheduleResponse;
+import com.fitness.service.booking.TrainerService;
 import com.fitness.service.trainer.TrainerBookingService;
-import com.fitness.dto.ReviewResponse;
+import com.fitness.dto.booking.ReviewResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

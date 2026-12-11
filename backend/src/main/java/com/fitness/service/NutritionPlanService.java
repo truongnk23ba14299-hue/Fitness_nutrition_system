@@ -6,6 +6,7 @@ import com.fitness.dto.NutritionPlanRequest;
 import com.fitness.dto.NutritionPlanResponse;
 import com.fitness.model.*;
 import com.fitness.repository.*;
+import com.fitness.service.booking.TrainerRelationshipService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

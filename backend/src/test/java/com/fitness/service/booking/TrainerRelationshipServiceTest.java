@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.booking;
 
 import com.fitness.repository.BookingRepository;
 import com.fitness.repository.TrainerClientRepository;

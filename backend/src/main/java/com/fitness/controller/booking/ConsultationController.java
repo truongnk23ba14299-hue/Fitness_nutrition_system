@@ -1,10 +1,10 @@
-package com.fitness.controller;
+package com.fitness.controller.booking;
 
-import com.fitness.dto.ConsultationMessageRequest;
-import com.fitness.dto.ConsultationMessageResponse;
-import com.fitness.dto.ConsultationSummaryResponse;
-import com.fitness.dto.ConsultationTrainerResponse;
-import com.fitness.service.ConsultationService;
+import com.fitness.dto.booking.ConsultationMessageRequest;
+import com.fitness.dto.booking.ConsultationMessageResponse;
+import com.fitness.dto.booking.ConsultationSummaryResponse;
+import com.fitness.dto.booking.ConsultationTrainerResponse;
+import com.fitness.service.booking.ConsultationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

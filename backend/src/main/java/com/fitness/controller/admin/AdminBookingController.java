@@ -1,11 +1,11 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.BookingResponse;
-import com.fitness.dto.UpdateBookingStatusRequest;
-import com.fitness.dto.RescheduleBookingRequest;
+import com.fitness.dto.booking.BookingResponse;
+import com.fitness.dto.booking.UpdateBookingStatusRequest;
+import com.fitness.dto.booking.RescheduleBookingRequest;
 import com.fitness.service.trainer.TrainerBookingService;
 import jakarta.validation.Valid;
-import com.fitness.service.BookingService;
+import com.fitness.service.booking.BookingService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

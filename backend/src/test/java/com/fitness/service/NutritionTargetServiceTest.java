@@ -8,6 +8,7 @@ import com.fitness.model.User;
 import com.fitness.repository.NutritionTargetRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
+import com.fitness.service.booking.TrainerRelationshipService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

@@ -1,8 +1,8 @@
-package com.fitness.service;
+package com.fitness.service.booking;
 
-import com.fitness.dto.ConsultationMessageRequest;
-import com.fitness.dto.ConsultationMessageResponse;
-import com.fitness.dto.ConsultationSummaryResponse;
+import com.fitness.dto.booking.ConsultationMessageRequest;
+import com.fitness.dto.booking.ConsultationMessageResponse;
+import com.fitness.dto.booking.ConsultationSummaryResponse;
 import com.fitness.model.ConsultationMessage;
 import com.fitness.model.Notification;
 import com.fitness.model.Trainer;

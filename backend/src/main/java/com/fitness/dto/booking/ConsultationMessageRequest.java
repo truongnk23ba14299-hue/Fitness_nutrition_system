@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.booking;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;

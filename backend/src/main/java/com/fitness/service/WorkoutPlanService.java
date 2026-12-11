@@ -3,6 +3,7 @@ package com.fitness.service;
 import com.fitness.dto.*;
 import com.fitness.model.*;
 import com.fitness.repository.*;
+import com.fitness.service.booking.TrainerRelationshipService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

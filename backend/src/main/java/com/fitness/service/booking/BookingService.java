@@ -1,9 +1,9 @@
 
-package com.fitness.service;
+package com.fitness.service.booking;
 
-import com.fitness.dto.BookPtRequest;
-import com.fitness.dto.BookPtResponse;
-import com.fitness.dto.BookingResponse;
+import com.fitness.dto.booking.BookPtRequest;
+import com.fitness.dto.booking.BookPtResponse;
+import com.fitness.dto.booking.BookingResponse;
 import com.fitness.model.Booking;
 import com.fitness.model.EnrollmentStatus;
 import com.fitness.model.Notification;

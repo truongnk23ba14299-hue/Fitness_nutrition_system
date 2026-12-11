@@ -1,8 +1,12 @@
 package com.fitness.controller.trainer;
 
 import com.fitness.dto.*;
+import com.fitness.dto.booking.BookingResponse;
+import com.fitness.dto.booking.CompleteBookingRequest;
+import com.fitness.dto.booking.TrainerScheduleResponse;
+import com.fitness.dto.booking.UpdateBookingStatusRequest;
 import com.fitness.service.trainer.TrainerBookingService;
-import com.fitness.service.TrainerService;
+import com.fitness.service.booking.TrainerService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -41,14 +45,14 @@ public class TrainerBookingController {
     // PUT /api/trainer/bookings/{id}/status — HLV xác nhận (CONFIRMED) hoặc từ chối (REJECTED) yêu cầu của học viên
     @PutMapping("/bookings/{id}/status")
     public ResponseEntity<BookingResponse> updateBookingStatus(@PathVariable Long id,
-            @Valid @RequestBody UpdateBookingStatusRequest request, Authentication auth) {
+                                                               @Valid @RequestBody UpdateBookingStatusRequest request, Authentication auth) {
         return ResponseEntity.ok(service.updateStatusByTrainer(id, request, auth.getName()));
     }
 
     // PUT /api/trainer/bookings/{id}/complete
     @PutMapping("/bookings/{id}/complete")
     public ResponseEntity<BookingResponse> complete(@PathVariable Long id,
-            @Valid @RequestBody(required = false) CompleteBookingRequest request, Authentication auth) {
+                                                    @Valid @RequestBody(required = false) CompleteBookingRequest request, Authentication auth) {
         return ResponseEntity.ok(service.completeBooking(id, request, auth.getName()));
     }
 

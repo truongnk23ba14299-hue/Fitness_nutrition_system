@@ -11,7 +11,7 @@ import com.fitness.repository.BookingRepository;
 import com.fitness.repository.TrainerClientRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
-import com.fitness.service.TrainerRelationshipService;
+import com.fitness.service.booking.TrainerRelationshipService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
