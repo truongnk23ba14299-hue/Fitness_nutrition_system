@@ -14,11 +14,11 @@
 | 1 | TV4 | Trainer | ✅ Xong |
 | 1 | TV5 | Staff | ✅ Xong |
 | 1 | TV6 | Auth | ✅ Xong |
-| 1 | TV7 | Payment, Scheduler, Util, Exception | ⬜ Chưa làm |
-| 2 | TV1 | `membership` (gói tập) | ⬜ Chưa làm |
-| 2 | TV2 | `shop` (đơn hàng, sản phẩm, voucher) | ⬜ Chưa làm |
-| 2 | TV3 | `booking` (đặt lịch, tư vấn, HLV) | ⬜ Chưa làm |
-| 2 | TV4 | `workout` + DTO `trainer` còn lại | ⬜ Chưa làm |
+| 1 | TV7 | Payment, Scheduler, Util, Exception | ✅ Xong |
+| 2 | TV1 | `membership` (gói tập) | ✅ Xong |
+| 2 | TV2 | `shop` (đơn hàng, sản phẩm, voucher) | ✅ Xong |
+| 2 | TV3 | `booking` (đặt lịch, tư vấn, HLV) | ✅ Xong |
+| 2 | TV4 | `workout` + DTO `trainer` còn lại | ✅ Xong |
 | 2 | TV5 | `nutrition` (dinh dưỡng, nhật ký) | ⬜ Chưa làm |
 | 2 | TV6 | `common` (user, thông báo, file, lead, thiết bị) | ⬜ Chưa làm |
 | 2 | TV7 | `payment` (controller + DTO) + kiểm tra cuối | ⬜ Chưa làm |
@@ -130,31 +130,31 @@ Test → `com.fitness.service.admin`:
 - [x] Test → `com.fitness.service.auth`: LoginServiceTest, RegisterServiceTest, RegisterServiceIT, GoogleAuthServiceTest,
       PasswordResetServiceTest, EmailOtpServiceTest, DisposableEmailCheckerTest
 
-### ⬜ TV7: Payment, Scheduler, Util, Exception
+### ✅ TV7: Payment, Scheduler, Util, Exception
 Service payment (`service/` → `com.fitness.service.payment`):
-- [ ] PaymentService
-- [ ] SePayPaymentService
-- [ ] ReconciliationService
+- [x] PaymentService
+- [x] SePayPaymentService
+- [x] ReconciliationService
 
 Scheduler (`service/` → `com.fitness.service.scheduler`):
-- [ ] LifecycleMaintenanceScheduler
-- [ ] PaymentExpirationScheduler
+- [x] LifecycleMaintenanceScheduler
+- [x] PaymentExpirationScheduler
 
 Util (`service/` → `com.fitness.service.util`):
-- [ ] PhoneNumbers
-- [ ] IdempotencyKeys
-- [ ] PtScheduleSlots
+- [x] PhoneNumbers
+- [x] IdempotencyKeys
+- [x] PtScheduleSlots
 
 Test (chuyển theo package tương ứng):
-- [ ] PaymentServiceTest, SePayPaymentServiceTest, SePayPaymentConcurrencyIT, ReconciliationServiceTest → `service.payment`
-- [ ] PaymentExpirationSchedulerTest → `service.scheduler`
-- [ ] IdempotencyKeysTest, PhoneNumbersTest → `service.util`
+- [x] PaymentServiceTest, SePayPaymentServiceTest, SePayPaymentConcurrencyIT, ReconciliationServiceTest → `service.payment`
+- [x] PaymentExpirationSchedulerTest → `service.scheduler`
+- [x] IdempotencyKeysTest, PhoneNumbersTest → `service.util`
 
 ⚠️ `OrderController` và `PackageEnrollmentController` đang viết tên đầy đủ `com.fitness.service.IdempotencyKeys`
 ngay trong code. Kiểm tra IntelliJ đã sửa thành `com.fitness.service.util.IdempotencyKeys` chưa.
 
 **Đổi tên folder `Exception` → `exception`** (chuẩn Java, package viết thường):
-- [ ] Dùng IntelliJ *Refactor → Rename* trên package. Nếu làm bằng git trên macOS thì phải làm 2 bước
+- [x] Dùng IntelliJ *Refactor → Rename* trên package. Nếu làm bằng git trên macOS thì phải làm 2 bước
       (vì macOS không phân biệt hoa/thường):
 ```bash
 git mv backend/src/main/java/com/fitness/Exception backend/src/main/java/com/fitness/exception_tmp
@@ -170,38 +170,38 @@ rồi sửa các dòng `package`/`import` `com.fitness.Exception` thành `com.fi
 > Mỗi chức năng dùng **cùng một tên folder** trong `controller/`, `service/`, `dto/`.
 > Nhánh đặt tên `refactor/p2-<chuc-nang>`.
 
-### ⬜ TV1: `membership` (gói tập)
-- [ ] Controller → `com.fitness.controller.membership`: PackageController, PackageEnrollmentController
-- [ ] Service → `com.fitness.service.membership`: PackageService, PackageDetailService, PackageEnrollmentService
-- [ ] DTO → `com.fitness.dto.membership`: EnrollmentRequest, EnrollmentResponse, PackageDeleteResponse,
+### ✅ TV1: `membership` (gói tập)
+- [x] Controller → `com.fitness.controller.membership`: PackageController, PackageEnrollmentController
+- [x] Service → `com.fitness.service.membership`: PackageService, PackageDetailService, PackageEnrollmentService
+- [x] DTO → `com.fitness.dto.membership`: EnrollmentRequest, EnrollmentResponse, PackageDeleteResponse,
       PackageDetailResponse, PackageResponse, PackageStatisticsResponse, UpdatePackageRequest
 
-### ⬜ TV2: `shop` (đơn hàng, sản phẩm, voucher)
-- [ ] Controller → `com.fitness.controller.shop`: OrderController, ProductController, VoucherController
-- [ ] Service → `com.fitness.service.shop`: OrderService, ProductService, VoucherService
-- [ ] DTO → `com.fitness.dto.shop`: OrderItemRequest, OrderRequest, OrderResponse, OrderSummaryResponse,
+### ✅ TV2: `shop` (đơn hàng, sản phẩm, voucher)
+- [x] Controller → `com.fitness.controller.shop`: OrderController, ProductController, VoucherController
+- [x] Service → `com.fitness.service.shop`: OrderService, ProductService, VoucherService
+- [x] DTO → `com.fitness.dto.shop`: OrderItemRequest, OrderRequest, OrderResponse, OrderSummaryResponse,
       ProductDetailResponse, ProductRequest, ProductResponse, ValidateVoucherRequest, ValidateVoucherResponse, VoucherResponse
-- [ ] Test → `com.fitness.service.shop`: OrderServiceTest, OrderConcurrencyIT, ProductServiceTest,
+- [x] Test → `com.fitness.service.shop`: OrderServiceTest, OrderConcurrencyIT, ProductServiceTest,
       VoucherServiceTest, VoucherConcurrencyIT
 - ⚠️ `repository/VoucherRepositoryIT` **giữ nguyên** (vì `repository/` không đổi).
 
-### ⬜ TV3: `booking` (đặt lịch PT, tư vấn, HLV)
-- [ ] Controller → `com.fitness.controller.booking`: BookingController, ConsultationController, TrainerController
-- [ ] Service → `com.fitness.service.booking`: BookingService, ConsultationService, TrainerService, TrainerRelationshipService
-- [ ] DTO → `com.fitness.dto.booking`: BookPtRequest, BookPtResponse, BookingResponse, CompleteBookingRequest,
+### ✅ TV3: `booking` (đặt lịch PT, tư vấn, HLV)
+- [x] Controller → `com.fitness.controller.booking`: BookingController, ConsultationController, TrainerController
+- [x] Service → `com.fitness.service.booking`: BookingService, ConsultationService, TrainerService, TrainerRelationshipService
+- [x] DTO → `com.fitness.dto.booking`: BookPtRequest, BookPtResponse, BookingResponse, CompleteBookingRequest,
       RescheduleBookingRequest, UpdateBookingStatusRequest, ConsultationMessageRequest, ConsultationMessageResponse,
       ConsultationSummaryResponse, ConsultationTrainerResponse, ReviewRequest, ReviewResponse,
       TrainerRequest, TrainerResponse, TrainerScheduleResponse
-- [ ] Test → `com.fitness.service.booking`: ConsultationServiceTest, TrainerServiceTest, TrainerRelationshipServiceTest
+- [x] Test → `com.fitness.service.booking`: ConsultationServiceTest, TrainerServiceTest, TrainerRelationshipServiceTest
 
-### ⬜ TV4: `workout` + DTO trainer còn lại
-- [ ] Controller → `com.fitness.controller.workout`: WorkoutPlanController, ProgressController
-- [ ] Service → `com.fitness.service.workout`: WorkoutPlanService, ProgressService
-- [ ] DTO → `com.fitness.dto.workout`: WorkoutPlanRequest, WorkoutPlanResponse, WorkoutPlanDayRequest,
+### ✅ TV4: `workout` + DTO trainer còn lại
+- [x] Controller → `com.fitness.controller.workout`: WorkoutPlanController, ProgressController
+- [x] Service → `com.fitness.service.workout`: WorkoutPlanService, ProgressService
+- [x] DTO → `com.fitness.dto.workout`: WorkoutPlanRequest, WorkoutPlanResponse, WorkoutPlanDayRequest,
       WorkoutPlanDayResponse, WorkoutPlanExerciseRequest, WorkoutPlanExerciseResponse, BodyRecordRequest, BodyRecordResponse
-- [ ] DTO → `com.fitness.dto.trainer`: BlockedSlotRequest, TrainerClientDetailResponse, TrainerClientResponse,
+- [x] DTO → `com.fitness.dto.trainer`: BlockedSlotRequest, TrainerClientDetailResponse, TrainerClientResponse,
       TrainerProfileResponse, TrainerProfileUpdateRequest
-- [ ] Test → `com.fitness.service.workout`: WorkoutPlanServiceTest, ProgressServiceTest
+- [x] Test → `com.fitness.service.workout`: WorkoutPlanServiceTest, ProgressServiceTest
 
 ### ⬜ TV5: `nutrition` (dinh dưỡng, nhật ký)
 - [ ] Controller → `com.fitness.controller.nutrition`: MealController, NutritionPlanController,
