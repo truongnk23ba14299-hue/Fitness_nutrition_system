@@ -14,7 +14,7 @@ import com.fitness.repository.BookingRepository;
 import com.fitness.repository.TrainerClientRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
-import com.fitness.service.TrainerRelationshipService;
+import com.fitness.service.booking.TrainerRelationshipService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

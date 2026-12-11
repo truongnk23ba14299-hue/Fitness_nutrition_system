@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.booking;
 
 import com.fitness.model.Booking;
 import com.fitness.model.PackageEnrollment;

@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fitness.model.Trainer;

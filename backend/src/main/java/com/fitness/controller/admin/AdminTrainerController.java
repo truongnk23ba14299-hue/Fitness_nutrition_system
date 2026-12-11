@@ -1,9 +1,9 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.TrainerRequest;
-import com.fitness.dto.TrainerResponse;
+import com.fitness.dto.booking.TrainerRequest;
+import com.fitness.dto.booking.TrainerResponse;
 import com.fitness.dto.admin.UpdateTrainerStatusRequest;
-import com.fitness.service.TrainerService;
+import com.fitness.service.booking.TrainerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

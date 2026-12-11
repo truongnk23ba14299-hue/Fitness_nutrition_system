@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.booking;
 
 import com.fitness.model.TrainerReview;
 import java.time.LocalDateTime;

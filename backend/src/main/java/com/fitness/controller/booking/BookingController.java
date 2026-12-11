@@ -1,12 +1,12 @@
-package com.fitness.controller;
+package com.fitness.controller.booking;
 
-import com.fitness.dto.BookPtRequest;
-import com.fitness.dto.BookPtResponse;
-import com.fitness.dto.BookingResponse;
-import com.fitness.dto.ReviewRequest;
-import com.fitness.dto.ReviewResponse;
+import com.fitness.dto.booking.BookPtRequest;
+import com.fitness.dto.booking.BookPtResponse;
+import com.fitness.dto.booking.BookingResponse;
+import com.fitness.dto.booking.ReviewRequest;
+import com.fitness.dto.booking.ReviewResponse;
 import com.fitness.service.trainer.TrainerBookingService;
-import com.fitness.service.BookingService;
+import com.fitness.service.booking.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
