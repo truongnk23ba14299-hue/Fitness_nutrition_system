@@ -1,7 +1,7 @@
-package com.fitness.controller;
-import com.fitness.dto.ProductResponse;
-import com.fitness.dto.ProductDetailResponse;
-import com.fitness.service.ProductService;
+package com.fitness.controller.shop;
+import com.fitness.dto.shop.ProductResponse;
+import com.fitness.dto.shop.ProductDetailResponse;
+import com.fitness.service.shop.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

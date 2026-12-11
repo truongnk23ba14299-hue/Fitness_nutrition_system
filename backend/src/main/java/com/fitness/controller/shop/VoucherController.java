@@ -1,9 +1,9 @@
-package com.fitness.controller;
+package com.fitness.controller.shop;
 
-import com.fitness.dto.ValidateVoucherRequest;
-import com.fitness.dto.ValidateVoucherResponse;
-import com.fitness.dto.VoucherResponse;
-import com.fitness.service.VoucherService;
+import com.fitness.dto.shop.ValidateVoucherRequest;
+import com.fitness.dto.shop.ValidateVoucherResponse;
+import com.fitness.dto.shop.VoucherResponse;
+import com.fitness.service.shop.VoucherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

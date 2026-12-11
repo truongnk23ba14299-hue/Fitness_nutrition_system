@@ -1,13 +1,13 @@
-package com.fitness.service;
+package com.fitness.service.shop;
 
 import com.fitness.exception.CodedResponseException;
 import com.fitness.config.PaymentProperties;
-import com.fitness.dto.OrderItemRequest;
-import com.fitness.dto.OrderRequest;
-import com.fitness.dto.OrderResponse;
+import com.fitness.dto.shop.OrderItemRequest;
+import com.fitness.dto.shop.OrderRequest;
+import com.fitness.dto.shop.OrderResponse;
 import com.fitness.dto.PaymentInfoResponse;
-import com.fitness.dto.ValidateVoucherResponse;
-import com.fitness.dto.VoucherResponse;
+import com.fitness.dto.shop.ValidateVoucherResponse;
+import com.fitness.dto.shop.VoucherResponse;
 import com.fitness.model.Order;
 import com.fitness.model.Product;
 import com.fitness.model.User;

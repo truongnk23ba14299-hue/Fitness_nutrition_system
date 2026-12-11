@@ -1,7 +1,7 @@
-package com.fitness.service;
+package com.fitness.service.shop;
 import com.fitness.exception.ResourceNotFoundException;
-import com.fitness.dto.ProductResponse;
-import com.fitness.dto.ProductDetailResponse;
+import com.fitness.dto.shop.ProductResponse;
+import com.fitness.dto.shop.ProductDetailResponse;
 import com.fitness.model.Product;
 import com.fitness.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;

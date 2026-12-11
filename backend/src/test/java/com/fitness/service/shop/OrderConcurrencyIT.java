@@ -1,7 +1,7 @@
-package com.fitness.service;
+package com.fitness.service.shop;
 
-import com.fitness.dto.OrderItemRequest;
-import com.fitness.dto.OrderRequest;
+import com.fitness.dto.shop.OrderItemRequest;
+import com.fitness.dto.shop.OrderRequest;
 import com.fitness.model.Product;
 import com.fitness.model.User;
 import com.fitness.repository.OrderRepository;

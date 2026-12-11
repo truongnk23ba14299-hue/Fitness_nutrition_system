@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.shop;
 
 import java.math.BigDecimal;
 

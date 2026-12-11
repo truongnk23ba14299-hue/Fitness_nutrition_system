@@ -1,4 +1,6 @@
-package com.fitness.dto;
+package com.fitness.dto.shop;
+
+import com.fitness.dto.PaymentInfoResponse;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

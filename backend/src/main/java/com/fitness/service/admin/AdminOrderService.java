@@ -8,7 +8,7 @@ import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
 import com.fitness.repository.ProductRepository;
 import com.fitness.service.payment.SePayPaymentService;
-import com.fitness.service.VoucherService;
+import com.fitness.service.shop.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
