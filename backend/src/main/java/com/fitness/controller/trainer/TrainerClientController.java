@@ -1,7 +1,7 @@
 package com.fitness.controller.trainer;
 
-import com.fitness.dto.TrainerClientDetailResponse;
-import com.fitness.dto.TrainerClientResponse;
+import com.fitness.dto.trainer.TrainerClientDetailResponse;
+import com.fitness.dto.trainer.TrainerClientResponse;
 import com.fitness.service.trainer.TrainerClientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

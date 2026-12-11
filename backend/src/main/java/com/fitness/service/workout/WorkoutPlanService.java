@@ -1,6 +1,6 @@
-package com.fitness.service;
+package com.fitness.service.workout;
 
-import com.fitness.dto.*;
+import com.fitness.dto.workout.*;
 import com.fitness.model.*;
 import com.fitness.repository.*;
 import com.fitness.service.booking.TrainerRelationshipService;

@@ -1,8 +1,8 @@
 package com.fitness.service.trainer;
 
-import com.fitness.dto.BodyRecordResponse;
-import com.fitness.dto.TrainerClientDetailResponse;
-import com.fitness.dto.TrainerClientResponse;
+import com.fitness.dto.workout.BodyRecordResponse;
+import com.fitness.dto.trainer.TrainerClientDetailResponse;
+import com.fitness.dto.trainer.TrainerClientResponse;
 import com.fitness.model.BodyRecord;
 import com.fitness.model.Booking;
 import com.fitness.model.EnrollmentStatus;

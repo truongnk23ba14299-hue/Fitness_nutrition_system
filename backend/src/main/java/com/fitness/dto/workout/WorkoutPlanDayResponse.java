@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.workout;
 
 import lombok.Builder;
 import lombok.Data;

@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.workout;
 
 import com.fitness.model.BodyRecord;
 

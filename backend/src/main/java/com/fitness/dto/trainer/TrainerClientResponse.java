@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.trainer;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

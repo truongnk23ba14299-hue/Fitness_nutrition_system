@@ -1,8 +1,8 @@
-package com.fitness.controller;
+package com.fitness.controller.workout;
 
-import com.fitness.dto.BodyRecordRequest;
-import com.fitness.dto.BodyRecordResponse;
-import com.fitness.service.ProgressService;
+import com.fitness.dto.workout.BodyRecordRequest;
+import com.fitness.dto.workout.BodyRecordResponse;
+import com.fitness.service.workout.ProgressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

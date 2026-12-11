@@ -1,4 +1,6 @@
-package com.fitness.dto;
+package com.fitness.dto.trainer;
+
+import com.fitness.dto.workout.BodyRecordResponse;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

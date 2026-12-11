@@ -1,8 +1,8 @@
-package com.fitness.service;
+package com.fitness.service.workout;
 
-import com.fitness.dto.WorkoutPlanDayRequest;
-import com.fitness.dto.WorkoutPlanRequest;
-import com.fitness.dto.WorkoutPlanResponse;
+import com.fitness.dto.workout.WorkoutPlanDayRequest;
+import com.fitness.dto.workout.WorkoutPlanRequest;
+import com.fitness.dto.workout.WorkoutPlanResponse;
 import com.fitness.model.Trainer;
 import com.fitness.model.User;
 import com.fitness.model.WorkoutPlan;

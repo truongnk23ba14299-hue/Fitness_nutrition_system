@@ -1,7 +1,7 @@
-package com.fitness.controller;
+package com.fitness.controller.workout;
 
-import com.fitness.dto.WorkoutPlanResponse;
-import com.fitness.service.WorkoutPlanService;
+import com.fitness.dto.workout.WorkoutPlanResponse;
+import com.fitness.service.workout.WorkoutPlanService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

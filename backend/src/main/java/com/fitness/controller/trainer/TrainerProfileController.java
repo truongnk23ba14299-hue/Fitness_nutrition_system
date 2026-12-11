@@ -1,7 +1,7 @@
 package com.fitness.controller.trainer;
 
-import com.fitness.dto.TrainerProfileResponse;
-import com.fitness.dto.TrainerProfileUpdateRequest;
+import com.fitness.dto.trainer.TrainerProfileResponse;
+import com.fitness.dto.trainer.TrainerProfileUpdateRequest;
 import com.fitness.service.trainer.TrainerProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

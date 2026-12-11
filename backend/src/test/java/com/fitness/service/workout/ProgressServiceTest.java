@@ -1,7 +1,7 @@
-package com.fitness.service;
+package com.fitness.service.workout;
 
-import com.fitness.dto.BodyRecordRequest;
-import com.fitness.dto.BodyRecordResponse;
+import com.fitness.dto.workout.BodyRecordRequest;
+import com.fitness.dto.workout.BodyRecordResponse;
 import com.fitness.model.BodyRecord;
 import com.fitness.model.User;
 import com.fitness.repository.BodyRecordRepository;
