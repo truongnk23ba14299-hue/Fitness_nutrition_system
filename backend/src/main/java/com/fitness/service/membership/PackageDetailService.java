@@ -1,10 +1,10 @@
-package com.fitness.service;
+package com.fitness.service.membership;
 
 import com.fitness.dto.admin.AdminPackageResponse;
-import com.fitness.dto.PackageDeleteResponse;
-import com.fitness.dto.PackageDetailResponse;
-import com.fitness.dto.PackageStatisticsResponse;
-import com.fitness.dto.UpdatePackageRequest;
+import com.fitness.dto.membership.PackageDeleteResponse;
+import com.fitness.dto.membership.PackageDetailResponse;
+import com.fitness.dto.membership.PackageStatisticsResponse;
+import com.fitness.dto.membership.UpdatePackageRequest;
 import com.fitness.model.EnrollmentStatus;
 import com.fitness.model.WorkoutPackage;
 import com.fitness.repository.PackageEnrollmentRepository;

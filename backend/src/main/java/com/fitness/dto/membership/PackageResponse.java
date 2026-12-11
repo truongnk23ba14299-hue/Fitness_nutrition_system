@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.membership;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

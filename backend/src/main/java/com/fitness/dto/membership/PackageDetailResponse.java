@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.membership;
 
 import com.fitness.model.WorkoutPackage;
 import lombok.AllArgsConstructor;

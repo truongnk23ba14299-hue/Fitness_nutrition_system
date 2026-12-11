@@ -1,10 +1,13 @@
-package com.fitness.service;
+package com.fitness.service.membership;
 
 import com.fitness.config.PaymentProperties;
 import com.fitness.dto.*;
 import com.fitness.dto.admin.AdminEnrollmentReportResponse;
+import com.fitness.dto.membership.EnrollmentRequest;
+import com.fitness.dto.membership.EnrollmentResponse;
 import com.fitness.model.*;
 import com.fitness.repository.*;
+import com.fitness.service.VoucherService;
 import com.fitness.service.payment.SePayPaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

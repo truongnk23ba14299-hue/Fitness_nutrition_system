@@ -1,8 +1,8 @@
-package com.fitness.controller;
+package com.fitness.controller.membership;
 
-import com.fitness.dto.EnrollmentRequest;
-import com.fitness.dto.EnrollmentResponse;
-import com.fitness.service.PackageEnrollmentService;
+import com.fitness.dto.membership.EnrollmentRequest;
+import com.fitness.dto.membership.EnrollmentResponse;
+import com.fitness.service.membership.PackageEnrollmentService;
 import com.fitness.service.util.IdempotencyKeys;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
