@@ -1,10 +1,10 @@
 package com.fitness.controller.trainer;
 
-import com.fitness.dto.*;
 import com.fitness.dto.booking.BookingResponse;
 import com.fitness.dto.booking.CompleteBookingRequest;
 import com.fitness.dto.booking.TrainerScheduleResponse;
 import com.fitness.dto.booking.UpdateBookingStatusRequest;
+import com.fitness.dto.trainer.BlockedSlotRequest;
 import com.fitness.service.trainer.TrainerBookingService;
 import com.fitness.service.booking.TrainerService;
 import jakarta.validation.Valid;

@@ -1,8 +1,8 @@
 package com.fitness.controller.trainer;
 
-import com.fitness.dto.WorkoutPlanRequest;
-import com.fitness.dto.WorkoutPlanResponse;
-import com.fitness.service.WorkoutPlanService;
+import com.fitness.dto.workout.WorkoutPlanRequest;
+import com.fitness.dto.workout.WorkoutPlanResponse;
+import com.fitness.service.workout.WorkoutPlanService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

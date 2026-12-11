@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.workout;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

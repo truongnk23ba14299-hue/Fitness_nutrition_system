@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.trainer;
 
 import com.fitness.model.Trainer;
 

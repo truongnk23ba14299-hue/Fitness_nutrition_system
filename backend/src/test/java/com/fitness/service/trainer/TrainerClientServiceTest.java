@@ -1,6 +1,6 @@
 package com.fitness.service.trainer;
 
-import com.fitness.dto.TrainerClientResponse;
+import com.fitness.dto.trainer.TrainerClientResponse;
 import com.fitness.model.EnrollmentStatus;
 import com.fitness.model.PackageEnrollment;
 import com.fitness.model.Trainer;

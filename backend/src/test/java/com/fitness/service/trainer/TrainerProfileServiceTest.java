@@ -1,7 +1,7 @@
 package com.fitness.service.trainer;
 
-import com.fitness.dto.TrainerProfileResponse;
-import com.fitness.dto.TrainerProfileUpdateRequest;
+import com.fitness.dto.trainer.TrainerProfileResponse;
+import com.fitness.dto.trainer.TrainerProfileUpdateRequest;
 import com.fitness.model.Trainer;
 import com.fitness.model.User;
 import com.fitness.repository.TrainerRepository;
