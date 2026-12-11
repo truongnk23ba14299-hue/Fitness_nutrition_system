@@ -1,7 +1,8 @@
-package com.fitness.service;
+package com.fitness.service.scheduler;
 
 import com.fitness.model.Payment;
 import com.fitness.repository.PaymentRepository;
+import com.fitness.service.payment.SePayPaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

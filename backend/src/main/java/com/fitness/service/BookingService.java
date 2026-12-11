@@ -18,6 +18,7 @@ import com.fitness.repository.SystemSettingRepository;
 import com.fitness.repository.TrainerBlockedSlotRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
+import com.fitness.service.util.PtScheduleSlots;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

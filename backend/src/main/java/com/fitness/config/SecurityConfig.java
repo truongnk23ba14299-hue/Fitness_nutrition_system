@@ -1,7 +1,7 @@
 package com.fitness.config;
 
 import com.fitness.repository.UserRepository;
-import com.fitness.service.PhoneNumbers;
+import com.fitness.service.util.PhoneNumbers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;

@@ -1,6 +1,6 @@
 package com.fitness.service;
 
-import com.fitness.Exception.ResourceNotFoundException;
+import com.fitness.exception.ResourceNotFoundException;
 import com.fitness.dto.EquipmentRequest;
 import com.fitness.dto.EquipmentDetailResponse;
 import com.fitness.dto.EquipmentResponse;

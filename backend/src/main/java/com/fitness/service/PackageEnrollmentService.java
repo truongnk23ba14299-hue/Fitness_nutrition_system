@@ -5,6 +5,7 @@ import com.fitness.dto.*;
 import com.fitness.dto.admin.AdminEnrollmentReportResponse;
 import com.fitness.model.*;
 import com.fitness.repository.*;
+import com.fitness.service.payment.SePayPaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

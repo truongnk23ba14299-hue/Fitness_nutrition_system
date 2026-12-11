@@ -4,7 +4,7 @@ import com.fitness.dto.PaymentInfoResponse;
 import com.fitness.dto.SePayWebhookRequest;
 import com.fitness.model.*;
 import com.fitness.repository.*;
-import com.fitness.service.SePayPaymentService;
+import com.fitness.service.payment.SePayPaymentService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

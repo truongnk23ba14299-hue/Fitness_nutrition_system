@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.payment;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fitness.config.PaymentProperties;

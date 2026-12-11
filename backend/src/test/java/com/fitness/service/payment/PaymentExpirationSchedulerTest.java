@@ -1,7 +1,8 @@
-package com.fitness.service;
+package com.fitness.service.payment;
 
 import com.fitness.model.Payment;
 import com.fitness.repository.PaymentRepository;
+import com.fitness.service.scheduler.PaymentExpirationScheduler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

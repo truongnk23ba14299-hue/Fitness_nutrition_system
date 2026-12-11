@@ -1,7 +1,7 @@
 package com.fitness.service.auth;
 
 import com.fitness.repository.UserRepository;
-import com.fitness.service.PhoneNumbers;
+import com.fitness.service.util.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

@@ -1,6 +1,6 @@
 package com.fitness.service.admin;
 
-import com.fitness.Exception.ResourceNotFoundException;
+import com.fitness.exception.ResourceNotFoundException;
 import com.fitness.dto.admin.AdminOrderResponse;
 import com.fitness.model.Order;
 import com.fitness.model.OrderItem;
@@ -10,7 +10,7 @@ import com.fitness.model.User;
 import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
 import com.fitness.repository.ProductRepository;
-import com.fitness.service.SePayPaymentService;
+import com.fitness.service.payment.SePayPaymentService;
 import com.fitness.service.VoucherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

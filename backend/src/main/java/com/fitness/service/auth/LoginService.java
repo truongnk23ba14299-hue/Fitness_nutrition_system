@@ -8,7 +8,7 @@ import com.fitness.dto.UserResponse;
 import com.fitness.model.User;
 import com.fitness.repository.UserRepository;
 import com.fitness.service.FileStorageService;
-import com.fitness.service.PhoneNumbers;
+import com.fitness.service.util.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.*;
