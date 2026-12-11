@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.admin;
 
 import com.fitness.model.EnrollmentStatus;
 import jakarta.validation.constraints.NotNull;

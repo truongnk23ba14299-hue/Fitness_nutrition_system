@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.admin;
 
 import com.fitness.model.Order;
 import java.math.BigDecimal;

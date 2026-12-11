@@ -1,4 +1,6 @@
-package com.fitness.dto;
+package com.fitness.dto.admin;
+
+import com.fitness.dto.EnrollmentResponse;
 
 import java.math.BigDecimal;
 import java.util.List;

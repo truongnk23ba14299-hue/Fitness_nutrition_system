@@ -1,8 +1,8 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.AdminUpdateUserRequest;
-import com.fitness.dto.UpdateUserStatusRequest;
-import com.fitness.dto.UserManagementResponse;
+import com.fitness.dto.admin.AdminUpdateUserRequest;
+import com.fitness.dto.admin.UpdateUserStatusRequest;
+import com.fitness.dto.admin.UserManagementResponse;
 import com.fitness.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

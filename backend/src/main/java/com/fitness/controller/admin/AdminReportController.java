@@ -1,7 +1,7 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.AdminDashboardSummaryResponse;
-import com.fitness.dto.RevenueReportResponse;
+import com.fitness.dto.admin.AdminDashboardSummaryResponse;
+import com.fitness.dto.admin.RevenueReportResponse;
 import com.fitness.service.admin.AdminReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;

@@ -2,6 +2,7 @@ package com.fitness.service;
 
 import com.fitness.config.PaymentProperties;
 import com.fitness.dto.*;
+import com.fitness.dto.admin.AdminEnrollmentReportResponse;
 import com.fitness.model.*;
 import com.fitness.repository.*;
 import lombok.RequiredArgsConstructor;
