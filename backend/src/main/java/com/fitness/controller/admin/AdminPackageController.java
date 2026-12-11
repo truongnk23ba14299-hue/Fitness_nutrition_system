@@ -1,4 +1,4 @@
-package com.fitness.controller;
+package com.fitness.controller.admin;
 
 import com.fitness.dto.AdminPackageResponse;
 import com.fitness.dto.CreatePackageRequest;
