@@ -1,7 +1,8 @@
 package com.fitness.controller.admin;
-import com.fitness.dto.AdminProductResponse;
+import com.fitness.dto.admin.AdminProductResponse;
 import com.fitness.dto.ProductRequest;
 import com.fitness.dto.ProductResponse;
+import com.fitness.dto.admin.UpdateStockRequest;
 import com.fitness.service.admin.AdminProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +53,7 @@ public class AdminProductController {
     @PutMapping("/api/admin/products/{id}/stock")
     public ResponseEntity<AdminProductResponse> updateProductStock(
             @PathVariable Long id,
-            @Valid @RequestBody com.fitness.dto.UpdateStockRequest req) {
+            @Valid @RequestBody UpdateStockRequest req) {
         return ResponseEntity.ok(adminProductService.addStock(id, req.additionalStock()));
     }
 

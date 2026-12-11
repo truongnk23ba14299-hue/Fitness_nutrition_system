@@ -1,8 +1,8 @@
 package com.fitness.service.admin;
 
-import com.fitness.dto.AdminDashboardSummaryResponse;
-import com.fitness.dto.RevenueReportResponse;
-import com.fitness.dto.RevenueReportResponse.RevenueDataPoint;
+import com.fitness.dto.admin.AdminDashboardSummaryResponse;
+import com.fitness.dto.admin.RevenueReportResponse;
+import com.fitness.dto.admin.RevenueReportResponse.RevenueDataPoint;
 import com.fitness.model.EnrollmentStatus;
 import com.fitness.model.Order;
 import com.fitness.model.Order.OrderStatus;

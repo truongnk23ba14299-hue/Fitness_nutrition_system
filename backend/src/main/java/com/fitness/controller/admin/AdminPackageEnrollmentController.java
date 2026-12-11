@@ -1,8 +1,8 @@
 package com.fitness.controller.admin;
 
-import com.fitness.dto.AdminEnrollmentReportResponse;
+import com.fitness.dto.admin.AdminEnrollmentReportResponse;
 import com.fitness.dto.EnrollmentResponse;
-import com.fitness.dto.UpdateEnrollmentStatusRequest;
+import com.fitness.dto.admin.UpdateEnrollmentStatusRequest;
 import com.fitness.service.PackageEnrollmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

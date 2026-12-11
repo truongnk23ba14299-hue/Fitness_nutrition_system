@@ -1,7 +1,7 @@
 package com.fitness.service;
 
-import com.fitness.dto.BankTransactionResponse;
-import com.fitness.dto.ResolveBankTransactionRequest;
+import com.fitness.dto.admin.BankTransactionResponse;
+import com.fitness.dto.admin.ResolveBankTransactionRequest;
 import com.fitness.model.BankTransaction;
 import com.fitness.model.User;
 import com.fitness.repository.BankTransactionRepository;

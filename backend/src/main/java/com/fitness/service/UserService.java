@@ -1,6 +1,9 @@
 package com.fitness.service;
 
 import com.fitness.dto.*;
+import com.fitness.dto.admin.AdminUpdateUserRequest;
+import com.fitness.dto.admin.UpdateUserStatusRequest;
+import com.fitness.dto.admin.UserManagementResponse;
 import com.fitness.model.EnrollmentStatus;
 import com.fitness.model.User;
 import com.fitness.repository.PackageEnrollmentRepository;
