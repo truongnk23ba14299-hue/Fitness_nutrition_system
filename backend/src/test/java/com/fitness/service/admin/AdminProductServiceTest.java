@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.admin;
 
 import com.fitness.Exception.ResourceNotFoundException;
 import com.fitness.dto.AdminProductResponse;

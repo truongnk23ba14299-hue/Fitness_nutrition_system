@@ -1,6 +1,6 @@
 package com.fitness.controller.admin;
 
-import com.fitness.service.AdminSettingsService;
+import com.fitness.service.admin.AdminSettingsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

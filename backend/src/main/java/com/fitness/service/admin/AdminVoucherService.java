@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.admin;
 
 import com.fitness.dto.CreateVoucherRequest;
 import com.fitness.dto.UpdateVoucherRequest;

@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.admin;
 
 import com.fitness.Exception.ResourceNotFoundException;
 import com.fitness.dto.AdminOrderResponse;
@@ -7,6 +7,8 @@ import com.fitness.model.Payment;
 import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
 import com.fitness.repository.ProductRepository;
+import com.fitness.service.SePayPaymentService;
+import com.fitness.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

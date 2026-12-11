@@ -2,7 +2,7 @@ package com.fitness.controller.admin;
 import com.fitness.dto.AdminProductResponse;
 import com.fitness.dto.ProductRequest;
 import com.fitness.dto.ProductResponse;
-import com.fitness.service.AdminProductService;
+import com.fitness.service.admin.AdminProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
