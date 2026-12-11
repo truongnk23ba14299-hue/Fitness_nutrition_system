@@ -1,4 +1,4 @@
-package com.fitness.controller;
+package com.fitness.controller.trainer;
 
 import com.fitness.dto.WorkoutPlanRequest;
 import com.fitness.dto.WorkoutPlanResponse;

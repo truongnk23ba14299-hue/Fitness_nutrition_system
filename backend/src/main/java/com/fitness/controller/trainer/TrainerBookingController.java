@@ -1,4 +1,4 @@
-package com.fitness.controller;
+package com.fitness.controller.trainer;
 
 import com.fitness.dto.*;
 import com.fitness.service.TrainerBookingService;
