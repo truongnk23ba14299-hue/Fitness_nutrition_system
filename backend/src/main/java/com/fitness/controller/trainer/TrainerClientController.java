@@ -2,7 +2,7 @@ package com.fitness.controller.trainer;
 
 import com.fitness.dto.TrainerClientDetailResponse;
 import com.fitness.dto.TrainerClientResponse;
-import com.fitness.service.TrainerClientService;
+import com.fitness.service.trainer.TrainerClientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

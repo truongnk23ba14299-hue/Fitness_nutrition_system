@@ -6,6 +6,7 @@ import com.fitness.model.Trainer;
 import com.fitness.model.User;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
+import com.fitness.service.trainer.TrainerProfileService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

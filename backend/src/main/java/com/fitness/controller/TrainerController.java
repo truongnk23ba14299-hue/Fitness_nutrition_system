@@ -3,7 +3,7 @@ package com.fitness.controller;
 import com.fitness.dto.TrainerResponse;
 import com.fitness.dto.TrainerScheduleResponse;
 import com.fitness.service.TrainerService;
-import com.fitness.service.TrainerBookingService;
+import com.fitness.service.trainer.TrainerBookingService;
 import com.fitness.dto.ReviewResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;

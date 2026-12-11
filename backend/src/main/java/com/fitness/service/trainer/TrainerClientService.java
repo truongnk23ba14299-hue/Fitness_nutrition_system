@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.trainer;
 
 import com.fitness.dto.BodyRecordResponse;
 import com.fitness.dto.TrainerClientDetailResponse;
@@ -14,6 +14,7 @@ import com.fitness.repository.BookingRepository;
 import com.fitness.repository.TrainerClientRepository;
 import com.fitness.repository.TrainerRepository;
 import com.fitness.repository.UserRepository;
+import com.fitness.service.TrainerRelationshipService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
