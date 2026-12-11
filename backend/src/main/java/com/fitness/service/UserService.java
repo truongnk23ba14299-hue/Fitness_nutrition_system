@@ -1,6 +1,8 @@
 package com.fitness.service;
 
 import com.fitness.dto.*;
+import com.fitness.dto.auth.ChangePasswordRequest;
+import com.fitness.dto.auth.SetPasswordRequest;
 import com.fitness.dto.admin.AdminUpdateUserRequest;
 import com.fitness.dto.admin.UpdateUserStatusRequest;
 import com.fitness.dto.admin.UserManagementResponse;
