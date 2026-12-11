@@ -1,7 +1,7 @@
-package com.fitness.controller;
+package com.fitness.controller.trainer;
 
 import com.fitness.dto.*;
-import com.fitness.service.TrainerBookingService;
+import com.fitness.service.trainer.TrainerBookingService;
 import com.fitness.service.TrainerService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;

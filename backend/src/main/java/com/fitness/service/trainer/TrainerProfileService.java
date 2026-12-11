@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.trainer;
 
 import com.fitness.dto.TrainerProfileResponse;
 import com.fitness.dto.TrainerProfileUpdateRequest;

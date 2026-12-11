@@ -1,8 +1,8 @@
-package com.fitness.controller;
+package com.fitness.controller.trainer;
 
 import com.fitness.dto.TrainerProfileResponse;
 import com.fitness.dto.TrainerProfileUpdateRequest;
-import com.fitness.service.TrainerProfileService;
+import com.fitness.service.trainer.TrainerProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

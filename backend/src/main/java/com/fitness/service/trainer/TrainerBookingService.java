@@ -1,8 +1,9 @@
-package com.fitness.service;
+package com.fitness.service.trainer;
 
 import com.fitness.dto.*;
 import com.fitness.model.*;
 import com.fitness.repository.*;
+import com.fitness.service.PtScheduleSlots;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

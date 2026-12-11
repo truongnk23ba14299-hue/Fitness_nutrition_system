@@ -5,7 +5,7 @@ import com.fitness.dto.BookPtResponse;
 import com.fitness.dto.BookingResponse;
 import com.fitness.dto.ReviewRequest;
 import com.fitness.dto.ReviewResponse;
-import com.fitness.service.TrainerBookingService;
+import com.fitness.service.trainer.TrainerBookingService;
 import com.fitness.service.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
