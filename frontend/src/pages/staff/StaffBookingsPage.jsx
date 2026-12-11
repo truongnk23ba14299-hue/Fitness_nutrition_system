@@ -224,7 +224,7 @@ export const StaffBookingsPage = () => {
                   >
                     <span>{st.label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded-md text-xs font-bold ${
                         filterStatus === st.key
                           ? 'bg-black/15 text-ink'
                           : highlightPending
@@ -312,7 +312,7 @@ export const StaffBookingsPage = () => {
                             className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200/80 bg-white text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-50"
                           >
                             <Clock className="w-4 h-4" />
-                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
                               Reschedule
                             </span>
                           </button>
@@ -325,7 +325,7 @@ export const StaffBookingsPage = () => {
                             className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
                           >
                             <Trash2 className="w-4 h-4" />
-                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
                               Remove
                             </span>
                           </button>
@@ -418,7 +418,7 @@ export const StaffBookingsPage = () => {
                                       className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200/80 bg-white text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer disabled:opacity-50"
                                     >
                                       <Clock className="w-4 h-4" />
-                                      <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                                      <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
                                         Reschedule
                                       </span>
                                     </button>
@@ -431,7 +431,7 @@ export const StaffBookingsPage = () => {
                                       className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer disabled:opacity-50"
                                     >
                                       <Trash2 className="w-4 h-4" />
-                                      <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                                      <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
                                         Remove
                                       </span>
                                     </button>

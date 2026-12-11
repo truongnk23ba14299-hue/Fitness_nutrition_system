@@ -225,7 +225,7 @@ export const AdminReportsPage = () => {
           <h2 className="text-lg sm:text-xl font-semibold tracking-tight leading-tight text-zinc-900">
             Analytics <span className="text-brand-700">Revenue &amp; growth</span>
           </h2>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-600 text-[11px] font-bold uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-600 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3 h-3 text-brand-600" />
             <span>Club performance</span>
           </span>
@@ -261,27 +261,27 @@ export const AdminReportsPage = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-3.5 border-zinc-200/80 bg-green-50/40">
-          <span className="text-[11px] font-bold text-brand-700 uppercase tracking-wider block">Package revenue</span>
+          <span className="text-xs font-bold text-brand-700 uppercase tracking-wider block">Package revenue</span>
           <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">{totals.total ? formatPercent(packageShare) : '—'}</div>
-          <span className="text-[11px] text-brand-700 mt-0.5 block truncate">
+          <span className="text-xs text-brand-700 mt-0.5 block truncate">
             {formatCompactVND(totals.packages)} ₫ • {packageCount} contracts
           </span>
         </Card>
 
         <Card className="p-3.5 border-zinc-200/80 bg-zinc-50/40">
-          <span className="text-[11px] font-bold text-zinc-700 uppercase tracking-wider block">Supplements &amp; whey</span>
+          <span className="text-xs font-bold text-zinc-700 uppercase tracking-wider block">Supplements &amp; whey</span>
           <div className="text-xl sm:text-2xl font-extrabold text-zinc-800 mt-0.5">{totals.total ? formatPercent(productShare) : '—'}</div>
-          <span className="text-[11px] text-zinc-700 mt-0.5 block truncate">
+          <span className="text-xs text-zinc-700 mt-0.5 block truncate">
             {formatCompactVND(totals.products)} ₫ • {productCount} orders
           </span>
         </Card>
 
         <Card className="p-3.5 border-zinc-200/80 bg-blue-50/40">
-          <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider block">Period revenue</span>
+          <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block">Period revenue</span>
           <div className="text-xl sm:text-2xl font-extrabold text-blue-800 mt-0.5 truncate" title={formatVND(totals.total)}>
             {formatVND(totals.total)}
           </div>
-          <span className={`text-[11px] mt-0.5 block truncate ${change !== null && change < 0 ? 'text-rose-700' : 'text-blue-700'}`}>
+          <span className={`text-xs mt-0.5 block truncate ${change !== null && change < 0 ? 'text-rose-700' : 'text-blue-700'}`}>
             {prevLabel
               ? change === null
                 ? `No ${prevLabel} baseline`
@@ -291,13 +291,13 @@ export const AdminReportsPage = () => {
         </Card>
 
         <Card className="p-3.5 border-zinc-200/80 bg-amber-50/40">
-          <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
+          <span className="text-xs font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
             <Repeat className="w-3 h-3" /> Renewal rate
           </span>
           <div className="text-xl sm:text-2xl font-extrabold text-amber-800 mt-0.5">
             {renewal.rate === null ? '—' : formatPercent(renewal.rate)}
           </div>
-          <span className="text-[11px] text-amber-700 mt-0.5 block truncate">
+          <span className="text-xs text-amber-700 mt-0.5 block truncate">
             {renewal.renewed}/{renewal.members} members renewed
           </span>
         </Card>
@@ -346,7 +346,7 @@ export const AdminReportsPage = () => {
             )}
           </div>
 
-          <div className="pt-2.5 border-t border-zinc-100 grid grid-cols-2 gap-2 text-[11px]">
+          <div className="pt-2.5 border-t border-zinc-100 grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-lg bg-zinc-50 px-2.5 py-2 border border-zinc-100">
               <span className="text-zinc-500 block">Transactions</span>
               <span className="font-bold text-zinc-900">{packageCount + productCount}</span>
@@ -364,7 +364,7 @@ export const AdminReportsPage = () => {
               <BarChart2 className="w-4 h-4 text-brand-600" /> Monthly revenue –{' '}
               {periodLabel.charAt(0).toUpperCase() + periodLabel.slice(1)}
             </h3>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
               <span className="px-2 py-0.5 rounded-md bg-zinc-50 border border-zinc-200 text-zinc-600">
                 Avg/mo: {formatCompactVND(avgPerMonth)} ₫
               </span>

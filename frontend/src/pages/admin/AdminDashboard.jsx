@@ -211,7 +211,7 @@ export const AdminDashboard = () => {
         >
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
+              <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">
                 Total revenue
               </span>
               <div className="w-6 h-6 rounded-md bg-brand-500 text-ink flex items-center justify-center shadow-xs shrink-0">
@@ -222,7 +222,7 @@ export const AdminDashboard = () => {
               {formatPrice(totalRevenue)}
             </div>
           </div>
-          <div className="text-[11px] text-brand-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5">
+          <div className="text-xs text-brand-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5">
             <span className="flex items-center gap-0.5 truncate" title={growthText}>
               <ArrowUpRight
                 className={`w-3 h-3 shrink-0 ${growth !== null && growth < 0 ? 'rotate-90 text-rose-600' : ''}`}
@@ -244,7 +244,7 @@ export const AdminDashboard = () => {
         >
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-sky-800 uppercase tracking-wider">
+              <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">
                 Memberships
               </span>
               <div className="w-6 h-6 rounded-md bg-sky-600 text-white flex items-center justify-center shadow-xs shrink-0">
@@ -255,7 +255,7 @@ export const AdminDashboard = () => {
               {activeCount} <span className="text-xs font-normal text-zinc-500">active</span>
             </div>
           </div>
-          <div className="text-[11px] text-sky-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
+          <div className="text-xs text-sky-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
             <span>{totalEnrollments} contracts</span>
             <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-bold shrink-0">
               {todayCheckIns} check-ins
@@ -270,7 +270,7 @@ export const AdminDashboard = () => {
         >
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">
+              <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
                 Supplement orders
               </span>
               <div className="w-6 h-6 rounded-md bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
@@ -281,7 +281,7 @@ export const AdminDashboard = () => {
               {totalOrdersCount} <span className="text-xs font-normal text-zinc-500">orders</span>
             </div>
           </div>
-          <div className="text-[11px] text-amber-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
+          <div className="text-xs text-amber-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
             <span>{pendingOrders.length} awaiting review</span>
             <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold shrink-0">
               Orders
@@ -296,7 +296,7 @@ export const AdminDashboard = () => {
         >
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+              <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
                 Accounts
               </span>
               <div className="w-6 h-6 rounded-md bg-ink text-white flex items-center justify-center shadow-xs shrink-0">
@@ -307,7 +307,7 @@ export const AdminDashboard = () => {
               {totalUsersCount} <span className="text-xs font-normal text-zinc-500">users</span>
             </div>
           </div>
-          <div className="text-[11px] text-zinc-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
+          <div className="text-xs text-zinc-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
             <span className="truncate">
               {clientCount} members • {trainerCount} trainers
             </span>
@@ -330,7 +330,7 @@ export const AdminDashboard = () => {
                 <h3 className="text-sm font-bold text-zinc-900 truncate">
                   Revenue trend, last 6 months
                 </h3>
-                <p className="text-[11px] text-zinc-500 truncate">
+                <p className="text-xs text-zinc-500 truncate">
                   Packages + paid orders • 6-mo total: {formatCompactVND(sixMonthTotal)} ₫
                 </p>
               </div>
@@ -405,7 +405,7 @@ export const AdminDashboard = () => {
                         {o.customerName || o.receiverName}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-xs text-zinc-500">
                       {formatDate(o.createdAt)} •{' '}
                       <span className="font-bold text-brand-700">{formatPrice(o.totalAmount)}</span>
                     </p>
@@ -414,7 +414,7 @@ export const AdminDashboard = () => {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Badge size="sm" status={o.status}>{o.status}</Badge>
                     <Link to="/admin/orders">
-                      <Button variant="secondary" size="sm" className="!h-7 !px-2.5 !text-[11px]">
+                      <Button variant="secondary" size="sm" className="!h-7 !px-2.5 !text-xs">
                         Review
                       </Button>
                     </Link>

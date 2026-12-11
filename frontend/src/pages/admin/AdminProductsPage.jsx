@@ -75,7 +75,7 @@ const IconActionButton = ({
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${
+        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${
           tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
         }`}
       >
@@ -556,7 +556,7 @@ export const AdminProductsPage = () => {
                 )}
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-bold uppercase text-zinc-500">
+                    <span className="text-xs font-bold uppercase text-zinc-500">
                       {selectedProduct.brand || 'FitLife'} {selectedProduct.category ? `· ${selectedProduct.category}` : ''}
                     </span>
                     <h4 className="text-base font-bold text-zinc-900 mt-0.5">{selectedProduct.name}</h4>

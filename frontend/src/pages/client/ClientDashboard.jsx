@@ -268,7 +268,7 @@ export const ClientDashboard = () => {
                   <li key={b.id} className="flex items-center gap-3 py-3">
                     <div className="w-11 h-11 rounded-[10px] bg-brand-50 text-brand-800 flex flex-col items-center justify-center shrink-0 leading-none">
                       <span className="font-display font-bold text-lg">{new Date(b.bookingDateTime).getDate()}</span>
-                      <span className="text-[11px]">th{new Date(b.bookingDateTime).getMonth() + 1}</span>
+                      <span className="text-xs">th{new Date(b.bookingDateTime).getMonth() + 1}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-zinc-900 truncate">{b.trainerName}</p>
