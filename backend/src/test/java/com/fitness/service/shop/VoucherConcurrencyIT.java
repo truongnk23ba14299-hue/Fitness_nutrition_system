@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.shop;
 
 import com.fitness.model.Voucher;
 import com.fitness.repository.VoucherRepository;

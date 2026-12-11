@@ -7,7 +7,7 @@ import com.fitness.model.*;
 import com.fitness.repository.*;
 import com.fitness.service.util.PhoneNumbers;
 import com.fitness.service.payment.SePayPaymentService;
-import com.fitness.service.VoucherService;
+import com.fitness.service.shop.VoucherService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

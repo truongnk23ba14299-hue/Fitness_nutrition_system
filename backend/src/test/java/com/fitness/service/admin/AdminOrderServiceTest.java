@@ -11,7 +11,7 @@ import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
 import com.fitness.repository.ProductRepository;
 import com.fitness.service.payment.SePayPaymentService;
-import com.fitness.service.VoucherService;
+import com.fitness.service.shop.VoucherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

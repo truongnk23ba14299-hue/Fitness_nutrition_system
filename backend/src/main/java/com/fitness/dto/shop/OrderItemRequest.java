@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.shop;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Min;

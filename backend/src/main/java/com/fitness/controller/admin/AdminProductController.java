@@ -1,7 +1,7 @@
 package com.fitness.controller.admin;
 import com.fitness.dto.admin.AdminProductResponse;
-import com.fitness.dto.ProductRequest;
-import com.fitness.dto.ProductResponse;
+import com.fitness.dto.shop.ProductRequest;
+import com.fitness.dto.shop.ProductResponse;
 import com.fitness.dto.admin.UpdateStockRequest;
 import com.fitness.service.admin.AdminProductService;
 import jakarta.validation.Valid;

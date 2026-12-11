@@ -1,7 +1,7 @@
-package com.fitness.service;
+package com.fitness.service.shop;
 
-import com.fitness.dto.ValidateVoucherRequest;
-import com.fitness.dto.ValidateVoucherResponse;
+import com.fitness.dto.shop.ValidateVoucherRequest;
+import com.fitness.dto.shop.ValidateVoucherResponse;
 import com.fitness.model.Voucher;
 import com.fitness.repository.VoucherRepository;
 import org.junit.jupiter.api.DisplayName;

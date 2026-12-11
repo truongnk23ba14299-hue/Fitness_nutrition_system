@@ -1,8 +1,8 @@
-package com.fitness.controller;
-import com.fitness.dto.OrderRequest;
-import com.fitness.dto.OrderResponse;
+package com.fitness.controller.shop;
+import com.fitness.dto.shop.OrderRequest;
+import com.fitness.dto.shop.OrderResponse;
 import com.fitness.model.User;
-import com.fitness.service.OrderService;
+import com.fitness.service.shop.OrderService;
 import com.fitness.service.util.IdempotencyKeys;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

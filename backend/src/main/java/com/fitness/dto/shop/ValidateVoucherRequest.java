@@ -1,4 +1,4 @@
-package com.fitness.dto;
+package com.fitness.dto.shop;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

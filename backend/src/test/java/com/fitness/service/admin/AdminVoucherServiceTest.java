@@ -2,7 +2,7 @@ package com.fitness.service.admin;
 
 import com.fitness.dto.admin.CreateVoucherRequest;
 import com.fitness.dto.admin.UpdateVoucherRequest;
-import com.fitness.dto.VoucherResponse;
+import com.fitness.dto.shop.VoucherResponse;
 import com.fitness.model.Voucher;
 import com.fitness.repository.VoucherRepository;
 import org.junit.jupiter.api.DisplayName;
