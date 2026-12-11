@@ -1,9 +1,9 @@
 package com.fitness.controller.admin;
 
 import com.fitness.dto.admin.AdminEnrollmentReportResponse;
-import com.fitness.dto.EnrollmentResponse;
+import com.fitness.dto.membership.EnrollmentResponse;
 import com.fitness.dto.admin.UpdateEnrollmentStatusRequest;
-import com.fitness.service.PackageEnrollmentService;
+import com.fitness.service.membership.PackageEnrollmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

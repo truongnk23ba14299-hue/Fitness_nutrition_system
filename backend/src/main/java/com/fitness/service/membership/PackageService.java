@@ -1,6 +1,6 @@
-package com.fitness.service;
+package com.fitness.service.membership;
 
-import com.fitness.dto.PackageResponse;
+import com.fitness.dto.membership.PackageResponse;
 import com.fitness.model.WorkoutPackage;
 import com.fitness.repository.PackageRepository;
 import org.springframework.beans.factory.annotation.Autowired;

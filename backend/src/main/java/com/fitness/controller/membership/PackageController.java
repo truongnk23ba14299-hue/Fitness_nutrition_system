@@ -1,13 +1,13 @@
-package com.fitness.controller;
+package com.fitness.controller.membership;
 
 import com.fitness.dto.admin.AdminPackageResponse;
-import com.fitness.dto.PackageDeleteResponse;
-import com.fitness.dto.PackageDetailResponse;
-import com.fitness.dto.PackageResponse;
-import com.fitness.dto.PackageStatisticsResponse;
-import com.fitness.dto.UpdatePackageRequest;
-import com.fitness.service.PackageDetailService;
-import com.fitness.service.PackageService;
+import com.fitness.dto.membership.PackageDeleteResponse;
+import com.fitness.dto.membership.PackageDetailResponse;
+import com.fitness.dto.membership.PackageResponse;
+import com.fitness.dto.membership.PackageStatisticsResponse;
+import com.fitness.dto.membership.UpdatePackageRequest;
+import com.fitness.service.membership.PackageDetailService;
+import com.fitness.service.membership.PackageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
