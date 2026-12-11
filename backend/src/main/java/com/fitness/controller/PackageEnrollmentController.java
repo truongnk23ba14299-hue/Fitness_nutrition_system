@@ -3,6 +3,7 @@ package com.fitness.controller;
 import com.fitness.dto.EnrollmentRequest;
 import com.fitness.dto.EnrollmentResponse;
 import com.fitness.service.PackageEnrollmentService;
+import com.fitness.service.util.IdempotencyKeys;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,11 +24,11 @@ public class PackageEnrollmentController {
     public ResponseEntity<EnrollmentResponse> enroll(
             Authentication authentication,
             @Valid @RequestBody EnrollmentRequest request,
-            @RequestHeader(value = com.fitness.service.IdempotencyKeys.HEADER, required = false) String rawKey
+            @RequestHeader(value = IdempotencyKeys.HEADER, required = false) String rawKey
     ) {
         // authentication.getName() tự động trả về email của người dùng từ Token JWT
         String email = authentication.getName();
-        String key = com.fitness.service.IdempotencyKeys.normalize(rawKey);
+        String key = IdempotencyKeys.normalize(rawKey);
         try {
             EnrollmentResponse response = packageEnrollmentService.enrollPackage(email, request, key);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);

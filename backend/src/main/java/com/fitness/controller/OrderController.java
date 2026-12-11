@@ -3,6 +3,7 @@ import com.fitness.dto.OrderRequest;
 import com.fitness.dto.OrderResponse;
 import com.fitness.model.User;
 import com.fitness.service.OrderService;
+import com.fitness.service.util.IdempotencyKeys;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,8 +26,8 @@ public class OrderController {
     public ResponseEntity<OrderResponse> createOrder(
             @Valid @RequestBody OrderRequest req,
             @AuthenticationPrincipal User user,
-            @RequestHeader(value = com.fitness.service.IdempotencyKeys.HEADER, required = false) String rawKey){
-        String key = com.fitness.service.IdempotencyKeys.normalize(rawKey);
+            @RequestHeader(value = IdempotencyKeys.HEADER, required = false) String rawKey){
+        String key = IdempotencyKeys.normalize(rawKey);
         try {
             OrderResponse response = orderService.createOrder(req, user, key);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);

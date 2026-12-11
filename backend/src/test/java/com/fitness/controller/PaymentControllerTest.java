@@ -1,8 +1,8 @@
 package com.fitness.controller;
 
 import com.fitness.dto.SePayWebhookRequest;
-import com.fitness.service.PaymentService;
-import com.fitness.service.SePayPaymentService;
+import com.fitness.service.payment.PaymentService;
+import com.fitness.service.payment.SePayPaymentService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

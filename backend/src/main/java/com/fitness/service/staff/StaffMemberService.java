@@ -9,7 +9,7 @@ import com.fitness.model.User;
 import com.fitness.repository.CheckInRepository;
 import com.fitness.repository.PackageEnrollmentRepository;
 import com.fitness.repository.UserRepository;
-import com.fitness.service.PhoneNumbers;
+import com.fitness.service.util.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

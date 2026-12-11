@@ -14,6 +14,7 @@ import com.fitness.model.User;
 import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
 import com.fitness.repository.ProductRepository;
+import com.fitness.service.payment.SePayPaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -104,7 +105,7 @@ public class OrderService {
                 ? "COD" : req.paymentMethod().trim().toUpperCase(Locale.ROOT);
         boolean wantsCod = !"VIETQR".equals(requestedMethod) && !"TRANSFER".equals(requestedMethod);
         if (wantsCod && !user.hasVerifiedPhone()) {
-            throw new com.fitness.Exception.CodedResponseException(
+            throw new com.fitness.exception.CodedResponseException(
                     HttpStatus.FORBIDDEN,
                     "PHONE_NOT_VERIFIED",
                     "Thanh toán khi nhận hàng (COD) cần xác thực số điện thoại tại quầy lễ tân. "

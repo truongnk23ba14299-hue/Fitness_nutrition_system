@@ -1,6 +1,6 @@
 package com.fitness.service;
 
-import com.fitness.Exception.CodedResponseException;
+import com.fitness.exception.CodedResponseException;
 import com.fitness.config.PaymentProperties;
 import com.fitness.dto.OrderItemRequest;
 import com.fitness.dto.OrderRequest;
@@ -14,6 +14,7 @@ import com.fitness.model.User;
 import com.fitness.repository.OrderRepository;
 import com.fitness.repository.PaymentRepository;
 import com.fitness.repository.ProductRepository;
+import com.fitness.service.payment.SePayPaymentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

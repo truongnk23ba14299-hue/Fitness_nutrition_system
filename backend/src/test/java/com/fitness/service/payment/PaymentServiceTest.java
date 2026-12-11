@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.payment;
 
 import com.fitness.config.PaymentProperties;
 import com.fitness.dto.PaymentHistoryResponse;

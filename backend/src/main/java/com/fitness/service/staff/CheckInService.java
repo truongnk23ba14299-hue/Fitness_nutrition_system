@@ -60,7 +60,7 @@ public class CheckInService {
 
         // SĐT chưa được lễ tân xác thực -> chưa cho vào tập (lễ tân đối chiếu CCCD, bấm "Xác thực & check-in")
         if (!member.hasVerifiedPhone()) {
-            throw new com.fitness.Exception.CodedResponseException(
+            throw new com.fitness.exception.CodedResponseException(
                     HttpStatus.CONFLICT,
                     "PHONE_NOT_VERIFIED",
                     "Hội viên " + member.getFullName() + " chưa xác thực số điện thoại"

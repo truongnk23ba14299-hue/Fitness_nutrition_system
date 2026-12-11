@@ -1,4 +1,4 @@
-package com.fitness.Exception;
+package com.fitness.exception;
 
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;

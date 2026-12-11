@@ -3,7 +3,7 @@ package com.fitness.controller.admin;
 import com.fitness.dto.admin.BankTransactionResponse;
 import com.fitness.dto.admin.ResolveBankTransactionRequest;
 import com.fitness.model.User;
-import com.fitness.service.ReconciliationService;
+import com.fitness.service.payment.ReconciliationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

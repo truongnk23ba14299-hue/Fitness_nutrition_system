@@ -1,4 +1,4 @@
-package com.fitness.Exception;
+package com.fitness.exception;
 
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.server.ResponseStatusException;

@@ -1,4 +1,4 @@
-package com.fitness.service;
+package com.fitness.service.util;
 
 import java.time.LocalTime;
 import java.util.Arrays;
