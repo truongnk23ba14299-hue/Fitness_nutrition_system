@@ -10,6 +10,9 @@ import {
   CalendarCheck,
   LineChart,
   PlayCircle,
+  Dumbbell,
+  NotebookPen,
+  Ticket,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { packageService } from '../../services/packageService';
@@ -35,6 +38,16 @@ const PILLARS = [
   { icon: CalendarCheck, title: 'Book a PT online', text: 'Choose a trainer and an open slot, and get confirmation right in the app.' },
   { icon: Salad, title: 'Meals matched to your goal', text: 'Your trainer sets your meals and macros; you log calories every day.' },
   { icon: LineChart, title: 'Track your progress', text: 'Weight, BMI and measurements are charted over time.' },
+];
+
+// Lối tắt cho Client đã đăng nhập (thay cho các mục giới thiệu dành cho khách vãng lai)
+const CLIENT_SHORTCUTS = [
+  { icon: CalendarCheck, to: '/client/my-bookings', title: 'My PT sessions', text: 'See upcoming sessions or book a new one.' },
+  { icon: Dumbbell, to: '/client/workout-plan', title: 'Workout plan', text: 'Today’s exercises from your trainer.' },
+  { icon: Salad, to: '/client/nutrition-plan', title: 'Meal plan', text: 'Your meals and daily macro targets.' },
+  { icon: NotebookPen, to: '/client/diary', title: 'Food diary', text: 'Log what you ate and track calories.' },
+  { icon: LineChart, to: '/client/progress', title: 'Progress', text: 'Weight, BMI and measurements over time.' },
+  { icon: Ticket, to: '/client/my-packages', title: 'My packages', text: 'Check your package status and renew.' },
 ];
 
 const FAQS = [
@@ -187,6 +200,38 @@ export const HomePage = () => {
           ))}
         </div>
       </section>
+
+      {/* Lối tắt CHỈ hiện với Client đã đăng nhập (nền trắng, tách dải thông tin khỏi footer) */}
+      {isClient && (
+        <section className="py-16 sm:py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <SectionHeading
+              title={`Welcome back, ${(user?.fullName || 'member').split(' ').pop()}`}
+              description="Jump straight to what you need today."
+              linkTo="/client/dashboard"
+              linkLabel="Open my dashboard"
+            />
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {CLIENT_SHORTCUTS.map(({ icon: Icon, to, title, text }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="group flex items-start gap-4 rounded-xl border border-zinc-200 p-6 hover:border-zinc-300 hover:shadow-elevated transition-[border-color,box-shadow]"
+                >
+                  <div className="w-11 h-11 rounded-[10px] bg-ink text-brand-500 flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-semibold text-zinc-900 group-hover:text-brand-700">{title}</h3>
+                    <p className="mt-1 text-sm text-zinc-600 leading-relaxed">{text}</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 mt-1 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Các mục bên dưới CHỈ hiện với khách vãng lai (ẩn với Client đã đăng nhập) */}
       {!isClient && (

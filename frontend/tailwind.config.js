@@ -48,6 +48,14 @@ export default {
           500: '#5a5a63',
         },
       },
+      // Nền xám nhạt ngả ấm cho hợp màu cam thương hiệu (chỉ áp dụng cho màu nền).
+      // Mặc định: zinc-50 #fafafa, zinc-100 #f4f4f5.
+      backgroundColor: {
+        zinc: {
+          50: '#F7F5F2',
+          100: '#EFECE8',
+        },
+      },
       borderWidth: {
         3: '3px',
       },
