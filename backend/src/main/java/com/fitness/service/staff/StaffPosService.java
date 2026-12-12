@@ -1,6 +1,6 @@
 package com.fitness.service.staff;
 
-import com.fitness.dto.PaymentInfoResponse;
+import com.fitness.dto.payment.PaymentInfoResponse;
 import com.fitness.dto.staff.PosSaleRequest;
 import com.fitness.dto.staff.PosSaleResponse;
 import com.fitness.model.*;

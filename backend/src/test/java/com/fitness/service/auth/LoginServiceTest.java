@@ -6,7 +6,7 @@ import com.fitness.dto.auth.LoginRequest;
 import com.fitness.dto.auth.LoginResponse;
 import com.fitness.model.User;
 import com.fitness.repository.UserRepository;
-import com.fitness.service.FileStorageService;
+import com.fitness.service.common.FileStorageService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

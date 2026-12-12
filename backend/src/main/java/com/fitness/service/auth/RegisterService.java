@@ -5,7 +5,7 @@ import com.fitness.dto.auth.LoginResponse;
 import com.fitness.dto.auth.OtpSentResponse;
 import com.fitness.dto.auth.RegisterOtpRequest;
 import com.fitness.dto.auth.RegisterVerifyOtpRequest;
-import com.fitness.dto.UserResponse;
+import com.fitness.dto.common.UserResponse;
 import com.fitness.model.EmailOtpPurpose;
 import com.fitness.model.EmailOtpToken;
 import com.fitness.model.User;

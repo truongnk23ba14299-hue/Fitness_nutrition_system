@@ -1,7 +1,7 @@
 package com.fitness.service.payment;
 
-import com.fitness.dto.PaymentInfoResponse;
-import com.fitness.dto.SePayWebhookRequest;
+import com.fitness.dto.payment.PaymentInfoResponse;
+import com.fitness.dto.payment.SePayWebhookRequest;
 import com.fitness.model.*;
 import com.fitness.repository.*;
 import com.fitness.service.shop.VoucherService;

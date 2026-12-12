@@ -1,6 +1,6 @@
 package com.fitness.dto.staff;
 
-import com.fitness.dto.PaymentInfoResponse;
+import com.fitness.dto.payment.PaymentInfoResponse;
 import com.fitness.model.EnrollmentStatus;
 import lombok.Builder;
 

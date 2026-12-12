@@ -1,6 +1,6 @@
 package com.fitness.dto.auth;
 
-import com.fitness.dto.UserResponse;
+import com.fitness.dto.common.UserResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
