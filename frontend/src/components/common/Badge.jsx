@@ -22,6 +22,10 @@ const STATUS_LABELS = {
   SHIPPING: 'Shipping',
   DELIVERED: 'Delivered',
   FAILED: 'Failed',
+  ROLE_ADMIN: 'Admin',
+  ROLE_STAFF: 'Staff',
+  ROLE_TRAINER: 'Trainer',
+  ROLE_CLIENT: 'Client',
 };
 
 // Bảng trạng thái → tông màu. Thêm trạng thái mới ở đây thay vì viết thêm if/else.
