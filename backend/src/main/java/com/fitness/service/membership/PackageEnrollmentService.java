@@ -1,10 +1,10 @@
 package com.fitness.service.membership;
 
 import com.fitness.config.PaymentProperties;
-import com.fitness.dto.*;
 import com.fitness.dto.admin.AdminEnrollmentReportResponse;
 import com.fitness.dto.membership.EnrollmentRequest;
 import com.fitness.dto.membership.EnrollmentResponse;
+import com.fitness.dto.payment.PaymentInfoResponse;
 import com.fitness.dto.shop.ValidateVoucherResponse;
 import com.fitness.model.*;
 import com.fitness.repository.*;

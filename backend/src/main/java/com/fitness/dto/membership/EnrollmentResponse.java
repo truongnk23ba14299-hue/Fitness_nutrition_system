@@ -1,6 +1,6 @@
 package com.fitness.dto.membership;
 
-import com.fitness.dto.PaymentInfoResponse;
+import com.fitness.dto.payment.PaymentInfoResponse;
 import com.fitness.model.EnrollmentStatus;
 
 import java.math.BigDecimal;

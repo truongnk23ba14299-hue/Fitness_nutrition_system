@@ -3,7 +3,7 @@ package com.fitness.controller.admin;
 import com.fitness.dto.admin.AdminUpdateUserRequest;
 import com.fitness.dto.admin.UpdateUserStatusRequest;
 import com.fitness.dto.admin.UserManagementResponse;
-import com.fitness.service.UserService;
+import com.fitness.service.common.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

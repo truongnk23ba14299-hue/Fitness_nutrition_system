@@ -5,7 +5,7 @@ import com.fitness.dto.auth.GoogleLoginRequest;
 import com.fitness.dto.auth.GoogleUserInfo;
 import com.fitness.dto.auth.LoginRequest;
 import com.fitness.dto.auth.LoginResponse;
-import com.fitness.dto.UserResponse;
+import com.fitness.dto.common.UserResponse;
 import com.fitness.service.auth.GoogleAuthService;
 import com.fitness.service.auth.LoginService;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;

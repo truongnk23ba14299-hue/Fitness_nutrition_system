@@ -1,7 +1,7 @@
 package com.fitness.service.payment;
 
 import com.fitness.config.PaymentProperties;
-import com.fitness.dto.PaymentHistoryResponse;
+import com.fitness.dto.payment.PaymentHistoryResponse;
 import com.fitness.model.EnrollmentStatus;
 import com.fitness.model.Order;
 import com.fitness.model.PackageEnrollment;

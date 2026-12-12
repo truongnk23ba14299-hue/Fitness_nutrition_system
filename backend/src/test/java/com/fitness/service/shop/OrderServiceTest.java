@@ -5,7 +5,7 @@ import com.fitness.config.PaymentProperties;
 import com.fitness.dto.shop.OrderItemRequest;
 import com.fitness.dto.shop.OrderRequest;
 import com.fitness.dto.shop.OrderResponse;
-import com.fitness.dto.PaymentInfoResponse;
+import com.fitness.dto.payment.PaymentInfoResponse;
 import com.fitness.dto.shop.ValidateVoucherResponse;
 import com.fitness.dto.shop.VoucherResponse;
 import com.fitness.model.Order;
