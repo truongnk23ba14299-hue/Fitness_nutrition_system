@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessagesSquare, Sparkles, Apple, Salad, Info, Dumbbell, Clock } from 'lucide-react';
+import { Apple, Salad, Info, Dumbbell, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { userService } from '../../services/userService';
 import { nutritionService } from '../../services/nutritionService';
@@ -109,21 +109,7 @@ export const ClientConsultationPage = () => {
     trainers.find((t) => String(t.trainerId) === String(selectedTrainerId)) || trainers[0] || null;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div className="mb-1">
-        <div className="relative z-10 space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-brand-700" />
-            <span>1-on-1 chat with your trainer</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight flex items-center gap-3">
-            <MessagesSquare className="w-8 h-8 text-brand-700" /> Nutrition coaching
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-            Ask your trainer about meal plans, calories, supplements or what to eat around workouts.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-4">

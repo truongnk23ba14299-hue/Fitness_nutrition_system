@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Calendar, Clock, Star, ArrowLeft, Sparkles, Users, ShieldAlert } from 'lucide-react';
+import { Calendar, Clock, Star, ArrowLeft, Users, ShieldAlert } from 'lucide-react';
 import { trainerService } from '../../services/trainerService';
 import { bookingService } from '../../services/bookingService';
 import { getApiErrorMessage } from '../../services/api';
@@ -158,7 +158,7 @@ export const BookPtPage = () => {
         `Request sent to ${selectedTrainer?.fullName}! Waiting for front desk or trainer approval.`,
         'success'
       );
-      navigate('/client/my-bookings');
+      navigate('/client/training?tab=my-bookings');
     } catch (err) {
       showToast(getApiErrorMessage(err, 'Booking request failed.'), 'error');
     } finally {
@@ -169,23 +169,10 @@ export const BookPtPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="space-y-6">
       {/* Hero Banner */}
       <div className="mb-1">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-sky-700" />
-              <span>1-on-1 coaching course</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-              Enroll with a{' '}
-              <span className="text-brand-700">personal trainer</span>
-            </h2>
-            <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Pick a trainer with open class capacity, choose your weekly routine and fixed 90-minute time slot. Your request will be confirmed by the trainer or front desk.
-            </p>
-          </div>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-end gap-6">
 
           <div className="shrink-0 flex flex-wrap gap-3">
             <Link to="/trainers">
@@ -197,7 +184,7 @@ export const BookPtPage = () => {
                 <span>Trainers</span>
               </button>
             </Link>
-            <Link to="/client/my-bookings">
+            <Link to="/client/training?tab=my-bookings">
               <button
                 type="button"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-ink text-white font-semibold text-xs shadow-[0_0_20px_rgba(56,189,248,0.4)] border border-sky-200 transition-all hover:scale-105 active:scale-95 cursor-pointer"

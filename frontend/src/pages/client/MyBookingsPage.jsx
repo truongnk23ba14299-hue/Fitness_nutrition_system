@@ -4,7 +4,6 @@ import {
   Calendar,
   Clock,
   Plus,
-  Sparkles,
   MapPin,
   Star,
   Pencil,
@@ -152,21 +151,9 @@ export const MyBookingsPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-sky-700" />
-            <span>Professional 1-on-1 coaching</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
-            My <span className="text-brand-700">training sessions</span>
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-            Track your 1-on-1 sessions, their confirmation status and your training history with your trainer.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4">
 
         <Link to="/client/training?tab=book-pt" className="shrink-0">
           <Button variant="primary" size="md" className="w-full sm:w-auto">

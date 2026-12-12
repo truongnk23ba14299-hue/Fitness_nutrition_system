@@ -71,7 +71,7 @@ export const NutritionPlanView = ({ plan, compact = false }) => {
           <p className="text-xs text-zinc-500 flex flex-wrap items-center gap-x-3 gap-y-1">
             {plan.trainerName && (
               <span className="inline-flex items-center gap-1">
-                <UserCheck className="w-3.5 h-3.5" /> HLV {plan.trainerName}
+                <UserCheck className="w-3.5 h-3.5" /> Trainer {plan.trainerName}
               </span>
             )}
             {created && !Number.isNaN(created.getTime()) && (

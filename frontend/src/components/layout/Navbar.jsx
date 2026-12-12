@@ -89,7 +89,7 @@ export const Navbar = () => {
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'Packages', path: '/packages' },
-    { label: 'Trainer', short: 'HLV', path: '/trainers' },
+    { label: 'Trainers', path: '/trainers' },
     { label: 'Equipment & exercises', short: 'Exercises', path: '/equipments' },
     { label: 'Nutrition shop', short: 'Shop', path: '/products' },
     { label: 'About us', short: 'About', path: '/about' },
@@ -97,6 +97,12 @@ export const Navbar = () => {
   ];
 
   const clientDropdownItems = [
+    {
+      to: '/client/dashboard',
+      label: 'Overview',
+      desc: 'Package, next session, today’s calories',
+      icon: LayoutDashboard,
+    },
     {
       to: '/client/profile',
       label: 'Profile',
@@ -106,19 +112,19 @@ export const Navbar = () => {
     {
       to: '/client/training',
       label: 'Training',
-      desc: 'Book PT, My Booking, Body Progress',
+      desc: 'Book PT, my bookings, body progress',
       icon: Activity,
     },
     {
       to: '/client/nutrition',
       label: 'Nutrition',
-      desc: 'Calories diary, Meal Library, Ask your trainer',
+      desc: 'Calorie diary, meal library, ask your trainer',
       icon: Apple,
     },
     {
       to: '/client/account',
       label: 'Account',
-      desc: 'Packages & QR Code, Orders, Payment History, Change Password',
+      desc: 'Packages & QR code, orders, payments, password',
       icon: Settings,
     },
   ];
@@ -128,7 +134,7 @@ export const Navbar = () => {
     if (user.role === 'ROLE_ADMIN') return '/admin/dashboard';
     if (user.role === 'ROLE_STAFF') return '/staff/dashboard';
     if (user.role === 'ROLE_TRAINER') return '/trainer/dashboard';
-    return '/client/profile';
+    return '/client/dashboard';
   };
 
   const getRoleDisplayName = (r) => {

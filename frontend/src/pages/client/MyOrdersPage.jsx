@@ -8,7 +8,6 @@ import {
   Clock,
   MapPin,
   Phone,
-  Sparkles,
   ArrowRight,
   Printer,
   QrCode,
@@ -84,22 +83,12 @@ export const MyOrdersPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="space-y-6">
       {/* Hero Banner */}
       <div className="mb-1">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-50 border border-zinc-200 text-zinc-600 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-zinc-600" />
-              <span>FitLife Nutrition & Supplement Store</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-              My <span className="text-brand-700">supplement orders</span>
-            </h2>
-            <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Track delivery, VietQR/COD payment status and print e-invoices.
-            </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <div className="bg-white px-4 py-2 rounded-2xl border border-zinc-200 text-xs shadow-md">

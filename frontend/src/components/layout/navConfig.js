@@ -113,7 +113,7 @@ export const NAV_BY_ROLE = {
       group: 'Member',
       items: [
         { path: '/admin/users', label: 'Users', icon: Users, title: 'Users', subtitle: 'Accounts and roles' },
-        { path: '/admin/trainers', label: 'Trainer', icon: User, title: 'Trainer', subtitle: 'Trainer list and ratings' },
+        { path: '/admin/trainers', label: 'Trainers', icon: User, title: 'Trainers', subtitle: 'Trainer list and ratings' },
         { path: '/admin/package-enrollments', label: 'Memberships', icon: Layers, title: 'Memberships', subtitle: 'Membership contracts and revenue' },
       ],
     },
@@ -158,10 +158,11 @@ export const getPageHeader = (pathname) => {
 // `qr: true` là nút giữa mở thẻ check-in.
 export const BOTTOM_TABS = {
   client: [
-    { path: '/client/profile', label: 'Profile', icon: User },
-    { path: '/client/book-pt', label: 'Book PT', icon: Calendar },
+    { path: '/client/dashboard', label: 'Home', icon: LayoutDashboard },
+    { path: '/client/training', label: 'Training', icon: Calendar },
     { qr: true, label: 'QR code' },
-    { path: '/client/diary', label: 'Diary', icon: ClipboardList },
+    { path: '/client/nutrition', label: 'Nutrition', icon: ClipboardList },
+    { path: '/client/account', label: 'Account', icon: User },
   ],
   trainer: [
     { path: '/trainer/dashboard', label: 'Overview', icon: LayoutDashboard },

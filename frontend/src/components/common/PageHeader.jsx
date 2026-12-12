@@ -1,7 +1,3 @@
-import React from 'react';
-
-// Đầu trang portal: dòng phụ + tiêu đề + nút hành động. Thay cho banner màu tối.
-// Topbar đã có <h1>, nên tiêu đề ở đây là <h2>.
 export const PageHeader = ({ eyebrow, title, description, actions, className = '' }) => (
   <div className={`flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-5 ${className}`}>
     <div className="min-w-0">

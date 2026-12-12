@@ -4,7 +4,6 @@ import {
   Package,
   Calendar,
   Clock,
-  Sparkles,
   ChevronRight,
   Printer,
   QrCode,
@@ -92,23 +91,11 @@ export const MyPackagesPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Header Banner */}
       <div className="mb-1">
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-brand-700" />
-              <span>FitLife VIP membership card</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
-              My <span className="text-brand-700">packages & memberships</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-              Manage your memberships, pending VietQR payments, validity dates and QR check-in card.
-            </p>
-          </div>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-end gap-6">
           <Link to="/packages" className="shrink-0">
             <button
               type="button"

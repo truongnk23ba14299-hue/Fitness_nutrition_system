@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Calendar, Clock, TrendingUp } from 'lucide-react';
 import { PageSkeleton } from '../../components/common/Skeleton';
+import PageHeader from '../../components/common/PageHeader';
 
 const BookPtPage = lazy(() => import('./BookPtPage'));
 const MyBookingsPage = lazy(() => import('./MyBookingsPage'));
@@ -9,8 +10,8 @@ const ProgressTrackingPage = lazy(() => import('./ProgressTrackingPage'));
 
 const TABS = [
   { id: 'book-pt', label: 'Book PT', icon: Calendar },
-  { id: 'my-bookings', label: 'My Booking', icon: Clock },
-  { id: 'progress', label: 'Body Progress', icon: TrendingUp },
+  { id: 'my-bookings', label: 'My bookings', icon: Clock },
+  { id: 'progress', label: 'Body progress', icon: TrendingUp },
 ];
 
 export const ClientTrainingPage = () => {
@@ -25,6 +26,7 @@ export const ClientTrainingPage = () => {
 
   return (
     <div className="space-y-6">
+      <PageHeader title="Training" description="Book a trainer, manage your sessions and track your body progress." className="!mb-0" />
       <div className="bg-white rounded-2xl border border-zinc-200/90 p-2 shadow-2xs flex flex-wrap gap-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;

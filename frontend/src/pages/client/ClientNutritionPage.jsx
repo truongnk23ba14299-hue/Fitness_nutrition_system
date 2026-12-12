@@ -2,14 +2,15 @@ import React, { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Salad, MessagesSquare } from 'lucide-react';
 import { PageSkeleton } from '../../components/common/Skeleton';
+import PageHeader from '../../components/common/PageHeader';
 
 const DiaryLogPage = lazy(() => import('./DiaryLogPage'));
 const MealLibraryPage = lazy(() => import('./MealLibraryPage'));
 const ClientConsultationPage = lazy(() => import('./ClientConsultationPage'));
 
 const TABS = [
-  { id: 'diary', label: 'Calories diary', icon: ClipboardList },
-  { id: 'meals', label: 'Meal Library', icon: Salad },
+  { id: 'diary', label: 'Calorie diary', icon: ClipboardList },
+  { id: 'meals', label: 'Meal library', icon: Salad },
   { id: 'consultation', label: 'Ask your trainer', icon: MessagesSquare },
 ];
 
@@ -25,6 +26,7 @@ export const ClientNutritionPage = () => {
 
   return (
     <div className="space-y-6">
+      <PageHeader title="Nutrition" description="Log your calories, browse healthy meals and chat with your trainer." className="!mb-0" />
       <div className="bg-white rounded-2xl border border-zinc-200/90 p-2 shadow-2xs flex flex-wrap gap-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;

@@ -128,17 +128,13 @@ export const ClientProfilePage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="space-y-6">
       
       {/* 1. Header Banner */}
       <div className="mb-1">
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-50 text-zinc-600 border border-zinc-200 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-zinc-600" />
-              <span>Fitness metrics & health profile</span>
-            </div>
             <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
               Profile & body <span className="text-brand-700">BMI</span>
             </h2>
@@ -158,39 +154,24 @@ export const ClientProfilePage = () => {
         </div>
       </div>
 
-      {/* 2. Quick Stat Tiles (Pastel Theme) */}
+      {/* 2. Quick stat tiles */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 rounded-2xl bg-green-50/70 border border-green-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-brand-700 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Height</span>
-            <Ruler className="w-4 h-4 text-brand-600" />
+        {[
+          { label: 'Height', value: formData.heightCm, unit: 'cm', icon: Ruler },
+          { label: 'Weight', value: formData.weightKg, unit: 'kg', icon: Scale },
+          { label: 'BMI', value: bmi, unit: '', icon: HeartPulse },
+          { label: 'Category', value: bmiCategory, unit: '', icon: Activity, small: true },
+        ].map(({ label, value, unit, icon: Icon, small }) => (
+          <div key={label} className="p-4 rounded-2xl bg-white border border-zinc-200/80 shadow-2xs">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{label}</span>
+              <Icon className="w-4 h-4 text-brand-600" />
+            </div>
+            <div className={small ? 'text-sm font-bold text-zinc-900 mt-1' : 'text-2xl font-extrabold text-zinc-900'}>
+              {value} {unit && <span className="text-xs font-normal text-zinc-500">{unit}</span>}
+            </div>
           </div>
-          <div className="text-2xl font-extrabold text-zinc-900">{formData.heightCm} <span className="text-xs font-normal text-zinc-500">cm</span></div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-zinc-50/70 border border-zinc-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-zinc-800 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Weight</span>
-            <Scale className="w-4 h-4 text-zinc-600" />
-          </div>
-          <div className="text-2xl font-extrabold text-zinc-900">{formData.weightKg} <span className="text-xs font-normal text-zinc-500">kg</span></div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-sky-800 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">BMI</span>
-            <HeartPulse className="w-4 h-4 text-sky-600" />
-          </div>
-          <div className="text-2xl font-extrabold text-zinc-900">{bmi} <span className="text-xs font-bold text-sky-700">points</span></div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 shadow-2xs">
-          <div className="flex items-center justify-between text-amber-800 mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Category</span>
-            <Activity className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="text-sm font-extrabold text-zinc-900 mt-1">{bmiCategory}</div>
-        </div>
+        ))}
       </div>
 
       {/* 3. Main Form & BMI Advice Grid */}

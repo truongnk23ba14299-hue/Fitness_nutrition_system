@@ -49,10 +49,12 @@ export const MobileBottomNav = ({ onOpenMenu }) => {
             );
           })}
 
+          {onOpenMenu && (
           <button type="button" onClick={onOpenMenu} className={`${tabClass(false)} cursor-pointer`}>
             <Menu className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
             <span className="leading-none">Menu</span>
           </button>
+        )}
         </div>
       </nav>
       <MemberQrSheet isOpen={qrOpen} onClose={() => setQrOpen(false)} />
