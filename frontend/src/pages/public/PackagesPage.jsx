@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Search, Check, Sparkles } from 'lucide-react';
+import { CheckCircle2, Search, Check, Clock, Lock, UserCheck } from 'lucide-react';
 import { packageService } from '../../services/packageService';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 import Spinner from '../../components/common/Spinner';
+import PublicPageHeader from '../../components/common/PublicPageHeader';
 
 export const PackagesPage = () => {
   const [packages, setPackages] = useState([]);
@@ -75,23 +76,18 @@ export const PackagesPage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         {/* Hero Header Banner */}
-        <div className="relative rounded-3xl overflow-hidden bg-ink text-white p-6 sm:p-10 shadow-elevated">
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-
-          <div className="relative max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
-              <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-              <span>TRANSPARENT PRICING</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-              Gym packages &{' '}
-              <span className="text-amber-200">member perks</span>
-            </h1>
-            <p className="text-white/85 text-sm sm:text-base leading-relaxed">
-              Choose a package that fits your schedule, with published prices and full access to premium facilities.
-            </p>
-          </div>
-        </div>
+        <PublicPageHeader
+          eyebrow="Membership · Transparent pricing"
+          title={<>Gym packages & <span className="text-brand-600">member perks</span></>}
+          description="Choose a package that fits your schedule, with published prices and full access to premium facilities."
+          image="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=75"
+          badge={{ value: '05:30', label: 'Doors open every morning, until 22:00' }}
+          highlights={[
+            { icon: Clock, label: 'Unlimited hours', sub: 'On every package' },
+            { icon: Lock, label: 'Locker & water', sub: 'Included' },
+            { icon: UserCheck, label: 'PT orientation', sub: 'Up to 6 sessions' },
+          ]}
+        />
 
         {/* Elevated Filter and Search Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/95 shadow-card">

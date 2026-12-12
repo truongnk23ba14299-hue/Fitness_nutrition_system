@@ -1,15 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ShieldCheck,
-  Award,
-  Heart,
-  Target,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  Dumbbell,
-} from 'lucide-react';
+import { ShieldCheck, Award, Heart, Target, CheckCircle2, ArrowRight, Dumbbell, Users, Maximize2, Star } from 'lucide-react';
+import PublicPageHeader from '../../components/common/PublicPageHeader';
 
 export const AboutPage = () => {
   const coreValues = [
@@ -67,44 +59,18 @@ export const AboutPage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         
         {/* Hero Banner */}
-        <div className="relative rounded-3xl overflow-hidden bg-ink text-white p-7 sm:p-10 lg:p-12 shadow-elevated">
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-
-          <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-            <div className="max-w-2xl space-y-3.5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
-                <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                <span>THE FITLIFE STORY</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-                A fitness &{' '}
-                <span className="text-amber-200">nutrition ecosystem built on science</span>
-              </h1>
-              <p className="text-white/85 text-sm sm:text-base leading-relaxed">
-                We believe fitness isn’t just about building muscle — it’s about a positive, energetic lifestyle and lasting confidence every day.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:w-80 shrink-0">
-              <div className="p-3.5 rounded-2xl bg-white/10 border border-white/20 text-center">
-                <div className="text-2xl font-extrabold text-white">10K+</div>
-                <div className="text-xs text-white/75 font-semibold mt-0.5">Members trust us</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-white/10 border border-white/20 text-center">
-                <div className="text-2xl font-extrabold text-brand-300">50+</div>
-                <div className="text-xs text-white/75 font-semibold mt-0.5">Certified trainers</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-white/10 border border-white/20 text-center">
-                <div className="text-2xl font-extrabold text-amber-200">2.500m²</div>
-                <div className="text-xs text-white/75 font-semibold mt-0.5">Training space</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-white/10 border border-white/20 text-center">
-                <div className="text-2xl font-extrabold text-sky-200">4.9/5</div>
-                <div className="text-xs text-white/75 font-semibold mt-0.5">Satisfaction score</div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PublicPageHeader
+          eyebrow="The FitLife story"
+          title={<>A fitness & nutrition ecosystem <span className="text-brand-600">built on science</span></>}
+          description="We believe fitness isn’t just about building muscle — it’s about a positive, energetic lifestyle and lasting confidence every day."
+          image="https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=1200&auto=format&fit=crop&q=75"
+          badge={{ value: '10K+', label: 'Members trust FitLife' }}
+          highlights={[
+            { icon: Users, label: '50+ trainers', sub: 'Certified coaches' },
+            { icon: Maximize2, label: '2.500m²', sub: 'Training space' },
+            { icon: Star, label: '4.9/5', sub: 'Satisfaction score' },
+          ]}
+        />
 
         {/* Elevated Story Showcase Card */}
         <div className="bg-white rounded-3xl border border-zinc-200/95 shadow-elevated overflow-hidden">
