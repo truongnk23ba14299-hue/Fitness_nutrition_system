@@ -32,6 +32,7 @@ public class CheckInService {
     private final CheckInRepository checkInRepository;
     private final UserRepository userRepository;
     private final PackageEnrollmentRepository packageEnrollmentRepository;
+    private final CheckInTokenService checkInTokenService;
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy");
 
@@ -41,6 +42,21 @@ public class CheckInService {
      */
     @Transactional
     public CheckInResponse recordCheckIn(CheckInRequest request, User staff) {
+
+        // Chuẩn hóa phương thức quét (dùng chung cho bước xác thực token và khi lưu)
+        String method = (request.method() != null && !request.method().isBlank())
+                ? request.method().trim().toUpperCase()
+                : "QR";
+
+        // QR/SCANNER bắt buộc mã động có chữ ký; MANUAL = lễ tân tra cứu & đối chiếu trực tiếp
+        if (!"MANUAL".equals(method)) {
+            Long tokenUserId = checkInTokenService.verify(request.qrToken());
+            if (!tokenUserId.equals(request.userId())) {
+                throw new com.fitness.exception.CodedResponseException(
+                        HttpStatus.BAD_REQUEST, "QR_INVALID",
+                        "Mã QR không khớp với hội viên được chọn.");
+            }
+        }
 
         User member = userRepository.findById(request.userId())
                 .orElseThrow(() -> new ResponseStatusException(
@@ -110,11 +126,6 @@ public class CheckInService {
                     "Hội viên " + member.getFullName() + " hiện không có gói tập đang hoạt động hoặc gói tập đã hết hạn!"
             );
         }
-
-
-        String method = (request.method() != null && !request.method().isBlank())
-                ? request.method().trim().toUpperCase()
-                : "QR";
 
         CheckIn checkIn = CheckIn.builder()
                 .user(member)

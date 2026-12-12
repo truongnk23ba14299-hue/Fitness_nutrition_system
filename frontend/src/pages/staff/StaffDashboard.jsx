@@ -25,6 +25,7 @@ import {
   checkinService,
   resolveMember,
   formatMemberCode,
+  isSignedQr,
   CHECKIN_UPDATED_EVENT,
 } from '../../services/checkinService';
 import { bookingService } from '../../services/bookingService';
@@ -134,7 +135,7 @@ export const StaffDashboard = () => {
 
       if (resolved.status === 'VALID') {
         const res = await checkinService.recordCheckIn(resolved, {
-          method: /^(FITLIFE|FL)\s*[:\-_/]?\s*\d+$/i.test(quickPhone.trim()) ? 'SCANNER' : 'MANUAL',
+          method: isSignedQr(quickPhone) ? 'SCANNER' : 'MANUAL',
           staffName: user?.fullName || '',
         });
         const base = {

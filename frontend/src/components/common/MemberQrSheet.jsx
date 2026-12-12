@@ -5,18 +5,22 @@ import { useAuth } from '../../context/AuthContext';
 import { packageService } from '../../services/packageService';
 import { formatDate } from '../../utils/dateUtils';
 import {
-  encodeMemberQr,
   formatMemberCode,
   pickCurrentEnrollment,
   isEnrollmentValid,
   getRemainingDays,
 } from '../../services/checkinService';
+import { useCheckinQrToken } from './useCheckinQrToken';
 
 // Thẻ check-in toàn màn hình nền tối, mở từ nút QR ở thanh tab di động.
 // Chỉ tải gói tập khi mở lần đầu.
 export const MemberQrSheet = ({ isOpen, onClose }) => {
   const { user } = useAuth();
   const [enrollments, setEnrollments] = useState(null);
+  // Chỉ lấy mã QR động khi sheet đang mở
+  const { token, error, secondsLeft, refresh } = useCheckinQrToken(
+    isOpen && user?.id !== undefined && user?.id !== null
+  );
 
   useEffect(() => {
     if (!isOpen || enrollments !== null) return;
@@ -42,7 +46,6 @@ export const MemberQrSheet = ({ isOpen, onClose }) => {
 
   if (!isOpen || user?.id === undefined || user?.id === null) return null;
 
-  const payload = encodeMemberQr(user.id);
   const valid = isEnrollmentValid(enrollment);
   const remaining = enrollment ? getRemainingDays(enrollment.endDate) : null;
 
@@ -78,9 +81,22 @@ export const MemberQrSheet = ({ isOpen, onClose }) => {
         </p>
 
         <div className="mt-6 bg-white rounded-2xl p-4">
-          <QRCodeSVG value={payload} size={220} level="M" marginSize={1} title={`Check-in QR code ${formatMemberCode(user.id)}`} />
+          {token ? (
+            <QRCodeSVG value={token} size={220} level="M" marginSize={1} title={`Check-in QR code ${formatMemberCode(user.id)}`} />
+          ) : (
+            <div className="w-[220px] h-[220px] flex items-center justify-center text-sm text-zinc-500">
+              {error ? 'Couldn’t load your code' : 'Loading code…'}
+            </div>
+          )}
         </div>
         <p className="mt-3 font-mono text-sm text-zinc-400 tracking-wider">{formatMemberCode(user.id)}</p>
+        {error ? (
+          <button type="button" onClick={refresh} className="mt-1 text-sm text-rose-300 underline cursor-pointer">
+            Retry
+          </button>
+        ) : (
+          secondsLeft !== null && <p className="mt-1 text-xs text-zinc-500">New code in {secondsLeft}s</p>
+        )}
 
         {enrollments !== null && (
           <p

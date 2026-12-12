@@ -10,5 +10,8 @@ public record CheckInRequest(
         Long enrollmentId,
 
         // Phương thức quét: "QR", "SCANNER", hoặc "MANUAL" (mặc định "QR")
-        String method
+        String method,
+
+        // Bắt buộc khi method = QR/SCANNER: mã động FL2.<userId>.<exp>.<sig>
+        String qrToken
 ) {}

@@ -27,6 +27,7 @@ import {
   checkinService,
   resolveMember,
   formatMemberCode,
+  isSignedQr,
   CHECKIN_UPDATED_EVENT,
 } from '../../services/checkinService';
 
@@ -64,8 +65,8 @@ const playBeep = (ok = true) => {
   } catch (e) {}
 };
 
-/** Codes produced by a QR card / scanner are auto-checked-in; typed lookups need confirmation */
-const isMachineCode = (code) => /^(FITLIFE|FL)\s*[:\-_/]?\s*\d+$/i.test(String(code).trim());
+/** Only signed dynamic QR codes are auto-checked-in; typed lookups and old static codes need confirmation */
+const isMachineCode = (code) => isSignedQr(code);
 
 export const StaffCheckInPage = () => {
   const { showToast } = useToast();
@@ -179,7 +180,8 @@ export const StaffCheckInPage = () => {
     if (result.checkin?.type === 'PHONE_NOT_VERIFIED' && nextMember.phoneVerified && result.status === 'VALID') {
       setLoading(true);
       try {
-        const checkin = await doRecord(nextResult, result.method || 'MANUAL');
+        // Lễ tân vừa đối chiếu CCCD trực tiếp -> ghi MANUAL (token QR lúc quét có thể đã hết hạn)
+        const checkin = await doRecord(nextResult, 'MANUAL');
         setResult({ ...nextResult, checkin });
       } catch (e) {
         setResult({ ...nextResult, checkin: null });

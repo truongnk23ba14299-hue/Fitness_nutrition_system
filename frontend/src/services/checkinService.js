@@ -2,8 +2,8 @@ import api, { getApiErrorMessage } from './api';
 
 /**
  * Check-in service (QR membership card)
- * - QR payload format: `FITLIFE:<userId>`
- * - API: GET /api/staff/members, GET /api/staff/members/{id}/membership,
+ * - QR payload format: `FL2.<userId>.<exp>.<sig>` (signed by the backend, refreshed every ~30s)
+ * - API: GET /api/users/me/checkin-token, GET /api/staff/members, GET /api/staff/members/{id}/membership,
  *        POST /api/checkins, GET /api/checkins?date=YYYY-MM-DD, GET /api/checkins?limit=N
  */
 
@@ -13,7 +13,9 @@ export const DUPLICATE_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const encodeMemberQr = (userId) => `${QR_PREFIX}:${userId}`;
+/** Mã QR động có chữ ký do backend cấp: FL2.<userId>.<exp>.<sig> */
+const SIGNED_QR_RE = /^FL2\.(\d+)\.(\d+)\.([A-Za-z0-9_-]+)$/;
+export const isSignedQr = (code) => SIGNED_QR_RE.test(String(code ?? '').trim());
 
 export const formatMemberCode = (userId) =>
   userId === undefined || userId === null || userId === ''
@@ -39,6 +41,10 @@ const normalizePhone = (str = '') => {
 export const parseCheckinCode = (input) => {
   const raw = String(input ?? '').trim();
   if (!raw) return null;
+
+  // Mã động: lấy userId để tra cứu hiển thị, giữ nguyên token để backend xác thực chữ ký
+  const signed = raw.match(SIGNED_QR_RE);
+  if (signed) return { type: 'id', value: Number(signed[1]), token: raw, raw };
 
   const qrMatch = raw.match(/^FITLIFE\s*[:\-_/]?\s*(\d+)$/i);
   if (qrMatch) return { type: 'id', value: Number(qrMatch[1]), raw };
@@ -170,9 +176,14 @@ const normalizeCheckinRecord = (r = {}) => ({
 });
 
 export const checkinService = {
-  encodeMemberQr,
   parseCheckinCode,
   formatMemberCode,
+
+  /** GET /api/users/me/checkin-token — mã QR động của hội viên đang đăng nhập */
+  getMyQrToken: async () => {
+    const res = await api.get('/api/users/me/checkin-token', { skipCache: true });
+    return res.data;
+  },
 
   /** GET /api/staff/members?keyword=... */
   searchMembers: async (keyword = '') => {
@@ -261,11 +272,15 @@ export const checkinService = {
   recordCheckIn: async (resolved, options = {}) => {
     const member = resolved?.member || {};
     const enrollment = resolved?.enrollment || null;
+    // Chỉ gửi token khi lễ tân không chọn nhập tay; không có token => backend coi là MANUAL
+    const qrToken = options.method !== 'MANUAL' ? resolved?.parsed?.token || null : null;
+    const method = qrToken ? options.method || 'QR' : 'MANUAL';
     try {
       const response = await api.post('/api/checkins', {
         userId: member.id,
         enrollmentId: enrollment?.enrollmentId ?? null,
-        method: options.method || 'MANUAL',
+        method,
+        qrToken,
       });
       notifyUpdated();
       return {

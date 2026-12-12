@@ -4,11 +4,15 @@ import com.fitness.dto.auth.ChangePasswordRequest;
 import com.fitness.dto.auth.SetPasswordRequest;
 import com.fitness.dto.common.UpdateProfileRequest;
 import com.fitness.dto.common.UserProfileResponse;
+import com.fitness.dto.staff.CheckInQrTokenResponse;
+import com.fitness.model.User;
 import com.fitness.service.common.UserService;
+import com.fitness.service.staff.CheckInTokenService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -20,11 +24,20 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+    private final CheckInTokenService checkInTokenService;
 
     @GetMapping("/me")
     public ResponseEntity<UserProfileResponse> getMyProfile(Authentication authentication) {
         String email = authentication.getName();
         return ResponseEntity.ok(userService.getProfile(email));
+    }
+
+    /** Mã QR check-in động của hội viên đang đăng nhập (hết hạn sau ~60s). */
+    @GetMapping("/me/checkin-token")
+    public ResponseEntity<CheckInQrTokenResponse> getMyCheckInToken(@AuthenticationPrincipal User user) {
+        CheckInTokenService.IssuedToken issued = checkInTokenService.issue(user.getId());
+        long refreshAfter = Math.max(5, checkInTokenService.getTtlSeconds() / 2);
+        return ResponseEntity.ok(new CheckInQrTokenResponse(issued.token(), issued.expiresAt(), refreshAfter));
     }
 
     @PutMapping("/me")

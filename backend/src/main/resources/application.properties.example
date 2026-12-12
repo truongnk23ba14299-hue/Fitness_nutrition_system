@@ -89,3 +89,10 @@ app.security.register-limit-per-hour=${REGISTER_LIMIT_PER_HOUR:5}
 app.security.otp-verify-limit-per-hour=${OTP_VERIFY_LIMIT_PER_HOUR:20}
 app.security.login-max-failures=${LOGIN_MAX_FAILURES:10}
 app.security.login-window-minutes=${LOGIN_WINDOW_MINUTES:15}
+
+# ===================================================================
+# 8. QR CHECK-IN ĐỘNG (HMAC-SHA256)
+# ===================================================================
+# Khóa >= 32 ký tự; để trống sẽ tự sinh khóa ngẫu nhiên mỗi lần khởi động
+app.checkin.qr-secret=${CHECKIN_QR_SECRET:}
+app.checkin.qr-ttl-seconds=${CHECKIN_QR_TTL_SECONDS:60}
