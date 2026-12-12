@@ -192,7 +192,7 @@ export const Navbar = () => {
                 >
                   <Bell className="w-4 h-4" />
                   {unreadNotifs > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[11px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
+                    <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-xs font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
                       {unreadNotifs > 9 ? '9+' : unreadNotifs}
                     </span>
                   )}
@@ -268,7 +268,7 @@ export const Navbar = () => {
                                 <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${active ? 'text-brand-700' : 'text-zinc-400'}`} />
                                 <div className="min-w-0">
                                   <p className="text-xs font-bold text-zinc-900 leading-tight">{item.label}</p>
-                                  <p className="text-[11px] text-zinc-500 leading-snug mt-0.5">{item.desc}</p>
+                                  <p className="text-xs text-zinc-500 leading-snug mt-0.5">{item.desc}</p>
                                 </div>
                               </Link>
                             );
@@ -369,7 +369,7 @@ export const Navbar = () => {
             </div>
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-              <p className="px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              <p className="px-3 pt-1 pb-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
                 Explore
               </p>
               {navLinks.map((link) => {
@@ -402,7 +402,7 @@ export const Navbar = () => {
                     <span>Go to {getRoleDisplayName(user?.role).toLowerCase()}</span>
                   </Link>
                 ) : (
-                  <p className="text-[11px] text-center text-zinc-500 py-1">
+                  <p className="text-xs text-center text-zinc-500 py-1">
                     Tap your avatar icon at the top right for Profile, Training, Nutrition &amp; Account.
                   </p>
                 )

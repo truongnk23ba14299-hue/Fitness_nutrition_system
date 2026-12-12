@@ -30,8 +30,15 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Barlow', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', 'Barlow', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['"Barlow Condensed"', 'Barlow', 'system-ui', 'sans-serif'],
+      },
+      // Thang cỡ chữ toàn app (sửa ở đây là áp dụng cho mọi màn hình).
+      // Mặc định Tailwind: xs 12 · sm 14 · base 16 · lg 18 · xl 20 · 2xl 24px
+      // Be Vietnam Pro vốn to & rộng, nên chỉ nhích nhẹ chữ nhỏ; từ base trở lên giữ mặc định.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],  // 13px
+        sm: ['0.9375rem', { lineHeight: '1.375rem' }],  // 15px
       },
       borderWidth: {
         3: '3px',

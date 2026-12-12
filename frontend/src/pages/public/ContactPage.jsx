@@ -201,7 +201,7 @@ export const ContactPage = () => {
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-600 text-white text-xs font-extrabold">
                           <MessageCircle className="w-3.5 h-3.5" /> Zalo Official
                         </span>
-                        <span className="text-[11px] font-bold text-sky-800">05:30 – 22:00</span>
+                        <span className="text-xs font-bold text-sky-800">05:30 – 22:00</span>
                       </div>
                       <h4 className="text-base font-extrabold text-zinc-900">Tư vấn qua Zalo</h4>
                       <p className="text-xs text-zinc-600 leading-relaxed">
@@ -239,7 +239,7 @@ export const ContactPage = () => {
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold">
                           <MessageSquare className="w-3.5 h-3.5" /> Messenger
                         </span>
-                        <span className="text-[11px] font-bold text-indigo-800">Phản hồi nhanh</span>
+                        <span className="text-xs font-bold text-indigo-800">Phản hồi nhanh</span>
                       </div>
                       <h4 className="text-base font-extrabold text-zinc-900">Facebook Messenger</h4>
                       <p className="text-xs text-zinc-600 leading-relaxed">

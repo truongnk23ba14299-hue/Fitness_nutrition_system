@@ -199,7 +199,7 @@ export const TrainerClientsPage = () => {
                     </div>
                     {total > 0 && (
                       <div>
-                        <div className="flex justify-between text-[11px] text-zinc-500 mb-1">
+                        <div className="flex justify-between text-xs text-zinc-500 mb-1">
                           <span>PT sessions</span>
                           <strong className="text-zinc-800">{completed}/{total} ({remaining} left)</strong>
                         </div>

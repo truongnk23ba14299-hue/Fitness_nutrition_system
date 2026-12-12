@@ -80,7 +80,7 @@ const IconActionButton = ({
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
+        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
           tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
         }`}
       >
@@ -742,7 +742,7 @@ export const AdminTrainersPage = () => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                    <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                    <span className="text-xs font-semibold text-zinc-500 uppercase block">
                       Experience
                     </span>
                     <span className="text-sm font-bold text-zinc-900 mt-1 block">
@@ -750,7 +750,7 @@ export const AdminTrainersPage = () => {
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                    <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                    <span className="text-xs font-semibold text-zinc-500 uppercase block">
                       Rating
                     </span>
                     <span className="text-sm font-bold text-amber-700 mt-1 flex items-center gap-1">

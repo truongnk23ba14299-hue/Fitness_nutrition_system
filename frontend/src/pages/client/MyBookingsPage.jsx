@@ -210,7 +210,7 @@ export const MyBookingsPage = () => {
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
+                className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
                   statusFilter === tab.id ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'
                 }`}
               >
@@ -244,7 +244,7 @@ export const MyBookingsPage = () => {
                         PT
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[11px] font-bold text-zinc-500 uppercase">Session #{b.id}</span>
+                        <span className="text-xs font-bold text-zinc-500 uppercase">Session #{b.id}</span>
                         <h3 className="text-sm font-bold text-zinc-900 truncate">HLV: {b.trainerName}</h3>
                       </div>
                     </div>
@@ -361,7 +361,7 @@ export const MyBookingsPage = () => {
                               <span className="font-bold text-zinc-900 block truncate">
                                 HLV: {b.trainerName}
                               </span>
-                              <span className="text-[11px] text-zinc-500">
+                              <span className="text-xs text-zinc-500">
                                 Session #{b.id} • PT room, 2nd floor
                               </span>
                             </div>

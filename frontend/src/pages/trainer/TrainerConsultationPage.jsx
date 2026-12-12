@@ -166,7 +166,7 @@ export const TrainerConsultationPage = () => {
                           {c.fullName}
                         </p>
                         {unread > 0 && (
-                          <span className="shrink-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">
+                          <span className="shrink-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-bold">
                             {unread > 9 ? '9+' : unread}
                           </span>
                         )}

@@ -138,7 +138,7 @@ export const AboutPage = () => {
                     <div className="w-6 h-6 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-4 h-4" />
                     </div>
-                    <span className="text-xs sm:text-[13px] text-zinc-800 font-semibold leading-snug">
+                    <span className="text-xs sm:text-sm text-zinc-800 font-semibold leading-snug">
                       {item}
                     </span>
                   </div>
@@ -209,7 +209,7 @@ export const AboutPage = () => {
                       </span>
                     </div>
                     <h3 className="text-base font-extrabold text-zinc-900 mb-2">{val.title}</h3>
-                    <p className="text-xs sm:text-[13px] text-zinc-600 leading-relaxed">{val.desc}</p>
+                    <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">{val.desc}</p>
                   </div>
                 </div>
               );

@@ -62,7 +62,7 @@ export const NutritionCalculator = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-zinc-900 truncate">{title}</h3>
-              {subtitle && <p className="text-[11px] text-zinc-500 truncate">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-zinc-500 truncate">{subtitle}</p>}
             </div>
           </div>
           {onApply && result.valid && (
@@ -84,7 +84,7 @@ export const NutritionCalculator = ({
           {/* Row 1: Sex + Age + Height + Weight */}
           <div className="grid grid-cols-12 gap-2 items-end">
             <div className="col-span-12 sm:col-span-4">
-              <span className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Sex</span>
+              <span className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Sex</span>
               <div className="grid grid-cols-2 gap-1.5">
                 {GENDERS.map((g) => (
                   <button
@@ -144,7 +144,7 @@ export const NutritionCalculator = ({
           {/* Row 2: Activity + Goal */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
             <div className="sm:col-span-5">
-              <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Activity</label>
+              <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Activity</label>
               <select
                 value={form.activityLevel}
                 onChange={setField('activityLevel')}
@@ -158,7 +158,7 @@ export const NutritionCalculator = ({
               </select>
             </div>
             <div className="sm:col-span-7">
-              <span className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Goal</span>
+              <span className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Goal</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {NUTRITION_GOALS.map((g) => (
                   <button
@@ -171,7 +171,7 @@ export const NutritionCalculator = ({
                         : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
                     }`}
                   >
-                    <span className="text-[11px] font-bold truncate">{g.label}</span>
+                    <span className="text-xs font-bold truncate">{g.label}</span>
                   </button>
                 ))}
               </div>
@@ -184,7 +184,7 @@ export const NutritionCalculator = ({
               <div className="py-4 text-center text-xs text-zinc-500 space-y-1">
                 <Target className="w-5 h-5 mx-auto text-zinc-400" />
                 <p className="font-semibold">Enter valid age, height &amp; weight to calculate.</p>
-                <p className="text-[11px]">
+                <p className="text-xs">
                   Age {INPUT_LIMITS.age.min}–{INPUT_LIMITS.age.max} • Height {INPUT_LIMITS.heightCm.min}–{INPUT_LIMITS.heightCm.max} cm • Weight{' '}
                   {INPUT_LIMITS.weightKg.min}–{INPUT_LIMITS.weightKg.max} kg
                 </p>
@@ -193,15 +193,15 @@ export const NutritionCalculator = ({
               <>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="px-2.5 py-2 rounded-xl bg-white border border-zinc-200/80">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase block">BMR</span>
+                    <span className="text-xs font-bold text-zinc-500 uppercase block">BMR</span>
                     <span className="text-sm font-extrabold text-zinc-900">{result.bmr.toLocaleString('en-GB')} kcal</span>
                   </div>
                   <div className="px-2.5 py-2 rounded-xl bg-white border border-zinc-200/80">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase block">TDEE</span>
+                    <span className="text-xs font-bold text-zinc-500 uppercase block">TDEE</span>
                     <span className="text-sm font-extrabold text-zinc-900">{result.tdee.toLocaleString('en-GB')} kcal</span>
                   </div>
                   <div className="px-2.5 py-2 rounded-xl bg-brand-500 border border-brand-500 text-ink">
-                    <span className="text-[10px] font-bold text-brand-950 uppercase flex items-center gap-1">
+                    <span className="text-xs font-bold text-brand-950 uppercase flex items-center gap-1">
                       <Flame className="w-3 h-3" /> Target
                     </span>
                     <span className="text-sm font-extrabold text-ink">{result.targetCalories.toLocaleString('en-GB')} kcal</span>
@@ -211,7 +211,7 @@ export const NutritionCalculator = ({
                 <div className="grid grid-cols-4 gap-2">
                   {['protein', 'carbs', 'fat'].map((k) => (
                     <div key={k} className={`px-2.5 py-1.5 rounded-xl border ${MACRO_STYLES[k].box}`}>
-                      <span className={`text-[10px] font-bold uppercase block ${MACRO_STYLES[k].text}`}>
+                      <span className={`text-xs font-bold uppercase block ${MACRO_STYLES[k].text}`}>
                         {MACRO_STYLES[k].label}
                       </span>
                       <span className="text-xs font-extrabold text-zinc-900">
@@ -220,7 +220,7 @@ export const NutritionCalculator = ({
                     </div>
                   ))}
                   <div className="px-2.5 py-1.5 rounded-xl bg-sky-50/70 border border-sky-200/80">
-                    <span className="text-[10px] font-bold uppercase text-sky-700 flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-sky-700 flex items-center gap-1">
                       <Droplets className="w-3 h-3" /> Water
                     </span>
                     <span className="text-xs font-extrabold text-sky-900">
@@ -230,7 +230,7 @@ export const NutritionCalculator = ({
                 </div>
 
                 {result.warnings.length > 0 && (
-                  <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+                  <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
                     {result.warnings.map((w) => (
                       <p key={w} className="flex items-start gap-1">
                         <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" /> {w}

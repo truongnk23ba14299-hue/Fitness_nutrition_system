@@ -76,7 +76,7 @@ const IconActionButton = ({
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
+        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
           tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
         }`}
       >
@@ -599,7 +599,7 @@ export const AdminEnrollmentsPage = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3 rounded-xl bg-white border border-zinc-200 space-y-1">
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase flex items-center gap-1">
+                <span className="text-xs font-semibold text-zinc-500 uppercase flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" /> Term
                 </span>
                 <p className="font-bold text-zinc-900">
@@ -607,14 +607,14 @@ export const AdminEnrollmentsPage = () => {
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-white border border-zinc-200 space-y-1">
-                <span className="text-[11px] font-semibold text-zinc-500 uppercase flex items-center gap-1">
+                <span className="text-xs font-semibold text-zinc-500 uppercase flex items-center gap-1">
                   <CreditCard className="w-3.5 h-3.5" /> Payment
                 </span>
                 <p className="font-bold text-zinc-900">
                   {formatPaymentMethodLabel(selectedEnrollment.paymentMethod)}
                 </p>
                 {selectedEnrollment.payment?.paymentCode && (
-                  <p className="text-[11px] text-zinc-500">Code: {selectedEnrollment.payment.paymentCode}</p>
+                  <p className="text-xs text-zinc-500">Code: {selectedEnrollment.payment.paymentCode}</p>
                 )}
               </div>
             </div>

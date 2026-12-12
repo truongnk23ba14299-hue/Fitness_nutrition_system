@@ -231,7 +231,7 @@ export const TrainerSessionManagePage = () => {
               >
                 <span>{t.label}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
+                  className={`px-1.5 py-0.5 rounded-md text-xs font-bold ${
                     filterStatus === t.key
                       ? 'bg-white/20 text-white'
                       : highlightPending
@@ -389,12 +389,12 @@ export const TrainerSessionManagePage = () => {
                             {s.note || 'No note'}
                           </p>
                           {comment && (
-                            <p className="text-[11px] text-green-700 truncate mt-0.5" title={comment}>
+                            <p className="text-xs text-green-700 truncate mt-0.5" title={comment}>
                               Note: {comment}
                             </p>
                           )}
                           {s.status === 'REJECTED' && s.rejectReason && (
-                            <p className="text-[11px] text-rose-700 truncate mt-0.5" title={s.rejectReason}>
+                            <p className="text-xs text-rose-700 truncate mt-0.5" title={s.rejectReason}>
                               Reason: {s.rejectReason}
                             </p>
                           )}

@@ -23,7 +23,7 @@ export const Input = ({
           {label ? (
             <label
               htmlFor={inputId}
-              className="block text-[13px] font-medium text-zinc-800"
+              className="block text-sm font-medium text-zinc-800"
             >
               {label}
             </label>

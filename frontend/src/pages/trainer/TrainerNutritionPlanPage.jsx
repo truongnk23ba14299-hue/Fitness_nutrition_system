@@ -190,7 +190,7 @@ export const TrainerNutritionPlanPage = () => {
           <Card className="px-4 py-3 border-zinc-200/80">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lime-50 border border-lime-200 text-lime-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-lime-50 border border-lime-200 text-lime-700 text-xs font-bold uppercase tracking-wider shrink-0">
                   <Sparkles className="w-3 h-3" />
                   <span>Nutrition Cockpit</span>
                 </div>
@@ -246,7 +246,7 @@ export const TrainerNutritionPlanPage = () => {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-zinc-900">Daily macro target &amp; notes</h3>
-                    <p className="text-[11px] text-zinc-500">Edit manually or auto-fill from the calculator below.</p>
+                    <p className="text-xs text-zinc-500">Edit manually or auto-fill from the calculator below.</p>
                   </div>
                   {NUTRITION_SAVE_SUPPORTED && (
                     <Button
@@ -298,7 +298,7 @@ export const TrainerNutritionPlanPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">
                     Trainer’s notes &amp; tips
                   </label>
                   <textarea
