@@ -40,6 +40,14 @@ export default {
         xs: ['0.8125rem', { lineHeight: '1.125rem' }],  // 13px
         sm: ['0.9375rem', { lineHeight: '1.375rem' }],  // 15px
       },
+      // Chữ xám phụ đậm hơn cho dễ đọc trên nền sáng (chỉ áp dụng cho màu chữ, không đổi viền/nền).
+      // Mặc định: zinc-400 #a1a1aa, zinc-500 #71717a. Vùng nền tối được xử lý riêng trong index.css.
+      textColor: {
+        zinc: {
+          400: '#82828c',
+          500: '#5a5a63',
+        },
+      },
       borderWidth: {
         3: '3px',
       },

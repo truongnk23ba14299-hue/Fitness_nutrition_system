@@ -1,24 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  MapPin,
-  Phone,
-  Mail,
-  Clock,
-  CheckCircle2,
-  Sparkles,
-  Award,
-  MessageSquare,
-  Building2,
-  Navigation,
-  Car,
-  ArrowRight,
-  ExternalLink,
-  Copy,
-  MessageCircle,
-} from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Award, MessageSquare, Building2, Navigation, Car, ArrowRight, ExternalLink, Copy, MessageCircle } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import Button from '../../components/common/Button';
+import PublicPageHeader from '../../components/common/PublicPageHeader';
 
 // Cập nhật link Zalo & Messenger thật của phòng tập tại đây
 const ZALO_PHONE = '0988111222';
@@ -76,36 +61,18 @@ export const ContactPage = () => {
     <div className="bg-zinc-50/90 py-8 md:py-12 min-h-screen border-b border-zinc-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Hero Header Banner */}
-        <div className="relative rounded-3xl overflow-hidden bg-ink text-white p-7 sm:p-10 shadow-elevated">
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-
-          <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
-                <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                <span>CONTACT &amp; MEMBER SUPPORT</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-                Message us directly on{' '}
-                <span className="text-amber-200">Zalo or Messenger</span>
-              </h1>
-              <p className="text-white/85 text-sm sm:text-base leading-relaxed">
-                Reach our front desk team immediately for package pricing, 1-on-1 PT schedules, and free gym tours — no waiting for callbacks.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-              <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
-                <CheckCircle2 className="w-4 h-4 text-brand-300 shrink-0" />
-                <span>Instant two-way chat support</span>
-              </div>
-              <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
-                <Award className="w-4 h-4 text-amber-200 shrink-0" />
-                <span>1 free InBody 770 scan at the desk</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PublicPageHeader
+          eyebrow="Contact & member support"
+          title={<>Message us directly on <span className="text-brand-600">Zalo or Messenger</span></>}
+          description="Reach our front desk team immediately for package pricing, 1-on-1 PT schedules, and free gym tours — no waiting for callbacks."
+          image="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=1200&auto=format&fit=crop&q=75"
+          badge={{ value: 'FREE', label: 'Gym tour & InBody 770 scan at the desk' }}
+          highlights={[
+            { icon: MessageCircle, label: 'Instant chat', sub: 'Two-way support' },
+            { icon: Award, label: 'Free InBody scan', sub: 'At the front desk' },
+            { icon: MapPin, label: 'District 1', sub: '188 Nguyen Hue' },
+          ]}
+        />
 
         {/* Contact Information & Direct Messaging Channels */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
