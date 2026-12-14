@@ -93,7 +93,6 @@ export const Navbar = () => {
     { label: 'Equipment & exercises', short: 'Exercises', path: '/equipments' },
     { label: 'Nutrition shop', short: 'Shop', path: '/products' },
     { label: 'About us', short: 'About', path: '/about' },
-    { label: 'Contact', path: '/contact' },
   ];
 
   const clientDropdownItems = [

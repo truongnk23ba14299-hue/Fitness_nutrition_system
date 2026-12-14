@@ -1,190 +1,164 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Award, Heart, Target, CheckCircle2, ArrowRight, Dumbbell, Users, Maximize2, Star } from 'lucide-react';
+import { ShieldCheck, Award, Heart, Target, Check, ArrowRight } from 'lucide-react';
 import PublicPageHeader from '../../components/common/PublicPageHeader';
+import { trainerService } from '../../services/trainerService';
+import { packageService } from '../../services/packageService';
+import { equipmentService } from '../../services/equipmentService';
+
+// Thông số lấy trực tiếp từ dữ liệu hệ thống (không bịa); lỗi/đang tải thì hiện "—"
+const useAboutStats = () => {
+  const [stats, setStats] = useState({ trainers: null, rating: null, packages: null, equipments: null });
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      trainerService.getAllTrainers(),
+      packageService.getAllPackages(),
+      equipmentService.getAllEquipments(),
+    ]).then(([t, p, e]) => {
+      if (!active) return;
+      const trainers = t.status === 'fulfilled' ? t.value.filter((x) => x.isActive !== false) : null;
+      const rated = trainers ? trainers.map((x) => Number(x.rating)).filter((r) => r > 0) : [];
+      setStats({
+        trainers: trainers ? trainers.length : null,
+        rating: rated.length ? (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) : null,
+        packages: p.status === 'fulfilled' ? p.value.filter((x) => x.isActive !== false).length : null,
+        equipments: e.status === 'fulfilled' ? e.value.filter((x) => x.isActive !== false).length : null,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return [
+    { value: stats.trainers, label: 'Personal trainers' },
+    { value: stats.rating && `${stats.rating}/5`, label: 'Average trainer rating' },
+    { value: stats.packages, label: 'Membership packages' },
+    { value: stats.equipments, label: 'Machines & exercises' },
+  ];
+};
+
+const highlights = [
+  'Book 1-on-1 sessions with a personal trainer online',
+  'Personal meal plans and a daily calorie diary',
+  'Track weight and body measurements over time',
+  'Membership packages and supplements in one account',
+];
+
+const coreValues = [
+  {
+    icon: Target,
+    title: 'Clear goals',
+    desc: 'A concrete plan with tracked body measurements for each goal: muscle gain, fat loss or better endurance.',
+  },
+  {
+    icon: Award,
+    title: 'Professional standards',
+    desc: 'Our trainers hold respected international certifications and know movement anatomy and injury prevention.',
+  },
+  {
+    icon: Heart,
+    title: 'Attentive & caring',
+    desc: 'Trainers watch every rep, correct your form and answer your nutrition questions quickly.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Transparent & trusted',
+    desc: 'Package prices are published, with no pushy sales, no hidden fees and flexible freezes.',
+  },
+];
 
 export const AboutPage = () => {
-  const coreValues = [
-    {
-      step: '01',
-      icon: Target,
-      title: 'Clear goals',
-      desc: 'A concrete plan measured with InBody for each goal: muscle gain, fat loss or better endurance.',
-      strip: 'from-brand-500 to-brand-500',
-      iconWrap: 'bg-green-100 text-green-700 ring-4 ring-brand-500/30',
-      stepBadge: 'bg-green-50 text-green-700 border-green-200',
-      hoverBorder: 'hover:border-brand-500',
-    },
-    {
-      step: '02',
-      icon: Award,
-      title: 'Professional standards',
-      desc: 'Our trainers hold respected international certifications and know movement anatomy and injury prevention.',
-      strip: 'from-blue-500 to-zinc-600',
-      iconWrap: 'bg-blue-100 text-blue-700 ring-4 ring-blue-50',
-      stepBadge: 'bg-blue-50 text-blue-700 border-blue-200',
-      hoverBorder: 'hover:border-blue-400',
-    },
-    {
-      step: '03',
-      icon: Heart,
-      title: 'Attentive & caring',
-      desc: 'Trainers watch every rep, correct your form and answer your nutrition questions quickly.',
-      strip: 'from-rose-500 to-orange-500',
-      iconWrap: 'bg-rose-100 text-rose-700 ring-4 ring-rose-50',
-      stepBadge: 'bg-rose-50 text-rose-700 border-rose-200',
-      hoverBorder: 'hover:border-rose-400',
-    },
-    {
-      step: '04',
-      icon: ShieldCheck,
-      title: 'Transparent & trusted',
-      desc: 'Package prices are published, with no pushy sales, no hidden fees and flexible freezes.',
-      strip: 'from-zinc-500 to-zinc-600',
-      iconWrap: 'bg-zinc-100 text-zinc-700 ring-4 ring-zinc-50',
-      stepBadge: 'bg-zinc-50 text-zinc-700 border-zinc-200',
-      hoverBorder: 'hover:border-zinc-400',
-    },
-  ];
-
-  const highlights = [
-    '100% of equipment imported from world-leading brands',
-    'A modern gym with fresh-air ventilation and a premium sauna',
-    'A digital app for bookings, calorie tracking and body progress',
-    'Close support and fully transparent pricing',
-  ];
+  const stats = useAboutStats();
 
   return (
-    <div className="bg-zinc-50/90 py-8 md:py-12 min-h-screen border-b border-zinc-200/70">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        
-        {/* Hero Banner */}
-        <PublicPageHeader
-          eyebrow="The FitLife story"
-          title={<>A fitness & nutrition ecosystem <span className="text-brand-600">built on science</span></>}
-          description="We believe fitness isn’t just about building muscle — it’s about a positive, energetic lifestyle and lasting confidence every day."
-          image="https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=1200&auto=format&fit=crop&q=75"
-          badge={{ value: '10K+', label: 'Members trust FitLife' }}
-          highlights={[
-            { icon: Users, label: '50+ trainers', sub: 'Certified coaches' },
-            { icon: Maximize2, label: '2.500m²', sub: 'Training space' },
-            { icon: Star, label: '4.9/5', sub: 'Satisfaction score' },
-          ]}
-        />
+  <div className="bg-zinc-50/90 py-8 md:py-12 min-h-screen border-b border-zinc-200/70">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 md:space-y-20">
+      <PublicPageHeader
+        eyebrow="About FitLife"
+        title={<>Fitness & nutrition <span className="text-brand-600">built on science</span></>}
+        description="Fitness isn’t just about building muscle — it’s about a positive, energetic lifestyle and lasting confidence every day."
+        image="https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=1200&auto=format&fit=crop&q=75"
+      />
 
-        {/* Elevated Story Showcase Card */}
-        <div className="bg-white rounded-3xl border border-zinc-200/95 shadow-elevated overflow-hidden">
-          <div className="h-1.5 w-full bg-brand-500 " />
-
-          <div className="p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="lg:col-span-7 space-y-4 text-zinc-600 leading-relaxed text-sm">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 border border-green-200 text-xs font-bold uppercase tracking-wider">
-                <Dumbbell className="w-3.5 h-3.5" /> Mission & vision
-              </span>
-
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 leading-snug">
-                Our mission: helping Vietnamese people get fitter
-              </h2>
-
-              <p>
-                Founded to help Vietnamese people grow stronger, FitLife combines{' '}
-                <strong className="text-zinc-900">science-based training</strong> and{' '}
-                <strong className="text-zinc-900">in-depth nutrition</strong>. More than just a gym, we’ve built a complete health-care environment.
-              </p>
-              <p>
-                Every new member gets a BMI and InBody 770 analysis, and our trainers and nutritionists personalize their workouts and daily meal plans with the right calories and macros.
-              </p>
-
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {highlights.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-3 p-3.5 rounded-2xl bg-zinc-50/90 border border-zinc-200/80 hover:border-green-300 hover:bg-green-50/40 transition-colors"
-                  >
-                    <div className="w-6 h-6 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0 mt-0.5">
-                      <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs sm:text-sm text-zinc-800 font-semibold leading-snug">
-                      {item}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="relative rounded-2xl overflow-hidden border-2 border-zinc-200/90 ring-4 ring-zinc-100 shadow-card group">
-                <img
-                  src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=800&auto=format&fit=crop&q=80"
-                  alt="Inside the FitLife gym"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-80 sm:h-96 object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/70 via-zinc-950/10 to-transparent pointer-events-none" />
-                <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-xl bg-white/95 border border-white shadow-xs flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-extrabold text-zinc-900">International-standard space</div>
-                    <div className="text-xs text-brand-700 font-semibold">
-                      Technogym • LifeFitness • Sauna & InBody 770
-                    </div>
-                  </div>
-                  <Link
-                    to="/packages"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-ink text-xs font-bold shrink-0 transition-colors"
-                  >
-                    <span>Experience</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 text-center">
+        {stats.map(({ value, label }) => (
+          <div key={label}>
+            <p className="heading-display text-4xl sm:text-5xl text-zinc-900">{value ?? '—'}</p>
+            <p className="mt-1 text-sm text-zinc-500">{label}</p>
           </div>
-        </div>
+        ))}
+      </div>
 
-        {/* 4 Core Values */}
-        <div className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-1.5">
-            <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">
-              Our service promise
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900">
-              4 core values at FitLife
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-500">
-              The principles that help thousands of members reach their goals safely and sustainably.
+      {/* Story */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center" aria-labelledby="our-mission">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-700">Our mission</p>
+          <h2 id="our-mission" className="mt-2 text-3xl font-extrabold text-zinc-900 leading-tight">
+            Helping Vietnamese people get fitter
+          </h2>
+          <div className="mt-5 space-y-4 text-base text-zinc-600 leading-relaxed max-w-prose">
+            <p>
+              FitLife combines <strong className="text-zinc-900">science-based training</strong> with{' '}
+              <strong className="text-zinc-900">in-depth nutrition</strong>. More than a gym, it’s a complete
+              health-care environment.
+            </p>
+            <p>
+              Trainers build each member’s workout plan and daily meal plan around the right calories and
+              macros, and members log meals and progress in the same account.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {coreValues.map((val, idx) => {
-              const Icon = val.icon;
-              return (
-                <div
-                  key={idx}
-                  className={`bg-white rounded-2xl border border-zinc-200/95 ring-1 ring-zinc-900/[0.03] shadow-card hover:shadow-elevated hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-200 overflow-hidden flex flex-col ${val.hoverBorder}`}
-                >
-                  <div className={`h-1.5 w-full bg-gradient-to-r ${val.strip}`} />
-                  <div className="p-6 flex-1 flex flex-col">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${val.iconWrap}`}>
-                        <Icon className="w-5 h-5 stroke-[2.2]" />
-                      </div>
-                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${val.stepBadge}`}>
-                        {val.step}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-extrabold text-zinc-900 mb-2">{val.title}</h3>
-                    <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">{val.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ul className="mt-6 space-y-3">
+            {highlights.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-base text-zinc-800">
+                <Check className="w-5 h-5 mt-0.5 shrink-0 text-brand-600" strokeWidth={2.5} aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+
+          <Link
+            to="/packages"
+            className="mt-8 inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-brand-500 hover:bg-brand-600 text-ink text-sm font-bold transition-colors"
+          >
+            See membership packages <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
         </div>
 
-      </div>
+        <img
+          src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=900&auto=format&fit=crop&q=80"
+          alt="Inside the FitLife gym"
+          loading="lazy"
+          decoding="async"
+          className="w-full h-80 sm:h-[28rem] object-cover rounded-3xl"
+        />
+      </section>
+
+      {/* Core values */}
+      <section aria-labelledby="core-values">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-700">What we stand for</p>
+          <h2 id="core-values" className="mt-2 text-3xl font-extrabold text-zinc-900">Our core values</h2>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {coreValues.map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="bg-white rounded-2xl border border-zinc-200 p-6 sm:p-7">
+              <span className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                <Icon className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
+              </span>
+              <h3 className="mt-4 text-lg font-bold text-zinc-900">{title}</h3>
+              <p className="mt-2 text-base text-zinc-600 leading-relaxed">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
+  </div>
   );
 };
 

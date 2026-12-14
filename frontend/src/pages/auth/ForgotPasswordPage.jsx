@@ -112,12 +112,7 @@ export const ForgotPasswordPage = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <Link to="/contact" className="block">
-              <Button variant="emerald" className="w-full">
-                See gym address
-              </Button>
-            </Link>
+          <div className="pt-1">
             <Link to="/login" className="block">
               <Button variant="secondary" className="w-full">
                 <ArrowLeft className="w-4 h-4" /> Back to sign in

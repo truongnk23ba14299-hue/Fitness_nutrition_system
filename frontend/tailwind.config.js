@@ -73,9 +73,15 @@ export default {
           '0%': { backgroundPosition: '-400px 0' },
           '100%': { backgroundPosition: '400px 0' },
         },
+        // Zoom chậm cho ảnh hero (Ken Burns)
+        'slow-zoom': {
+          '0%': { transform: 'scale(1)' },
+          '100%': { transform: 'scale(1.08)' },
+        },
       },
       animation: {
         shimmer: 'shimmer 1.4s linear infinite',
+        'slow-zoom': 'slow-zoom 20s ease-in-out infinite alternate',
       },
     },
   },

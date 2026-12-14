@@ -20,7 +20,6 @@ import TrainersPage from '../pages/public/TrainersPage';
 import TrainerDetailPage from '../pages/public/TrainerDetailPage';
 import ProductsPage from '../pages/public/ProductsPage';
 import ProductDetailPage from '../pages/public/ProductDetailPage';
-import ContactPage from '../pages/public/ContactPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
@@ -101,7 +100,6 @@ export const AppRoutes = () => {
         <Route path="/trainers/:id" element={<TrainerDetailPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/products/:id" element={<ProductDetailPage />} />
-        <Route path="/contact" element={<ContactPage />} />
         <Route path="/cart" element={<CartPage />} />
 
         {/* Auth */}
