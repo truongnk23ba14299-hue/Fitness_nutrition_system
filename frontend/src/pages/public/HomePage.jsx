@@ -22,7 +22,7 @@ import { equipmentService } from '../../services/equipmentService';
 import { Skeleton } from '../../components/common/Skeleton';
 import ExerciseDetailModal from '../../components/common/ExerciseDetailModal';
 
-const HERO_IMAGE = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=75';
+const HERO_IMAGE = 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=1600&auto=format&fit=crop&q=75';
 const CTA_IMAGE = 'https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=1400&auto=format&fit=crop&q=70';
 
 const formatPrice = (val) => new Intl.NumberFormat('en-GB').format(Number(val) || 0);
@@ -125,19 +125,31 @@ export const HomePage = () => {
 
   return (
     <div className="bg-white text-zinc-900">
-      {/* 1. HERO (Luôn hiện) */}
-      <section className="border-b border-zinc-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-8 lg:gap-12 items-center py-10 sm:py-14 lg:py-16 lg:min-h-[calc(100vh-5rem-104px)]">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-700">Gym · District 1, HCMC</p>
-            <h1 className="heading-display mt-4 text-[56px] sm:text-7xl xl:text-[88px] text-zinc-900">
+      {/* 1. HERO (Luôn hiện) — nền tối, ảnh tràn mép phải hoà vào nền */}
+      <section className="relative overflow-hidden bg-ink text-white">
+        <div className="absolute inset-0 lg:left-auto lg:w-[58%] overflow-hidden" aria-hidden="true">
+          <img
+            src={HERO_IMAGE}
+            alt=""
+            className="w-full h-full object-cover object-center motion-safe:animate-slow-zoom will-change-transform"
+            fetchpriority="high"
+          />
+          {/* Mobile: phủ tối toàn ảnh để chữ đọc được; desktop: hoà mép trái vào nền + phủ tối nhẹ toàn ảnh (ảnh nền sáng) */}
+          <div className="absolute inset-0 bg-ink/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-ink lg:from-5% lg:via-ink/60 lg:via-40% lg:to-ink/25" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink to-transparent" />
+        </div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center py-20 sm:py-24 lg:py-28 min-h-[calc(100svh-5rem)] lg:min-h-[calc(100vh-5rem-104px)]">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-brand-500">Gym · District 1, HCMC</p>
+            <h1 className="heading-display mt-4 text-[56px] sm:text-7xl xl:text-[88px] text-white">
               Train right.
               <br />
               Eat right.
               <br />
-              <span className="text-brand-700">See results.</span>
+              <span className="text-brand-500">See results.</span>
             </h1>
-            <p className="mt-6 text-base sm:text-lg text-zinc-600 max-w-md leading-relaxed">
+            <p className="mt-6 text-base sm:text-lg text-zinc-300 max-w-md leading-relaxed">
               Your package, PT schedule, meal plan and body progress — all in one account. Open 05:30–22:00 every day.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
@@ -150,32 +162,22 @@ export const HomePage = () => {
               </Link>
               <Link
                 to="/trainers"
-                className="inline-flex items-center justify-center h-12 px-6 rounded-[10px] border border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50 text-zinc-900 font-semibold transition-colors"
+                className="inline-flex items-center justify-center h-12 px-6 rounded-[10px] border border-white/30 hover:bg-white/10 text-white font-semibold transition-colors"
               >
                 Meet the trainers
               </Link>
             </div>
-          </div>
 
-          <div className="relative">
-            <div className="aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5] rounded-2xl overflow-hidden bg-ink-800">
-              <img
-                src={HERO_IMAGE}
-                alt="Free-weights area at the FitLife gym"
-                className="w-full h-full object-cover"
-                fetchpriority="high"
-              />
-            </div>
             {cheapestMonthly !== null && (
-              <div className="absolute left-4 right-4 bottom-4 sm:left-6 sm:right-auto sm:bottom-6 bg-white rounded-xl p-4 shadow-elevated flex items-center gap-4">
-                <div className="w-11 h-11 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+              <div className="mt-10 inline-flex items-center gap-4 rounded-xl bg-white/10 border border-white/15 backdrop-blur px-4 py-3">
+                <div className="w-10 h-10 rounded-full bg-brand-500 text-ink flex items-center justify-center shrink-0">
                   <CalendarCheck className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <p className="text-xs text-zinc-500">Packages from</p>
-                  <p className="font-display font-bold text-2xl leading-none mt-0.5">
+                  <p className="text-xs text-zinc-300">Packages from</p>
+                  <p className="font-display font-bold text-2xl leading-none mt-0.5 text-white">
                     {formatPrice(Math.round(cheapestMonthly / 1000) * 1000)}₫
-                    <span className="text-sm font-semibold text-zinc-500"> / month</span>
+                    <span className="text-sm font-semibold text-zinc-400"> / month</span>
                   </p>
                 </div>
               </div>
@@ -185,7 +187,7 @@ export const HomePage = () => {
       </section>
 
       {/* 2. DẢI THÔNG TIN (Luôn hiện) */}
-      <section aria-label="Quick facts" className="bg-ink text-white">
+      <section aria-label="Quick facts" className="bg-ink text-white border-t border-white/10">
         <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10">
           {[
             { value: '05:30', label: 'opening time, every morning' },
@@ -476,7 +478,7 @@ export const HomePage = () => {
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/contact"
+                  to="/packages"
                   className="inline-flex items-center justify-center h-12 px-6 rounded-[10px] border border-white/30 hover:bg-white/10 font-semibold transition-colors"
                 >
                   Book a gym tour

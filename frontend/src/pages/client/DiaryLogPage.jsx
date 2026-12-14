@@ -142,7 +142,7 @@ export const DiaryLogPage = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* 1. Header Banner */}
       <div className="mb-1">
 
@@ -152,15 +152,6 @@ export const DiaryLogPage = () => {
               <Calendar className="w-3.5 h-3.5 text-orange-700" />
               <span>{formatDateWithWeekday(selectedDateObj)}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
-              Diary{' '}
-              <span className="text-brand-700">
-                Energy &amp; calories
-              </span>
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-              Log calories in and out every day and compare them with your nutrition target.
-            </p>
           </div>
 
           <button

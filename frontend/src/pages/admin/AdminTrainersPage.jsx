@@ -455,7 +455,7 @@ export const AdminTrainersPage = () => {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-zinc-100 text-zinc-500 uppercase font-semibold">
-                    <th className="pb-3">HLV</th>
+                    <th className="pb-3">Trainer</th>
                     <th className="pb-3">Experience</th>
                     <th className="pb-3">Specialty</th>
                     <th className="pb-3">Rating</th>
@@ -647,7 +647,7 @@ export const AdminTrainersPage = () => {
                 />
                 {formData.avatarUrl && (
                   <div className="flex items-center gap-3 pt-1">
-                    <Avatar name={formData.fullName || 'HLV'} src={formData.avatarUrl} size="md" />
+                    <Avatar name={formData.fullName || 'Trainer'} src={formData.avatarUrl} size="md" />
                     <span className="text-xs text-zinc-500">
                       URL length: {formData.avatarUrl.length}/255 characters
                     </span>

@@ -2,6 +2,8 @@ import React, { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Package, ShoppingBag, CreditCard, KeyRound } from 'lucide-react';
 import { PageSkeleton } from '../../components/common/Skeleton';
+import PageHeader from '../../components/common/PageHeader';
+import HubTabs from '../../components/common/HubTabs';
 
 const MyPackagesPage = lazy(() => import('./MyPackagesPage'));
 const MyOrdersPage = lazy(() => import('./MyOrdersPage'));
@@ -9,10 +11,10 @@ const PaymentHistoryPage = lazy(() => import('./PaymentHistoryPage'));
 const ChangePasswordPage = lazy(() => import('./ChangePasswordPage'));
 
 const TABS = [
-  { id: 'packages', label: 'Packages & QR Code', icon: Package },
+  { id: 'packages', label: 'Packages & QR code', icon: Package },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
-  { id: 'payments', label: 'Payment History', icon: CreditCard },
-  { id: 'password', label: 'Change Password', icon: KeyRound },
+  { id: 'payments', label: 'Payment history', icon: CreditCard },
+  { id: 'password', label: 'Change password', icon: KeyRound },
 ];
 
 export const ClientAccountPage = () => {
@@ -27,27 +29,8 @@ export const ClientAccountPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-zinc-200/90 p-2 shadow-2xs flex flex-wrap gap-2">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = currentTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleTabChange(tab.id)}
-              className={`flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                active
-                  ? 'bg-brand-500 text-ink shadow-xs'
-                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <PageHeader title="Account" description="Your packages, check-in QR code, orders, payments and password." className="!mb-0" />
+      <HubTabs tabs={TABS} value={currentTab} onChange={handleTabChange} label="Account sections" />
 
       <Suspense fallback={<PageSkeleton />}>
         {currentTab === 'packages' && <MyPackagesPage />}

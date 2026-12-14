@@ -258,7 +258,7 @@ export const StaffBookingsPage = () => {
                           <span className="text-xs font-bold text-zinc-500">Session #{b.id}</span>
                           <h4 className="font-bold text-zinc-900 text-sm">{b.userName || `Member #${b.userId}`}</h4>
                           <span className="text-xs text-brand-700 font-semibold">
-                            HLV: {b.trainerName || '—'}
+                            Trainer: {b.trainerName || '—'}
                           </span>
                         </div>
                         <Badge size="sm" status={b.status}>{b.status}</Badge>
@@ -511,7 +511,7 @@ export const StaffBookingsPage = () => {
               <div>
                 <h3 className="text-sm font-extrabold text-zinc-900">Reschedule session #{rescheduleTarget.id}</h3>
                 <p className="text-xs text-zinc-500">
-                  {rescheduleTarget.userName} • HLV {rescheduleTarget.trainerName}
+                  {rescheduleTarget.userName} • Trainer {rescheduleTarget.trainerName}
                 </p>
               </div>
               <button
