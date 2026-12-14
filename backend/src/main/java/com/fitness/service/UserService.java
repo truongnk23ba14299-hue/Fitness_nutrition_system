@@ -45,6 +45,7 @@ public class UserService {
                 user.getCreatedAt(),
                 hasActive,
                 user.hasVerifiedPhone(),
+                user.hasVerifiedEmail(),
                 user.getAuthProvider(),
                 user.hasPassword(),
                 user.isMustChangePassword()
@@ -84,6 +85,7 @@ public class UserService {
                 updatedUser.getCreatedAt(),
                 hasActive,
                 updatedUser.hasVerifiedPhone(),
+                updatedUser.hasVerifiedEmail(),
                 updatedUser.getAuthProvider(),
                 updatedUser.hasPassword(),
                 updatedUser.isMustChangePassword()

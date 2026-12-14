@@ -16,11 +16,10 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
-import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import Spinner from '../../components/common/Spinner';
 import EmptyState from '../../components/common/EmptyState';
-import PrintableInvoiceModal, { formatPaymentMethodLabel } from '../../components/common/PrintableInvoiceModal';
+import PrintableInvoiceModal from '../../components/common/PrintableInvoiceModal';
 import { formatDateTime } from '../../utils/dateUtils';
 
 const ORDER_STATUS_OPTIONS = [
@@ -52,21 +51,19 @@ const PREV_STATUS_MAP = {
   COMPLETED: 'SHIPPING',
 };
 
-const ALLOWED_NEXT_MAP = {
-  PENDING: ['PENDING', 'CONFIRMED', 'CANCELLED'],
-  CONFIRMED: ['CONFIRMED', 'PENDING', 'SHIPPING', 'CANCELLED'],
-  SHIPPING: ['SHIPPING', 'CONFIRMED', 'COMPLETED'],
-  DELIVERED: ['DELIVERED', 'SHIPPING', 'COMPLETED'],
-  COMPLETED: ['COMPLETED', 'SHIPPING'],
-  CANCELLED: ['CANCELLED'],
-};
-
 const STATUS_SELECT_STYLES = {
   PENDING: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100/70',
   CONFIRMED: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100/70',
   SHIPPING: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100/70',
   COMPLETED: 'bg-green-50 text-green-800 border-green-200 hover:bg-green-100/70',
   CANCELLED: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/70',
+};
+
+const formatOrderPaymentType = (method) => {
+  const m = String(method || 'COD').toUpperCase();
+  if (m === 'VIETQR' || m === 'TRANSFER') return 'VietQR';
+  if (m === 'COD') return 'COD';
+  return method || 'COD';
 };
 
 const IconActionButton = ({
@@ -239,10 +236,10 @@ export const AdminOrdersPage = () => {
         <div className="relative z-10 space-y-3.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-            <span>Order review & nationwide delivery</span>
+            <span>Order review &amp; nationwide delivery</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-            Manage <span className="text-brand-700">& nutrition order fulfillment</span>
+            Manage <span className="text-brand-700">&amp; nutrition order fulfillment</span>
           </h2>
           <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
             Workflow: PENDING ⇄ CONFIRMED ⇄ SHIPPING ⇄ COMPLETED (admin can advance or revert status with confirmation).
@@ -301,7 +298,6 @@ export const AdminOrdersPage = () => {
           {/* Mobile Card List (< md) */}
           <div className="grid grid-cols-1 gap-3.5 md:hidden">
             {filteredOrders.map((o) => {
-              const payStatus = String(o.paymentStatus || 'UNPAID').toUpperCase();
               const nextStatus = NEXT_STATUS_MAP[o.status];
               const prevStatus = PREV_STATUS_MAP[o.status];
               return (
@@ -328,7 +324,6 @@ export const AdminOrdersPage = () => {
                           </option>
                         ))}
                       </select>
-                      <Badge size="sm" status={payStatus}>{payStatus}</Badge>
                     </div>
                   </div>
 
@@ -339,7 +334,7 @@ export const AdminOrdersPage = () => {
                     </div>
                     <div className="flex justify-between">
                       <span>Payment:</span>
-                      <span className="font-semibold text-zinc-800">{formatPaymentMethodLabel(o.paymentMethod)}</span>
+                      <span className="font-semibold text-zinc-800">{formatOrderPaymentType(o.paymentMethod)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Total:</span>
@@ -409,7 +404,6 @@ export const AdminOrdersPage = () => {
                 </thead>
                 <tbody className="divide-y divide-zinc-100 text-zinc-700 font-medium">
                   {filteredOrders.map((o, idx) => {
-                    const payStatus = String(o.paymentStatus || 'UNPAID').toUpperCase();
                     const nextStatus = NEXT_STATUS_MAP[o.status];
                     const prevStatus = PREV_STATUS_MAP[o.status];
                     return (
@@ -422,12 +416,9 @@ export const AdminOrdersPage = () => {
                         <td className="py-3.5 whitespace-nowrap text-zinc-600 font-medium">{formatDateTime(o.createdAt)}</td>
                         <td className="py-3.5 font-extrabold text-zinc-900 whitespace-nowrap">{formatPrice(o.totalAmount)}</td>
                         <td className="py-3.5 whitespace-nowrap">
-                          <div className="space-y-1">
-                            <span className="text-xs font-semibold text-zinc-700 block">
-                              {o.paymentMethod || 'COD'}
-                            </span>
-                            <Badge size="sm" status={payStatus}>{payStatus}</Badge>
-                          </div>
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-800 border border-zinc-200">
+                            {formatOrderPaymentType(o.paymentMethod)}
+                          </span>
                         </td>
                         <td className="py-3.5 whitespace-nowrap">
                           <select
@@ -588,14 +579,8 @@ export const AdminOrdersPage = () => {
               <div className="flex justify-between"><span>Phone:</span><span>{selectedOrder.phone}</span></div>
               <div className="flex justify-between"><span>Address:</span><span>{selectedOrder.shippingAddress}</span></div>
               <div className="flex justify-between">
-                <span>Payment method:</span>
-                <strong>{formatPaymentMethodLabel(selectedOrder.paymentMethod)}</strong>
-              </div>
-              <div className="flex justify-between items-center">
-                <span>Payment status:</span>
-                <Badge size="sm" status={selectedOrder.paymentStatus || 'UNPAID'}>
-                  {selectedOrder.paymentStatus || 'UNPAID'}
-                </Badge>
+                <span>Payment:</span>
+                <strong>{formatOrderPaymentType(selectedOrder.paymentMethod)}</strong>
               </div>
               {selectedOrder.note && <div className="flex justify-between"><span>Note:</span><span>{selectedOrder.note}</span></div>}
             </div>

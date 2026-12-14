@@ -173,7 +173,7 @@ public class ConsultationService {
         } else {
             recipient = conv.client();
             senderName = conv.trainer().getFullName();
-            link = "/client/consultations";
+            link = "/client/consultation";
         }
 
         if (recipient == null) return;

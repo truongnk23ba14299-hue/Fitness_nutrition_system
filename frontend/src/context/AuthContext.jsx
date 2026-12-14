@@ -21,6 +21,7 @@ const normalizeAuthUser = (rawUser = {}, fallbackIdentifier = '') => {
   return {
     id: rawUser.id,
     email: rawUser.email || (fallbackIdentifier.includes('@') ? fallbackIdentifier : null),
+    emailVerified: Boolean(rawUser.emailVerified),
     phone: rawUser.phone || null,
     // Lễ tân đã xác thực SĐT tại quầy (chưa xác thực: không COD, không check-in)
     phoneVerified: Boolean(rawUser.phoneVerified),
@@ -105,10 +106,10 @@ export const AuthProvider = ({ children }) => {
     return persistAuthSession(data);
   };
 
-  // Đăng ký bằng SĐT: backend trả token -> đăng nhập luôn
-  const registerWithPhone = async (data) => {
-    const res = await authService.registerPhone(data);
-    return persistAuthSession(res, data.phone);
+  // Bước 2 đăng ký Email OTP: backend trả token -> đăng nhập luôn
+  const verifyRegisterOtp = async (data) => {
+    const res = await authService.verifyRegisterOtp(data);
+    return persistAuthSession(res, data.email);
   };
 
   // Lấy lại trạng thái mới nhất từ server (VD: lễ tân vừa xác thực SĐT)
@@ -173,7 +174,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!token && !!user,
         login,
         loginWithGoogle,
-        registerWithPhone,
+        verifyRegisterOtp,
         refreshUser,
         logout,
         updateUserProfile,

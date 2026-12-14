@@ -5,18 +5,14 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Body cho POST /api/auth/register-phone — đăng ký nhanh bằng SĐT + mật khẩu (không OTP).
- * SĐT được lễ tân xác thực tại quầy khi khách đến tập lần đầu.
+ * Bước 1 đăng ký: gửi thông tin + nhận mã OTP 6 số về email.
  */
-public record PhoneRegisterRequest(
+public record RegisterOtpRequest(
         @NotBlank(message = "Họ và tên không được để trống")
         @Size(max = 100, message = "Họ và tên tối đa 100 ký tự")
         String fullName,
 
-        @NotBlank(message = "Số điện thoại không được để trống")
-        String phone,
-
-        // Email không bắt buộc
+        @NotBlank(message = "Email không được để trống")
         @Email(message = "Email không đúng định dạng")
         @Size(max = 150, message = "Email tối đa 150 ký tự")
         String email,

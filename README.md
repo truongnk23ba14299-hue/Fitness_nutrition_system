@@ -282,3 +282,97 @@ Access control is configured by URL prefix in [`SecurityConfig.java`](backend/sr
   - Shared admin endpoints: `/api/admin/bookings/**`, `/api/admin/package-enrollments/**`, `/api/admin/dashboard/summary`, `/api/admin/reports/revenue`, `/api/admin/users/**`
 - **Admin-Only Endpoints** (`ADMIN`):
   - All other `/api/admin/**` routes, `POST`/`PUT`/`DELETE /api/equipments/**`, and `/actuator/**`
+
+---
+
+## 7. Scientific Basis & Nutrition Calculation Methodology
+
+FitLife's body-metric tracking and daily nutrition estimation features are implemented across [`ProgressService.java`](backend/src/main/java/com/fitness/service/ProgressService.java), [`progressService.js`](frontend/src/services/progressService.js), [`ClientProfilePage.jsx`](frontend/src/pages/client/ClientProfilePage.jsx), [`ClientDashboard.jsx`](frontend/src/pages/client/ClientDashboard.jsx), [`ProgressTrackingPage.jsx`](frontend/src/pages/client/ProgressTrackingPage.jsx), [`AdminUsersPage.jsx`](frontend/src/pages/admin/AdminUsersPage.jsx), and [`nutritionCalc.js`](frontend/src/utils/nutritionCalc.js). All formulas and thresholds are grounded in established clinical, public-health, and sports-nutrition standards.
+
+### 7.1. Body Mass Index (BMI) & Classification
+
+- **Formula**:
+  $$\text{BMI} = \frac{\text{weight (kg)}}{[\text{height (m)}]^2}$$
+  Computed to 1 decimal place (`RoundingMode.HALF_UP` in `ProgressService.java`; `Math.round((w / (h * h)) * 10) / 10` in `progressService.js`).
+- **Ideal Weight Reference Range** (`ClientProfilePage.jsx`):
+  $$\text{Ideal Weight (kg)} \in \left[18.5 \times \text{height (m)}^2,\; 24.9 \times \text{height (m)}^2\right]$$
+- **Classification Thresholds**:
+
+  | Category | WHO Global Adult Standard (`ClientProfilePage`, `ClientDashboard`, `AdminUsersPage`) | WHO Asia-Pacific Standard — IDI & WPRO 2000 (`ProgressTrackingPage`) |
+  | :--- | :--- | :--- |
+  | **Underweight** | `< 18.5` | `< 18.5` |
+  | **Normal** | `18.5 – 24.9` | `18.5 – 22.9` |
+  | **Overweight** | `25.0 – 29.9` | `23.0 – 24.9` |
+  | **Obese** | `>= 30.0` | `>= 25.0` |
+
+> **Note**: Both WHO standards are documented in the codebase—global adult cut-offs for general profile/dashboard screening, and WHO Asia-Pacific (IDI & WPRO) cut-offs on the InBody progress-tracking screen to better reflect cardiometabolic risk in Asian populations.
+
+### 7.2. Basal Metabolic Rate (BMR) — Mifflin–St Jeor Equation (1990)
+
+Implemented in `calculateBMR()` ([`nutritionCalc.js`](frontend/src/utils/nutritionCalc.js)):
+
+- **Male**: $\text{BMR} = 10 \times \text{weight (kg)} + 6.25 \times \text{height (cm)} - 5 \times \text{age (years)} + 5$
+- **Female**: $\text{BMR} = 10 \times \text{weight (kg)} + 6.25 \times \text{height (cm)} - 5 \times \text{age (years)} - 161$
+
+- **Rationale**: Mifflin–St Jeor (1990) was selected over the older Harris–Benedict (1919) equation because systematic validation (Frankenfield et al., 2005) demonstrated it to be the most reliable predictive resting metabolic rate (RMR) equation across both non-obese and obese adults (estimating within $\pm 10\%$ of measured RMR in ~82% of non-obese individuals).
+- **Input Validation Bounds** (`INPUT_LIMITS`): Age `14–80` years, Height `120–230` cm, Weight `30–250` kg.
+
+### 7.3. Total Daily Energy Expenditure (TDEE)
+
+Implemented in `calculateTDEE()` as $\text{TDEE} = \text{round}(\text{BMR} \times \text{Activity Factor})$ using standard physical activity multipliers (`ACTIVITY_LEVELS`):
+
+| Activity Level (`id`) | Multiplier | Description |
+| :--- | :---: | :--- |
+| `SEDENTARY` | `1.2` | Desk job, little or no exercise |
+| `LIGHT` | `1.375` | Light exercise 1–3 times/week |
+| `MODERATE` | `1.55` | Moderate exercise 3–5 times/week |
+| `ACTIVE` | `1.725` | Hard exercise 6–7 times/week |
+| `VERY_ACTIVE` | `1.9` | Training twice a day or heavy manual work |
+
+### 7.4. Goal-Based Target Calories & Safety Guardrails
+
+Implemented in `calculateTargetCalories()` (rounded to the nearest `10 kcal`):
+
+| Goal (`id`) | Adjustment vs. TDEE | Rationale |
+| :--- | :---: | :--- |
+| `FAT_LOSS` | `-20%` (`TDEE × 0.80`) | Moderate energy deficit to promote sustainable fat loss while helping preserve lean mass |
+| `MAINTAIN` | `0%` (`TDEE × 1.00`) | Energy balance for weight maintenance |
+| `MUSCLE_GAIN` | `+10%` (`TDEE × 1.10`) | Conservative caloric surplus to support hypertrophy while limiting excess fat gain |
+
+- **Built-in Safety Warnings** (`calculateNutrition()`):
+  - Flags a warning whenever `targetCalories < BMR` (advising a smaller deficit or professional consultation).
+  - Flags a warning if minimum protein and fat floors already exceed `targetCalories + 50 kcal`.
+
+### 7.5. Macronutrient Allocation & Energy Conversion
+
+Implemented in `calculateMacros()` ([`nutritionCalc.js`](frontend/src/utils/nutritionCalc.js)):
+
+- **Atwater General Energy Factors** (`KCAL_PER_GRAM`): Protein = `4 kcal/g`, Carbohydrates = `4 kcal/g`, Fat = `9 kcal/g`.
+- **Protein (Weight-Based, ISSN & ACSM Sports Nutrition Range)**:
+  - `MAINTAIN`: `1.8 g/kg`
+  - `MUSCLE_GAIN`: `2.0 g/kg`
+  - `FAT_LOSS`: `2.2 g/kg` (higher protein intake helps preserve fat-free mass during an energy deficit)
+- **Fat**: $\max\left(\frac{0.25 \times \text{targetCalories}}{9},\; 0.8 \times \text{weightKg}\right)$ — aligns with the IOM Acceptable Macronutrient Distribution Range (AMDR: `20–35%` of total energy) while enforcing a `0.8 g/kg` floor to support endocrine function and fat-soluble vitamin absorption.
+- **Carbohydrates**: Allocated from remaining calories ($\max(0,\; \text{remainingKcal} / 4)$) as the primary adjustable energy substrate for training performance.
+
+### 7.6. Daily Hydration Estimate
+
+Implemented in `calculateWater()` ([`nutritionCalc.js`](frontend/src/utils/nutritionCalc.js)):
+
+- **Formula**: `35 ml/kg` of body weight, rounded to the nearest `50 ml` — consistent with standard adult dietetic hydration guidelines (`~30–35 ml/kg/day`, EFSA / IOM reference ranges).
+
+### 7.7. Clinical Scope & Disclaimer
+
+As displayed in [`NutritionCalculator.jsx`](frontend/src/components/common/NutritionCalculator.jsx), all BMR, TDEE, macronutrient, BMI, and hydration outputs are **general fitness and educational reference estimates**—they do not constitute medical diagnosis or individualized clinical nutrition therapy. Users should track real-world body weight and body-composition trends over 2–3 weeks and adjust targets or consult a licensed physician or registered dietitian when needed.
+
+### 7.8. References
+
+1. **World Health Organization (WHO)** (2000). *Obesity: Preventing and Managing the Global Epidemic*. WHO Technical Report Series 894. (BMI formula and global adult classification cut-offs).
+2. **WHO / IASO / IOTF** (2000). *The Asia-Pacific Perspective: Redefining Obesity and Its Treatment*. Health Communications Australia. (Asia-Pacific BMI classification: `18.5 / 23.0 / 25.0 kg/m²`).
+3. **Mifflin, M. D., St Jeor, S. T., Hill, L. A., Scott, B. J., Daugherty, S. A., & Koh, Y. O.** (1990). A new predictive equation for resting energy expenditure in healthy individuals. *American Journal of Clinical Nutrition*, 51(2), 241–247.
+4. **Frankenfield, D., Roth-Yousey, L., & Compher, C.** (2005). Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review. *Journal of the American Dietetic Association*, 105(5), 775–789.
+5. **Food and Agriculture Organization (FAO)** (2003). *Food Energy — Methods of Analysis and Conversion Factors*. FAO Food and Nutrition Paper 77. (Atwater general energy conversion factors: 4 / 4 / 9 kcal/g).
+6. **Jäger, R., Kerksick, C. M., Campbell, B. I., et al.** (2017). International Society of Sports Nutrition Position Stand: protein and exercise. *Journal of the International Society of Sports Nutrition (JISSN)*, 14:20.
+7. **Thomas, D. T., Erdman, K. A., & Burke, L. M.** (2016). Position of the Academy of Nutrition and Dietetics, Dietitians of Canada, and the American College of Sports Medicine: Nutrition and Athletic Performance. *Medicine & Science in Sports & Exercise*, 48(3), 543–568.
+8. **Institute of Medicine (IOM) / National Academies** (2005). *Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids*. National Academies Press. (AMDR 20–35% dietary fat).
+9. **EFSA Panel on Dietetic Products, Nutrition, and Allergies** (2010). Scientific Opinion on Dietary Reference Values for water. *EFSA Journal*, 8(3):1459; and **IOM** (2004). *Dietary Reference Intakes for Water, Potassium, Sodium, Chloride, and Sulfate*.

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { KeyRound, Lock, ShieldCheck, CheckCircle2, AlertTriangle, Sparkles } from 'lucide-react';
+import { KeyRound, Lock, ShieldCheck, CheckCircle2, AlertTriangle, Sparkles, Eye, EyeOff } from 'lucide-react';
 import { userService } from '../../services/userService';
 import { getApiErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -9,6 +9,25 @@ import Card from '../../components/common/Card';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
+
+const PasswordField = ({ show, onToggle, className = '', ...props }) => (
+  <div className="relative">
+    <Input
+      {...props}
+      type={show ? 'text' : 'password'}
+      className={`pr-11 ${className}`}
+    />
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={show ? 'Hide password' : 'Show password'}
+      title={show ? 'Hide password' : 'Show password'}
+      className="absolute right-3 top-[38px] p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer"
+    >
+      {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+    </button>
+  </div>
+);
 
 export const ChangePasswordPage = () => {
   const { user, updateUserProfile } = useAuth();
@@ -26,6 +45,10 @@ export const ChangePasswordPage = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
 
   const isForced = new URLSearchParams(location.search).get('forcePasswordChange') === '1' || mustChangePassword;
 
@@ -61,7 +84,7 @@ export const ChangePasswordPage = () => {
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast('Passwords don’t match.', 'warning');
+      showToast("Passwords don't match.", 'warning');
       return;
     }
 
@@ -78,11 +101,14 @@ export const ChangePasswordPage = () => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setShowCurrentPwd(false);
+      setShowNewPwd(false);
+      setShowConfirmPwd(false);
       if (isForced) {
         navigate('/', { replace: true });
       }
     } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t change the password'), 'error');
+      showToast(getApiErrorMessage(err, "Couldn't change the password"), 'error');
     } finally {
       setLoading(false);
     }
@@ -95,7 +121,7 @@ export const ChangePasswordPage = () => {
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast('Passwords don’t match.', 'warning');
+      showToast("Passwords don't match.", 'warning');
       return;
     }
 
@@ -108,8 +134,10 @@ export const ChangePasswordPage = () => {
       updateUserProfile({ hasPassword: true, mustChangePassword: false });
       setNewPassword('');
       setConfirmPassword('');
+      setShowNewPwd(false);
+      setShowConfirmPwd(false);
     } catch (err) {
-      showToast(getApiErrorMessage(err, 'Couldn’t set password'), 'error');
+      showToast(getApiErrorMessage(err, "Couldn't set password"), 'error');
     } finally {
       setLoading(false);
     }
@@ -160,7 +188,7 @@ export const ChangePasswordPage = () => {
                 Managed by Google ({authProvider})
               </p>
               <p className="text-sky-800">
-                You signed up with Google, so you don’t have a FitLife password yet. Continue signing in with Google, or optionally create a local password below if you also want to sign in with email or phone.
+                You signed up with Google, so you don&apos;t have a FitLife password yet. Continue signing in with Google, or optionally create a local password below if you also want to sign in with email or phone.
               </p>
             </div>
           </div>
@@ -177,22 +205,24 @@ export const ChangePasswordPage = () => {
             </Button>
           ) : (
             <form onSubmit={handleSetInitialPassword} className="space-y-4">
-              <Input
+              <PasswordField
                 label="New password *"
-                type="password"
                 placeholder="At least 6 characters"
                 icon={KeyRound}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
+                show={showNewPwd}
+                onToggle={() => setShowNewPwd((prev) => !prev)}
                 required
               />
-              <Input
+              <PasswordField
                 label="Confirm new password *"
-                type="password"
                 placeholder="Re-enter the new password"
                 icon={KeyRound}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                show={showConfirmPwd}
+                onToggle={() => setShowConfirmPwd((prev) => !prev)}
                 required
               />
               <div className="flex gap-2">
@@ -204,6 +234,8 @@ export const ChangePasswordPage = () => {
                     setShowGoogleSetForm(false);
                     setNewPassword('');
                     setConfirmPassword('');
+                    setShowNewPwd(false);
+                    setShowConfirmPwd(false);
                   }}
                 >
                   Cancel
@@ -218,33 +250,36 @@ export const ChangePasswordPage = () => {
       ) : (
         <Card className="p-6 sm:p-8 space-y-6 border-zinc-200/80">
           <form onSubmit={handleChangePassword} className="space-y-4">
-            <Input
+            <PasswordField
               label="Current password *"
-              type="password"
               placeholder="••••••••"
               icon={Lock}
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
+              show={showCurrentPwd}
+              onToggle={() => setShowCurrentPwd((prev) => !prev)}
               required
             />
 
-            <Input
+            <PasswordField
               label="New password *"
-              type="password"
               placeholder="At least 6 characters"
               icon={KeyRound}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
+              show={showNewPwd}
+              onToggle={() => setShowNewPwd((prev) => !prev)}
               required
             />
 
-            <Input
+            <PasswordField
               label="Confirm new password *"
-              type="password"
               placeholder="Re-enter the new password"
               icon={KeyRound}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              show={showConfirmPwd}
+              onToggle={() => setShowConfirmPwd((prev) => !prev)}
               required
             />
 

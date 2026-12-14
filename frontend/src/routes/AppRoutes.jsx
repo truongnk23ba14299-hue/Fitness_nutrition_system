@@ -139,7 +139,8 @@ export const AppRoutes = () => {
         <Route path="workout-plan" element={<WorkoutPlanPage />} />
         <Route path="nutrition-plan" element={<NutritionPlanPage />} />
         <Route path="meals" element={<TabRedirect to="/client/nutrition" tab="meals" />} />
-        <Route path="consultation" element={<TabRedirect to="/client/nutrition" tab="consultation" />} />
+        <Route path="consultation" element={<ClientConsultationPage />} />
+        <Route path="consultations" element={<Navigate to="/client/consultation" replace />} />
         <Route path="diary" element={<TabRedirect to="/client/nutrition" tab="diary" />} />
         <Route path="progress" element={<TabRedirect to="/client/training"  tab="progress" />} />
         <Route path="payment-history" element={<TabRedirect to="/client/account"   tab="payments" />} />

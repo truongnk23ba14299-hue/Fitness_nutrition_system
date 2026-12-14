@@ -1,6 +1,7 @@
 package com.fitness.config;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -15,8 +16,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Chống tạo tài khoản rác hàng loạt: giới hạn số lần đăng ký theo IP (mặc định 5 lần/giờ).
- * Cửa sổ trượt lưu trong RAM (backend chạy 1 máy nên không cần Redis).
+ * Chống tạo tài khoản rác & spam OTP hàng loạt: giới hạn số lần gọi theo scope + IP.
+ * Cửa sổ trượt 1 giờ lưu trong RAM (backend chạy 1 máy nên không cần Redis).
  */
 @Component
 public class RegistrationRateLimiter {
@@ -24,30 +25,56 @@ public class RegistrationRateLimiter {
     private static final Duration WINDOW = Duration.ofHours(1);
 
     private final int maxPerWindow;
+    private final int verifyMaxPerWindow;
     private final Map<String, Deque<Instant>> attemptsByIp = new ConcurrentHashMap<>();
 
-    public RegistrationRateLimiter(@Value("${app.security.register-limit-per-hour:5}") int maxPerWindow) {
+    public RegistrationRateLimiter(int maxPerWindow) {
+        this(maxPerWindow, 20);
+    }
+
+    @Autowired
+    public RegistrationRateLimiter(
+            @Value("${app.security.register-limit-per-hour:5}") int maxPerWindow,
+            @Value("${app.security.otp-verify-limit-per-hour:20}") int verifyMaxPerWindow
+    ) {
         this.maxPerWindow = maxPerWindow;
+        this.verifyMaxPerWindow = verifyMaxPerWindow;
+    }
+
+    public void checkAndRecord(HttpServletRequest request) {
+        checkAndRecord("register", request, maxPerWindow);
     }
 
     /**
-     * Ghi nhận 1 lần đăng ký từ IP của request; vượt ngưỡng -> 429 Too Many Requests.
-     * IP lấy từ getRemoteAddr() (không tin header X-Forwarded-For vì dự án không chạy sau proxy).
+     * Giới hạn cho bước gửi OTP (register-otp, forgot-otp): mặc định 5 lần/giờ/IP.
      */
-    public void checkAndRecord(HttpServletRequest request) {
+    public void checkAndRecord(String scope, HttpServletRequest request) {
+        checkAndRecord(scope, request, maxPerWindow);
+    }
+
+    /**
+     * Giới hạn rộng hơn cho bước xác minh OTP (register-verify, forgot-reset): mặc định 20 lần/giờ/IP
+     * để người dùng lỡ nhập sai 5 lần ở mã đầu vẫn có thể bấm gửi lại mã mới và nhập tiếp.
+     */
+    public void checkAndRecordOtpVerify(String scope, HttpServletRequest request) {
+        checkAndRecord(scope, request, verifyMaxPerWindow);
+    }
+
+    private void checkAndRecord(String scope, HttpServletRequest request, int limit) {
         String ip = request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
+        String key = (scope == null || scope.isBlank() ? "default" : scope) + ":" + ip;
         Instant now = Instant.now();
-        Deque<Instant> attempts = attemptsByIp.computeIfAbsent(ip, k -> new ArrayDeque<>());
+        Deque<Instant> attempts = attemptsByIp.computeIfAbsent(key, k -> new ArrayDeque<>());
 
         synchronized (attempts) {
             Instant cutoff = now.minus(WINDOW);
             while (!attempts.isEmpty() && attempts.peekFirst().isBefore(cutoff)) {
                 attempts.pollFirst();
             }
-            if (attempts.size() >= maxPerWindow) {
+            if (attempts.size() >= limit) {
                 long minutes = Math.max(1, Duration.between(now, attempts.peekFirst().plus(WINDOW)).toMinutes() + 1);
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Bạn đã đăng ký quá nhiều lần. Vui lòng thử lại sau " + minutes + " phút.");
+                        "Bạn đã thực hiện quá nhiều yêu cầu. Vui lòng thử lại sau " + minutes + " phút.");
             }
             attempts.addLast(now);
         }

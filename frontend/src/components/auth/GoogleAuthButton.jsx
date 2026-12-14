@@ -111,7 +111,7 @@ export const GoogleAuthButton = ({
           text={mode === 'register' ? 'signup_with' : 'continue_with'}
           logo_alignment="center"
           width={String(buttonWidth)}
-          locale="vi"
+          locale="en"
         />
       </div>
     </div>

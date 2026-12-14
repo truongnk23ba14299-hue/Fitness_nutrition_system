@@ -98,8 +98,15 @@ public class SecurityConfig {
                         // 1. Preflight requests (CORS)
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // 2. Auth: Đăng ký ,Đăng nhập & Google OAuth không cần Token
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register-phone", "/api/auth/login", "/api/auth/google").permitAll()
+                        // 2. Auth: Đăng ký OTP Email, Quên mật khẩu OTP, Đăng nhập & Google OAuth không cần Token
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/auth/register/request-otp",
+                                "/api/auth/register/verify-otp",
+                                "/api/auth/forgot-password/request-otp",
+                                "/api/auth/forgot-password/reset",
+                                "/api/auth/login",
+                                "/api/auth/google"
+                        ).permitAll()
                         .requestMatchers("/api/auth/me").authenticated()
 
                         // 3. User Profile: Bắt buộc đăng nhập

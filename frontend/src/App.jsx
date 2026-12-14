@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import AppRoutes from './routes/AppRoutes';
+import FloatingAskTrainerWidget from './components/nutrition/FloatingAskTrainerWidget';
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -20,11 +21,12 @@ export function App() {
       <ScrollToTop />
       <ToastProvider>
         <ConfirmProvider>
-        <AuthProvider>
-          <CartProvider>
-            <AppRoutes />
-          </CartProvider>
-        </AuthProvider>
+          <AuthProvider>
+            <CartProvider>
+              <AppRoutes />
+              <FloatingAskTrainerWidget />
+            </CartProvider>
+          </AuthProvider>
         </ConfirmProvider>
       </ToastProvider>
     </BrowserRouter>

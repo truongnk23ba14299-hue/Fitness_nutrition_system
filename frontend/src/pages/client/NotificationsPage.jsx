@@ -42,12 +42,19 @@ export const NotificationsPage = () => {
     }
   };
 
-  const handleClickNotif = async (n) => {
+    const handleClickNotif = async (n) => {
     if (!n.isRead) {
       try {
         await notificationService.markAsRead(n.id);
         setNotifs((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
       } catch (err) {}
+    }
+    const isConsultation =
+      String(n.type || '').toUpperCase() === 'CONSULTATION' ||
+      String(n.link || '').startsWith('/client/consultation');
+    if (isConsultation) {
+      window.dispatchEvent(new CustomEvent('fitlife:open-ask-trainer'));
+      return;
     }
     if (n.link) {
       navigate(n.link);

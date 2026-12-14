@@ -17,6 +17,7 @@ public class UserResponse {
     private Long id;
     private String username;
     private String email;
+    private Boolean emailVerified;
     private String phone;
     private Boolean phoneVerified; // Lễ tân đã xác thực SĐT tại quầy (chặn COD / check-in khi false)
     private String fullName;
@@ -37,6 +38,7 @@ public class UserResponse {
                 .id(user.getId())
                 .username(user.getActualUsername())
                 .email(user.getEmail())
+                .emailVerified(user.hasVerifiedEmail())
                 .phone(user.getPhone())
                 .phoneVerified(user.hasVerifiedPhone())
                 .fullName(user.getFullName())

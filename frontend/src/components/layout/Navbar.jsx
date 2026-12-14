@@ -117,7 +117,7 @@ export const Navbar = () => {
     {
       to: '/client/nutrition',
       label: 'Nutrition',
-      desc: 'Calorie diary, meal library, ask your trainer',
+      desc: 'Calorie diary, meal library',
       icon: Apple,
     },
     {
