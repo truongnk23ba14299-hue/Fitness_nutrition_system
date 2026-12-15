@@ -87,7 +87,7 @@ class TrainerServiceTest {
     // createTrainer
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRN-01 createTrainer_valid_userRoleTrainer — tạo HLV gắn tài khoản CLIENT, tài khoản được nâng thành ROLE_TRAINER")
+    @DisplayName("TRN-01 createTrainer_valid_userRoleTrainer — create a trainer linked to a CLIENT account, and promote the account to ROLE_TRAINER")
     void createTrainer_valid_userRoleTrainer() {
         User client = user(10L, "hlv@fit.vn", "ROLE_CLIENT");
         when(userRepository.findById(10L)).thenReturn(Optional.of(client));
@@ -122,7 +122,7 @@ class TrainerServiceTest {
     // getAllTrainers (public vs admin)
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRN-02 getAllTrainers_publicExcludesInactive — public chỉ trả 2 HLV active, admin thấy cả 3")
+    @DisplayName("TRN-02 getAllTrainers_publicExcludesInactive — public users see only 2 active trainers, while admins see all 3")
     void getAllTrainers_publicExcludesInactive() {
         Trainer t1 = trainer(1L, "HLV A", true);
         Trainer t2 = trainer(2L, "HLV B", true);
@@ -147,7 +147,7 @@ class TrainerServiceTest {
     // updateTrainerStatus
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRN-03 updateTrainerStatus_inactive_hiddenPublic — tắt hoạt động thì HLV biến mất khỏi danh sách public")
+    @DisplayName("TRN-03 updateTrainerStatus_inactive_hiddenPublic — deactivating a trainer removes them from the public list")
     void updateTrainerStatus_inactive_hiddenPublic() {
         Trainer t1 = trainer(1L, "HLV A", true);
         when(trainerRepository.findById(1L)).thenReturn(Optional.of(t1));
@@ -158,7 +158,7 @@ class TrainerServiceTest {
         assertThat(res.isActive()).isFalse();
         assertThat(t1.getIsActive()).isFalse();
 
-        // Sau khi tắt, repository public không còn trả về HLV này
+        // After deactivation, the public repository no longer returns this trainer
         when(bookingRepository.findByStatusIn(any())).thenReturn(List.of());
         when(trainerRepository.findByIsActiveTrue()).thenReturn(List.of());
 
@@ -169,14 +169,14 @@ class TrainerServiceTest {
     // getTrainerById
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRN-04 getTrainerById_notFound_docsSay404_actualNull — code thật trả null chứ không ném 404")
+    @DisplayName("TRN-04 getTrainerById_notFound_docsSay404_actualNull — actual implementation returns null instead of throwing a 404")
     void getTrainerById_notFound_404() {
         when(bookingRepository.countByTrainer_IdAndStatusIn(eq(99L), any())).thenReturn(0L);
         when(trainerRepository.findById(99L)).thenReturn(Optional.empty());
 
         TrainerResponse res = trainerService.getTrainerById(99L);
 
-        // Hành vi thật: trả null (controller mới là nơi quyết định 404)
+        // Actual behavior: returns null (the controller is responsible for deciding whether to return 404)
         assertThat(res).isNull();
         verify(trainerRepository).findById(99L);
     }
@@ -185,7 +185,7 @@ class TrainerServiceTest {
     // getTrainerSchedule
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRN-05 getTrainerSchedule_showsBookedAndBlocked — slot có lịch DAILY là BOOKED, slot bị chặn là BLOCKED, còn lại AVAILABLE")
+    @DisplayName("TRN-05 getTrainerSchedule_showsBookedAndBlocked — a slot with a DAILY booking is BOOKED, a blocked slot is BLOCKED, and the rest are AVAILABLE")
     void getTrainerSchedule_showsBookedAndBlocked() {
         LocalDate date = LocalDate.of(2026, 1, 5);
         Trainer t = trainer(1L, "HLV A", true);
@@ -198,7 +198,7 @@ class TrainerServiceTest {
                         .id(1L)
                         .trainer(t)
                         .slotStart(LocalDateTime.of(date, LocalTime.of(8, 0)))
-                        .reason("Nghỉ phép")
+                        .reason("On leave")
                         .build()));
 
         TrainerScheduleResponse res = trainerService.getTrainerSchedule(1L, date);
@@ -208,7 +208,7 @@ class TrainerServiceTest {
         assertThat(res.activeClasses()).isEqualTo(1L);
         assertThat(res.remainingClasses()).isEqualTo(4L);
         assertThat(res.busyBookings()).hasSize(1);
-        assertThat(res.busyBookings().get(0).userId()).isNull(); // public: ẩn danh tính học viên
+        assertThat(res.busyBookings().get(0).userId()).isNull(); // public: hides the member's identity
 
         assertThat(slotStatus(res, "06:00-07:30")).isEqualTo("BOOKED");
         assertThat(slotStatus(res, "08:00-09:30")).isEqualTo("BLOCKED");

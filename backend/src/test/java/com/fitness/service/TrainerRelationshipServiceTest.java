@@ -26,10 +26,10 @@ class TrainerRelationshipServiceTest {
     private TrainerRelationshipService trainerRelationshipService;
 
     // ---------------------------------------------------------------
-    // isManagedClient: gói tập (trainer_client)
+    // isManagedClient: package subscription (trainer_client)
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRR-01 isManagedClient_viaTrainerClient_true — có đăng ký gói tập gán HLV thì là học viên quản lý, không cần xét booking")
+    @DisplayName("TRR-01 isManagedClient_viaTrainerClient_true — a client assigned to a trainer through a package subscription is considered a managed client; booking does not need to be checked")
     void isManagedClient_viaTrainerClient_true() {
         when(trainerClientRepository.existsByTrainer_IdAndUser_Id(3L, 11L)).thenReturn(true);
 
@@ -41,10 +41,10 @@ class TrainerRelationshipServiceTest {
     }
 
     // ---------------------------------------------------------------
-    // isManagedClient: booking CONFIRMED/COMPLETED
+    // isManagedClient: CONFIRMED/COMPLETED booking
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRR-02 isManagedClient_viaActiveBooking_true — không có gói tập nhưng có booking CONFIRMED/COMPLETED thì vẫn là học viên quản lý")
+    @DisplayName("TRR-02 isManagedClient_viaActiveBooking_true — even without a package subscription, a CONFIRMED/COMPLETED booking still makes the client a managed client")
     void isManagedClient_viaActiveBooking_true() {
         when(trainerClientRepository.existsByTrainer_IdAndUser_Id(3L, 12L)).thenReturn(false);
         when(bookingRepository.existsByTrainer_IdAndUser_IdAndStatusIn(
@@ -58,10 +58,10 @@ class TrainerRelationshipServiceTest {
     }
 
     // ---------------------------------------------------------------
-    // isManagedClient: không có quan hệ
+    // isManagedClient: no relationship
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRR-03 isManagedClient_noRelation_false — không gói tập, không booking hợp lệ thì trả false")
+    @DisplayName("TRR-03 isManagedClient_noRelation_false — returns false when there is no package subscription and no valid booking")
     void isManagedClient_noRelation_false() {
         when(trainerClientRepository.existsByTrainer_IdAndUser_Id(3L, 13L)).thenReturn(false);
         when(bookingRepository.existsByTrainer_IdAndUser_IdAndStatusIn(

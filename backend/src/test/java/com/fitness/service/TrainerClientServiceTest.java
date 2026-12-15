@@ -1,3 +1,4 @@
+
 package com.fitness.service;
 
 import com.fitness.dto.TrainerClientResponse;
@@ -64,7 +65,7 @@ class TrainerClientServiceTest {
         return Trainer.builder()
                 .id(id)
                 .user(owner)
-                .fullName("HLV A")
+                .fullName("Trainer A")
                 .specialty("Gym")
                 .isActive(true)
                 .maxClasses(5)
@@ -99,16 +100,19 @@ class TrainerClientServiceTest {
     // getMyClients
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRC-01 getMyClients_onlyAssigned — HLV có 2 học viên đang theo gói thì trả đúng 2, không lẫn người ngoài")
+    @DisplayName("TRC-01 getMyClients_onlyAssigned — returns exactly 2 assigned clients with active packages, excluding unrelated users")
     void getMyClients_onlyAssigned() {
-        User owner = user(5L, "HLV A", "hlv@fit.vn");
+        User owner = user(5L, "Trainer A", "hlv@fit.vn");
         Trainer trainer = trainer(3L, owner);
-        User c1 = user(11L, "Học viên 1", "hv1@fit.vn");
-        User c2 = user(12L, "Học viên 2", "hv2@fit.vn");
+        User c1 = user(11L, "Client 1", "hv1@fit.vn");
+        User c2 = user(12L, "Client 2", "hv2@fit.vn");
 
         stubCurrentTrainer("hlv@fit.vn", owner, trainer);
         when(trainerClientRepository.findByTrainer_IdOrderByCreatedAtDesc(3L))
-                .thenReturn(List.of(enrollment(100L, c1, "Gói 1 kèm 1"), enrollment(101L, c2, "Gói PT 12 buổi")));
+                .thenReturn(List.of(
+                        enrollment(100L, c1, "Personal Training Package"),
+                        enrollment(101L, c2, "12-Session PT Package")
+                ));
         when(bookingRepository.findByTrainer_IdAndStatusInOrderByBookingDateTimeDesc(anyLong(), any()))
                 .thenReturn(List.of());
         when(bodyRecordRepository.findByUser_IdInOrderByRecordDateDescIdDesc(any()))
@@ -119,7 +123,7 @@ class TrainerClientServiceTest {
         assertThat(clients).hasSize(2);
         assertThat(clients).extracting(TrainerClientResponse::userId).containsExactly(11L, 12L);
         assertThat(clients).extracting(TrainerClientResponse::packageName)
-                .containsExactly("Gói 1 kèm 1", "Gói PT 12 buổi");
+                .containsExactly("Personal Training Package", "12-Session PT Package");
         assertThat(clients).allMatch(c -> "ACTIVE".equals(c.status()));
         assertThat(clients).allMatch(c -> c.enrollmentId() != null);
         assertThat(clients).allMatch(c -> c.ptSessionsRemaining() == 6);
@@ -129,9 +133,9 @@ class TrainerClientServiceTest {
     // getClientDetail
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRC-02 getClientDetail_notManaged_403 — học viên không thuộc quyền quản lý thì ném FORBIDDEN, không đọc hồ sơ")
+    @DisplayName("TRC-02 getClientDetail_notManaged_403 — throws FORBIDDEN when the client is not managed by the trainer, without accessing the client's records")
     void getClientDetail_notManaged_403() {
-        User owner = user(5L, "HLV A", "hlv@fit.vn");
+        User owner = user(5L, "Trainer A", "hlv@fit.vn");
         Trainer trainer = trainer(3L, owner);
 
         stubCurrentTrainer("hlv@fit.vn", owner, trainer);
@@ -141,7 +145,7 @@ class TrainerClientServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("không thuộc quyền quản lý");
+                .hasMessageContaining("is not managed");
 
         verify(userRepository, never()).findById(anyLong());
         verify(bodyRecordRepository, never()).findByUser_IdOrderByRecordDateDescIdDesc(anyLong());

@@ -1,3 +1,4 @@
+
 package com.fitness.service;
 
 import com.fitness.dto.TrainerProfileResponse;
@@ -37,7 +38,7 @@ class TrainerProfileServiceTest {
     private static User user(long id, String email) {
         return User.builder()
                 .id(id)
-                .fullName("HLV A")
+                .fullName("Trainer A")
                 .email(email)
                 .username(email)
                 .role("ROLE_TRAINER")
@@ -51,7 +52,7 @@ class TrainerProfileServiceTest {
                 .user(user)
                 .fullName(user.getFullName())
                 .avatarUrl("https://cdn/avatar.png")
-                .bio("Bio cũ")
+                .bio("Old bio")
                 .experienceYears(2)
                 .specialty("Yoga")
                 .rating(4.8)
@@ -64,7 +65,7 @@ class TrainerProfileServiceTest {
     // updateMyProfile
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRP-01 updateMyProfile_valid_updated — cập nhật bio (trim) + số năm kinh nghiệm, trả DTO mới")
+    @DisplayName("TRP-01 updateMyProfile_valid_updated — updates bio (trimmed) and years of experience, then returns the updated DTO")
     void updateMyProfile_valid_updated() {
         User u = user(5L, "hlv@fit.vn");
         Trainer t = trainer(3L, u);
@@ -73,14 +74,14 @@ class TrainerProfileServiceTest {
         when(trainerRepository.save(any(Trainer.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TrainerProfileResponse res = trainerProfileService.updateMyProfile(
-                "hlv@fit.vn", new TrainerProfileUpdateRequest("   Bio mới   ", 8));
+                "hlv@fit.vn", new TrainerProfileUpdateRequest("   New bio   ", 8));
 
-        assertThat(t.getBio()).isEqualTo("Bio mới");
+        assertThat(t.getBio()).isEqualTo("New bio");
         assertThat(t.getExperienceYears()).isEqualTo(8);
         assertThat(res.trainerId()).isEqualTo(3L);
         assertThat(res.userId()).isEqualTo(5L);
         assertThat(res.email()).isEqualTo("hlv@fit.vn");
-        assertThat(res.bio()).isEqualTo("Bio mới");
+        assertThat(res.bio()).isEqualTo("New bio");
         assertThat(res.experienceYears()).isEqualTo(8);
         assertThat(res.specialty()).isEqualTo("Yoga");
     }
@@ -89,7 +90,7 @@ class TrainerProfileServiceTest {
     // getMyProfile
     // ---------------------------------------------------------------
     @Test
-    @DisplayName("TRP-02 getMyProfile_noProfile_docsSay404_actual403 — tài khoản tồn tại nhưng chưa gắn hồ sơ HLV thì code ném FORBIDDEN")
+    @DisplayName("TRP-02 getMyProfile_noProfile_docsSay404_actual403 — throws FORBIDDEN when the account exists but has no linked trainer profile")
     void getMyProfile_noProfile_404() {
         User u = user(5L, "hlv@fit.vn");
         when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(u));
@@ -99,6 +100,6 @@ class TrainerProfileServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("chưa được liên kết với hồ sơ huấn luyện viên");
+                .hasMessageContaining("is not linked to a trainer profile");
     }
 }
