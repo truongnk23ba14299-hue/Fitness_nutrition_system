@@ -6,8 +6,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.regex.Pattern;
 
 /**
- * Chuẩn hóa header Idempotency-Key (frontend sinh 1 lần cho mỗi lượt thanh toán).
- * Không gửi header -> null (giữ hành vi cũ, không chống trùng).
+ * Normalizes the Idempotency-Key header (generated once by frontend per checkout attempt).
+ * Returns null if header is absent (keeps legacy non-idempotent behavior).
  */
 public final class IdempotencyKeys {
 
@@ -21,7 +21,7 @@ public final class IdempotencyKeys {
         String key = raw.trim();
         if (!VALID.matcher(key).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Idempotency-Key không hợp lệ (8-64 ký tự chữ, số, '-' hoặc '_')");
+                    "Invalid Idempotency-Key (8-64 alphanumeric, '-', or '_' characters)");
         }
         return key;
     }

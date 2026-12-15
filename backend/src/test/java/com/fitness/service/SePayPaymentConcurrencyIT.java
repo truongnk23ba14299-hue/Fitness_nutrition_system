@@ -24,8 +24,8 @@ import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Integration test concurrency cho SePayPaymentService trên PostgreSQL thật (Testcontainers).
- * KHÔNG đặt @Transactional ở class: các luồng phải thấy dữ liệu đã commit.
+ * Concurrency integration test for SePayPaymentService on real PostgreSQL (Testcontainers).
+ * Do NOT annotate the class with @Transactional: threads must observe committed data.
  */
 @SpringBootTest(properties = "app.payment.sepay.webhook-api-key=it-webhook-secret")
 @Testcontainers
@@ -77,7 +77,7 @@ class SePayPaymentConcurrencyIT {
     }
 
     @Test
-    @DisplayName("PAY-28: hủy thanh toán (hoàn voucher) + áp dụng voucher đồng thời -> không mất cập nhật usedCount")
+    @DisplayName("PAY-28: cancelling payment (restoring voucher) + consuming voucher concurrently -> no lost update on usedCount")
     void restoreVoucher_concurrentWithApply_noLostUpdate() throws Exception {
         String code = "PAY" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Voucher voucher = voucherRepository.save(Voucher.builder()
@@ -159,7 +159,7 @@ class SePayPaymentConcurrencyIT {
     }
 
     @Test
-    @DisplayName("PAY-29: webhook và scheduler expire chạy song song trên cùng payment -> chỉ 1 bên thắng, trạng thái nhất quán")
+    @DisplayName("PAY-29: webhook and expire scheduler running concurrently on same payment -> only one wins, state remains consistent")
     void webhookAndExpire_concurrent_onlyOneWins() throws Exception {
         User owner = saveClient();
         WorkoutPackage pkg = savePackage();

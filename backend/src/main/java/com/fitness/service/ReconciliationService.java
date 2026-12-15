@@ -17,13 +17,13 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Đối soát giao dịch ngân hàng: Admin xem & xử lý các khoản chuyển bất thường.
+ * Bank transaction reconciliation: Admin views and resolves flagged transfers.
  */
 @Service
 @RequiredArgsConstructor
 public class ReconciliationService {
 
-    // Trạng thái phát hiện cần Admin xử lý
+    // Statuses flagged for Admin resolution
     public static final List<String> ACTION_STATUSES = List.of(
             BankTransaction.DUPLICATE, BankTransaction.LATE, BankTransaction.UNDERPAID,
             BankTransaction.OVERPAID, BankTransaction.UNMATCHED);
@@ -32,7 +32,7 @@ public class ReconciliationService {
     private final SePayPaymentService sePayPaymentService;
 
     /**
-     * filter: ACTION (mặc định, cần xử lý) | ALL | một trạng thái cụ thể (MATCHED, REFUNDED...)
+     * filter: ACTION (default, needs action) | ALL | specific status (MATCHED, REFUNDED...)
      */
     @Transactional(readOnly = true)
     public List<BankTransactionResponse> list(String filter) {
@@ -53,18 +53,18 @@ public class ReconciliationService {
     @Transactional
     public BankTransactionResponse resolve(Long id, ResolveBankTransactionRequest request, User admin) {
         BankTransaction tx = bankTransactionRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giao dịch #" + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bank transaction not found #" + id));
 
         if (!tx.needsAction()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Giao dịch đã được xử lý (trạng thái " + tx.getStatus() + ")");
+                    "Transaction has already been resolved (status " + tx.getStatus() + ")");
         }
 
         String action = request.action().toUpperCase(Locale.ROOT);
         if (BankTransaction.REACTIVATED.equals(action)) {
             if (!BankTransaction.LATE.equals(tx.getStatus())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Chỉ kích hoạt lại được khoản chuyển trễ (LATE)");
+                        "Only late transfers (LATE) can be reactivated");
             }
             sePayPaymentService.reactivateLatePayment(tx);
             tx.setRefundAmount(null);
@@ -73,7 +73,7 @@ public class ReconciliationService {
                 tx.setRefundAmount(tx.getAmount());
             }
         } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cách xử lý không hợp lệ: " + action);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid resolution action: " + action);
         }
 
         tx.setStatus(action);

@@ -27,7 +27,7 @@ public class VoucherService {
     private final VoucherRepository voucherRepository;
 
     /**
-     * 1. Lấy danh sách voucher hợp lệ (đang kích hoạt & còn hạn sử dụng) theo phạm vi (scope).
+     * 1. Get available vouchers (active and within validity window) by scope.
      */
     @Transactional(readOnly = true)
     public List<VoucherResponse> getAvailableVouchers(String scope) {
@@ -41,7 +41,7 @@ public class VoucherService {
     }
 
     /**
-     * 2. Kiểm tra tính hợp lệ của mã giảm giá và tính số tiền giảm khi thanh toán.
+     * 2. Validate a voucher code and calculate the discount amount at checkout.
      */
     @Transactional(readOnly = true)
     public ValidateVoucherResponse validateVoucher(ValidateVoucherRequest req) {
@@ -49,59 +49,59 @@ public class VoucherService {
         String rawCode = req.code() != null ? req.code().trim().toUpperCase() : "";
 
         if (rawCode.isEmpty()) {
-            return ValidateVoucherResponse.invalid("Vui lòng nhập mã giảm giá.", subtotal);
+            return ValidateVoucherResponse.invalid("Please enter a voucher code.", subtotal);
         }
 
-        // Bước 1: Tìm kiếm mã voucher trong database
+        // Step 1: Look up voucher code in database
         Optional<Voucher> opt = voucherRepository.findByCodeIgnoreCase(rawCode);
         if (opt.isEmpty()) {
-            return ValidateVoucherResponse.invalid("Mã \"" + rawCode + "\" không tồn tại trong hệ thống.", subtotal);
+            return ValidateVoucherResponse.invalid("Voucher code \"" + rawCode + "\" does not exist.", subtotal);
         }
 
         Voucher voucher = opt.get();
 
-        // Bước 2: Kiểm tra trạng thái kích hoạt
+        // Step 2: Check active status
         if (Boolean.FALSE.equals(voucher.getIsActive())) {
-            return ValidateVoucherResponse.invalid("Mã \"" + voucher.getCode() + "\" hiện đang tạm ngưng áp dụng.", subtotal);
+            return ValidateVoucherResponse.invalid("Voucher code \"" + voucher.getCode() + "\" is currently inactive.", subtotal);
         }
 
         LocalDateTime now = LocalDateTime.now();
 
-        // Bước 3: Kiểm tra ngày hết hạn
+        // Step 3: Check expiry date
         if (voucher.getExpiryDate() != null && voucher.getExpiryDate().isBefore(now)) {
-            return ValidateVoucherResponse.invalid("Mã \"" + voucher.getCode() + "\" đã hết hạn sử dụng.", subtotal);
+            return ValidateVoucherResponse.invalid("Voucher code \"" + voucher.getCode() + "\" has expired.", subtotal);
         }
 
-        // Bước 4: Kiểm tra ngày bắt đầu có hiệu lực
+        // Step 4: Check start date
         if (voucher.getStartDate() != null && voucher.getStartDate().isAfter(now)) {
-            return ValidateVoucherResponse.invalid("Mã \"" + voucher.getCode() + "\" chưa đến thời gian áp dụng.", subtotal);
+            return ValidateVoucherResponse.invalid("Voucher code \"" + voucher.getCode() + "\" is not valid yet.", subtotal);
         }
 
-        // Bước 5: Kiểm tra phạm vi mặt hàng (scope: ALL, PACKAGE, PRODUCT)
+        // Step 5: Check item scope (ALL, PACKAGE, PRODUCT)
         String reqScope = (req.scope() != null && !req.scope().isBlank()) ? req.scope().trim().toUpperCase() : "ALL";
         String vScope = (voucher.getScope() != null) ? voucher.getScope().trim().toUpperCase() : "ALL";
 
         if (!"ALL".equals(vScope) && !"ALL".equals(reqScope) && !vScope.equals(reqScope)) {
-            String scopeName = "PACKAGE".equals(vScope) ? "Gói tập Hội viên" : "Thực phẩm bổ sung & Phụ kiện";
-            return ValidateVoucherResponse.invalid("Mã \"" + voucher.getCode() + "\" chỉ áp dụng cho " + scopeName + ".", subtotal);
+            String scopeName = "PACKAGE".equals(vScope) ? "Membership Packages" : "Supplements & Accessories";
+            return ValidateVoucherResponse.invalid("Voucher code \"" + voucher.getCode() + "\" only applies to " + scopeName + ".", subtotal);
         }
 
-        // Bước 6: Kiểm tra số lượt sử dụng còn lại (nếu có giới hạn số lượng)
+        // Step 6: Check remaining usage limit (when quantity > 0)
         if (voucher.getQuantity() != null && voucher.getQuantity() > 0
                 && voucher.getUsedCount() != null && voucher.getUsedCount() >= voucher.getQuantity()) {
-            return ValidateVoucherResponse.invalid("Mã \"" + voucher.getCode() + "\" đã hết lượt sử dụng.", subtotal);
+            return ValidateVoucherResponse.invalid("Voucher code \"" + voucher.getCode() + "\" has reached its usage limit.", subtotal);
         }
 
-        // Bước 7: Kiểm tra giá trị đơn hàng tối thiểu
+        // Step 7: Check minimum order value
         BigDecimal minOrder = voucher.getMinOrderValue() != null ? voucher.getMinOrderValue() : BigDecimal.ZERO;
         if (subtotal.compareTo(minOrder) < 0) {
             return ValidateVoucherResponse.invalid(
-                    "Đơn tối thiểu " + formatVnd(minOrder) + " mới được áp dụng mã \"" + voucher.getCode() + "\".",
+                    "Minimum order of " + formatVnd(minOrder) + " is required to apply \"" + voucher.getCode() + "\".",
                     subtotal
             );
         }
 
-        // Bước 8: Tính toán số tiền được giảm
+        // Step 8: Calculate discount amount
         BigDecimal discountAmount;
         if (voucher.getDiscountType() == Voucher.DiscountType.PERCENT) {
             BigDecimal percent = voucher.getDiscountValue() != null ? voucher.getDiscountValue() : BigDecimal.ZERO;
@@ -114,11 +114,11 @@ public class VoucherService {
             discountAmount = voucher.getDiscountValue() != null ? voucher.getDiscountValue() : BigDecimal.ZERO;
         }
 
-        // Không cho phép số tiền giảm vượt quá tổng tiền đơn hàng
+        // Cap discount at order subtotal
         discountAmount = discountAmount.min(subtotal);
         BigDecimal finalAmount = subtotal.subtract(discountAmount).max(BigDecimal.ZERO);
 
-        String message = String.format("Áp dụng mã %s thành công (-%s)!", voucher.getCode(), formatVnd(discountAmount));
+        String message = String.format("Applied voucher %s (-%s)!", voucher.getCode(), formatVnd(discountAmount));
 
         return ValidateVoucherResponse.success(
                 message,
@@ -129,14 +129,14 @@ public class VoucherService {
     }
 
     private String formatVnd(BigDecimal val) {
-        if (val == null) return "0 ₫";
-        NumberFormat nf = NumberFormat.getNumberInstance(new Locale("vi", "VN"));
-        return nf.format(val) + " ₫";
+        if (val == null) return "0 VND";
+        NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
+        return nf.format(val) + " VND";
     }
 
-        /**
-     * 3. Kiểm tra + áp dụng + trừ 1 lượt Voucher ở tầng Server khi chốt đơn / gói tập / POS
-     * Trả về null nếu khách không nhập mã giảm giá.
+    /**
+     * 3. Validate, apply, and atomically consume 1 voucher use on the server for order / package / POS.
+     * Returns null if no voucher code was provided.
      */
     @Transactional
     public ValidateVoucherResponse applyAndConsumeVoucher(String rawCode, BigDecimal subtotal, String scope) {
@@ -152,13 +152,13 @@ public class VoucherService {
         int updated = voucherRepository.incrementUsedCountIfAvailable(result.voucher().id());
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Mã \"" + result.voucher().code() + "\" vừa hết lượt sử dụng!");
+                    "Voucher code \"" + result.voucher().code() + "\" has just run out of uses!");
         }
         return result;
     }
 
     /**
-     * 4. Hoàn lại 1 lượt Voucher khi hủy đơn / hủy gói hoặc QR hết hạn
+     * 4. Restore 1 voucher use when an order/package is cancelled or a QR payment expires.
      */
     @Transactional
     public void releaseVoucher(String rawCode) {

@@ -41,17 +41,17 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("PRD-01: getProductById id không tồn tại → 404")
+    @DisplayName("PRD-01: getProductById missing id -> 404")
     void getProductById_notFound_404() {
         when(productRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> productService.getProductById(999L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Không tìm thấy sản phẩm với id: 999");
+                .hasMessageContaining("Product not found with id: 999");
     }
 
     @Test
-    @DisplayName("getProductById tồn tại → trả đúng sản phẩm")
+    @DisplayName("getProductById exists -> returns product detail")
     void getProductById_found_returnsDetail() {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, Product.ProductStatus.ACTIVE)));
 
@@ -62,7 +62,7 @@ class ProductServiceTest {
     }
 
     @Test
-    @DisplayName("getAllProducts ẩn INACTIVE và DISCONTINUED, vẫn hiện OUT_OF_STOCK")
+    @DisplayName("getAllProducts hides INACTIVE and DISCONTINUED, keeps OUT_OF_STOCK")
     void getAllProducts_hidesInactiveAndDiscontinued() {
         when(productRepository.findAll()).thenReturn(List.of(
                 product(1L, Product.ProductStatus.ACTIVE),

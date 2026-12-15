@@ -21,13 +21,13 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Test các câu query của VoucherRepository trên PostgreSQL thật (Testcontainers).
- * Logic "không âm" (VOU-13) và "lọc voucher khả dụng" (VOU-14) nằm trong SQL/JPQL,
- * nên phải test với DB thật — mock không kiểm chứng được.
+ * Tests VoucherRepository queries against real PostgreSQL (Testcontainers).
+ * Non-negative decrement (VOU-13) and available voucher filtering (VOU-14) live in SQL/JPQL,
+ * so they must be verified against a real DB rather than mocks.
  *
- * - @DataJpaTest: chỉ dựng tầng JPA + Flyway, mỗi test tự rollback.
- * - replace = NONE: không cho Spring thay DB bằng H2.
- * - DB đã có voucher từ V2__seed_data.sql → luôn assert theo code, KHÔNG assert size.
+ * - @DataJpaTest: loads only JPA + Flyway; each test rolls back automatically.
+ * - replace = NONE: prevents Spring from swapping in H2.
+ * - DB already contains vouchers from V2__seed_data.sql -> always assert by code, NOT size.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -42,8 +42,8 @@ class VoucherRepositoryIT {
     private VoucherRepository voucherRepository;
 
     // ---------------------------------------------------------------
-    // Helper: voucher "hợp lệ" mặc định, code ngẫu nhiên để không đụng seed data.
-    // Mỗi test chỉ sửa đúng 1 điểm qua tham số `customize`.
+    // Helper: default valid voucher with random code to avoid seed data collision.
+    // Each test customizes only one field via `customize`.
     // ---------------------------------------------------------------
     private Voucher saveVoucher(Consumer<Voucher> customize) {
         Voucher v = Voucher.builder()
@@ -63,7 +63,7 @@ class VoucherRepositoryIT {
         return voucherRepository.saveAndFlush(v);
     }
 
-    /** Đọc lại từ DB (UPDATE chạy thẳng xuống DB, object cũ trong biến không đổi). */
+    /** Re-reads from DB (direct UPDATE does not mutate the in-memory entity). */
     private int usedCountInDb(Long id) {
         return voucherRepository.findById(id).orElseThrow().getUsedCount();
     }
@@ -74,14 +74,14 @@ class VoucherRepositoryIT {
     }
 
     // ===============================================================
-    // VOU-13: decrementUsedCount không bao giờ làm usedCount < 0
+    // VOU-13: decrementUsedCount never makes usedCount < 0
     // ===============================================================
     @Nested
     @DisplayName("VOU-13: decrementUsedCount")
     class DecrementUsedCount {
 
         @Test
-        @DisplayName("usedCount=0 → không update, vẫn 0")
+        @DisplayName("usedCount=0 -> no update, remains 0")
         void decrementUsedCount_atZero_staysZero() {
             Voucher v = saveVoucher(x -> x.setUsedCount(0));
 
@@ -92,7 +92,7 @@ class VoucherRepositoryIT {
         }
 
         @Test
-        @DisplayName("usedCount=2 → giảm còn 1")
+        @DisplayName("usedCount=2 -> decrements to 1")
         void decrementUsedCount_positive_decrementsByOne() {
             Voucher v = saveVoucher(x -> x.setUsedCount(2));
 
@@ -103,7 +103,7 @@ class VoucherRepositoryIT {
         }
 
         @Test
-        @DisplayName("usedCount=1, release 3 lần → dừng ở 0")
+        @DisplayName("usedCount=1, release 3 times -> stops at 0")
         void decrementUsedCount_calledManyTimes_stopsAtZero() {
             Voucher v = saveVoucher(x -> x.setUsedCount(1));
 
@@ -117,7 +117,7 @@ class VoucherRepositoryIT {
         }
 
         @Test
-        @DisplayName("Mã chữ thường vẫn khớp mã chữ hoa trong DB")
+        @DisplayName("Lowercase code matches uppercase code in DB")
         void decrementUsedCount_lowercaseCode_matches() {
             Voucher v = saveVoucher(x -> x.setUsedCount(1));
 
@@ -129,14 +129,14 @@ class VoucherRepositoryIT {
     }
 
     // ===============================================================
-    // VOU-14: findAvailableVouchers lọc bỏ voucher hết hạn / hết lượt / ...
+    // VOU-14: findAvailableVouchers filters expired / exhausted / inactive vouchers
     // ===============================================================
     @Nested
     @DisplayName("VOU-14: findAvailableVouchers")
     class FindAvailableVouchers {
 
         @Test
-        @DisplayName("1 hợp lệ, 1 hết hạn, 1 hết lượt → chỉ trả voucher hợp lệ")
+        @DisplayName("1 valid, 1 expired, 1 full -> returns only valid voucher")
         void findAvailableVouchers_filtersExpiredAndFull() {
             Voucher valid   = saveVoucher(x -> { });
             Voucher expired = saveVoucher(x -> x.setExpiryDate(LocalDateTime.now().minusDays(1)));
@@ -148,7 +148,7 @@ class VoucherRepositoryIT {
         }
 
         @Test
-        @DisplayName("Inactive hoặc chưa đến ngày bắt đầu → bị loại")
+        @DisplayName("Inactive or not yet started -> excluded")
         void findAvailableVouchers_inactiveOrNotStarted_excluded() {
             Voucher inactive   = saveVoucher(x -> x.setIsActive(false));
             Voucher notStarted = saveVoucher(x -> x.setStartDate(LocalDateTime.now().plusDays(1)));
@@ -158,7 +158,7 @@ class VoucherRepositoryIT {
         }
 
         @Test
-        @DisplayName("quantity=0 nghĩa là không giới hạn → vẫn khả dụng")
+        @DisplayName("quantity=0 means unlimited -> still available")
         void findAvailableVouchers_zeroQuantityIsUnlimited_included() {
             Voucher unlimited = saveVoucher(x -> { x.setQuantity(0); x.setUsedCount(999); });
 
@@ -166,7 +166,7 @@ class VoucherRepositoryIT {
         }
 
         @Test
-        @DisplayName("Lọc PRODUCT → có PRODUCT + ALL, không có PACKAGE")
+        @DisplayName("Filter PRODUCT -> includes PRODUCT + ALL, excludes PACKAGE")
         void findAvailableVouchers_byScope_includesAllScope() {
             Voucher product = saveVoucher(x -> x.setScope("PRODUCT"));
             Voucher pkg     = saveVoucher(x -> x.setScope("PACKAGE"));

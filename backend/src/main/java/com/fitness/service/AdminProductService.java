@@ -61,7 +61,7 @@ public class AdminProductService {
             }
         }
         product.setUpdatedAt(LocalDateTime.now());
-        // Minh Quang: API admin trả đủ thông tin dạng admin (tồn kho, trạng thái, thời gian)
+        // Admin API returns full admin details (stock, status, timestamps)
         return AdminProductResponse.fromEntity(productRepository.save(product));
     }
     
@@ -69,13 +69,13 @@ public class AdminProductService {
     public AdminProductResponse updateStatus(Long id, String rawStatus) {
         Product product = findOrThrow(id);
         if (rawStatus == null || rawStatus.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái không được để trống");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status is required");
         }
         Product.ProductStatus target;
         try {
             target = Product.ProductStatus.valueOf(rawStatus.trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái sản phẩm không hợp lệ");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid product status");
         }
         if (target == Product.ProductStatus.ACTIVE
                 && (product.getStockQuantity() == null || product.getStockQuantity() <= 0)) {
@@ -91,26 +91,24 @@ public class AdminProductService {
         Product product = findOrThrow(id);
         if (orderRepository.existsOrderItemByProductId(product.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Không thể xóa sản phẩm đã có đơn hàng phát sinh. Vui lòng cập nhật tồn kho về 0 hoặc ẩn sản phẩm.");
+                    "Cannot delete a product that has existing orders. Please set stock to 0 or hide the product instead.");
         }
         productRepository.deleteById(product.getId());
     }
 
-    // ==== Minh Quang: Nhập thêm số lượng tồn kho (stockQuantity) khi có đợt hàng mới ====
-    // Dùng domain method increaseStock() của Product (phần của tuantinhte17-droid) để không lặp logic:
-    // qty > 0, cộng dồn, tự chuyển OUT_OF_STOCK -> ACTIVE khi có hàng
+    // Add stock quantity when new inventory arrives using Product.increaseStock()
     @Transactional
     public AdminProductResponse addStock(Long id, Integer additionalStock) {
-        // Khóa dòng sản phẩm (SELECT ... FOR UPDATE) để cộng trên giá trị tồn kho mới nhất
+        // Row-lock product (SELECT ... FOR UPDATE) to add onto the latest stock quantity
         Product product = productRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Ko tìm thấy sản phẩm vs id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         product.increaseStock(additionalStock);
         return AdminProductResponse.fromEntity(product);
     }
 
     private Product findOrThrow(Long id){
         return productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Ko tìm thấy sản phẩm vs id: " +id));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
     }
 
     private void applyRequest(Product product, @Valid ProductRequest req) {

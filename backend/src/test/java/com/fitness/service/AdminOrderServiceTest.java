@@ -39,7 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT) // stub save() dùng chung ở @BeforeEach
+@MockitoSettings(strictness = Strictness.LENIENT) // shared save() stub in @BeforeEach
 class AdminOrderServiceTest {
 
     @Mock private OrderRepository orderRepository;
@@ -67,11 +67,11 @@ class AdminOrderServiceTest {
     // ---------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------
-    /** Đơn có 1 dòng: 2 x product, đang ở trạng thái `status`, đã lưu trong DB với id=10 */
+    /** Order with 1 line: 2 x product, in `status`, persisted with id=10 */
     private Order givenOrder(Order.OrderStatus status, Order.PaymentStatus paymentStatus, String voucher) {
         Order o = new Order();
         o.setId(10L);
-        o.setUser(User.builder().id(1L).fullName("Nguyễn Văn A").email("a@x.com").build());
+        o.setUser(User.builder().id(1L).fullName("Nguyen Van A").email("a@x.com").build());
         o.setTotalAmount(new BigDecimal("200000"));
         o.setPaymentMethod("VIETQR");
         o.setOrderStatus(status);
@@ -100,14 +100,14 @@ class AdminOrderServiceTest {
     }
 
     // ===============================================================
-    // Chuyển trạng thái hợp lệ / không hợp lệ
+    // Valid / invalid status transitions
     // ===============================================================
     @Nested
-    @DisplayName("updateOrderStatus: luồng trạng thái")
+    @DisplayName("updateOrderStatus: status transitions")
     class Transitions {
 
         @Test
-        @DisplayName("AOR-01: PENDING → CONFIRMED thành công")
+        @DisplayName("AOR-01: PENDING -> CONFIRMED succeeds")
         void updateOrderStatus_validTransition_ok() {
             givenOrder(Order.OrderStatus.PENDING, Order.PaymentStatus.PENDING, null);
 
@@ -116,13 +116,13 @@ class AdminOrderServiceTest {
             assertThat(res.status()).isEqualTo(Order.OrderStatus.CONFIRMED);
             verify(orderRepository).save(any(Order.class));
             verify(voucherService, never()).releaseVoucher(anyString());
-            assertThat(product.getStockQuantity()).isEqualTo(8); // không đụng kho
+            assertThat(product.getStockQuantity()).isEqualTo(8); // stock untouched
         }
 
-        @ParameterizedTest(name = "AOR-01: {0} → {1}")
+        @ParameterizedTest(name = "AOR-01: {0} -> {1}")
         @CsvSource({"PENDING,CONFIRMED", "CONFIRMED,SHIPPING", "SHIPPING,DELIVERED",
                     "SHIPPING,COMPLETED", "DELIVERED,COMPLETED", "CONFIRMED,CANCELLED"})
-        @DisplayName("AOR-01: toàn bộ các bước chuyển hợp lệ")
+        @DisplayName("AOR-01: all valid transitions succeed")
         void updateOrderStatus_allValidTransitions_ok(Order.OrderStatus from, Order.OrderStatus to) {
             givenOrder(from, Order.PaymentStatus.PAID, null);
 
@@ -132,21 +132,21 @@ class AdminOrderServiceTest {
         }
 
         @Test
-        @DisplayName("AOR-02: COMPLETED → PENDING → lỗi 400 (IllegalArgumentException)")
+        @DisplayName("AOR-02: COMPLETED -> PENDING -> 400 (IllegalArgumentException)")
         void updateOrderStatus_invalidTransition_rejected() {
             Order order = givenOrder(Order.OrderStatus.COMPLETED, Order.PaymentStatus.PAID, null);
 
             assertThatThrownBy(() -> adminOrderService.updateOrderStatus(10L, Order.OrderStatus.PENDING))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("Không thể chuyển đơn hàng về PENDING");
+                    .hasMessageContaining("Cannot transition order to PENDING");
             assertThat(order.getOrderStatus()).isEqualTo(Order.OrderStatus.COMPLETED);
             verify(orderRepository, never()).save(any());
         }
 
-        @ParameterizedTest(name = "AOR-02: {0} → {1} bị từ chối")
+        @ParameterizedTest(name = "AOR-02: {0} -> {1} rejected")
         @CsvSource({"PENDING,SHIPPING", "PENDING,COMPLETED", "CONFIRMED,DELIVERED",
                     "COMPLETED,CANCELLED", "SHIPPING,CANCELLED", "CANCELLED,CONFIRMED"})
-        @DisplayName("AOR-02: các bước nhảy cóc / đi lùi bị từ chối, kho & voucher không đổi")
+        @DisplayName("AOR-02: skipped or backward transitions rejected, stock & voucher unchanged")
         void updateOrderStatus_otherInvalidTransitions_rejected(Order.OrderStatus from, Order.OrderStatus to) {
             Order order = givenOrder(from, Order.PaymentStatus.PAID, "SALE10");
 
@@ -159,17 +159,17 @@ class AdminOrderServiceTest {
         }
 
         @Test
-        @DisplayName("Đổi sang đúng trạng thái hiện tại → 400")
+        @DisplayName("Transitioning to current status -> 400")
         void updateOrderStatus_sameStatus_rejected() {
             givenOrder(Order.OrderStatus.CONFIRMED, Order.PaymentStatus.PAID, null);
 
             assertThatThrownBy(() -> adminOrderService.updateOrderStatus(10L, Order.OrderStatus.CONFIRMED))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("đã ở trạng thái");
+                    .hasMessageContaining("already in status");
         }
 
         @Test
-        @DisplayName("COMPLETED đơn COD chưa có payment → tạo payment PAID, đơn PAID")
+        @DisplayName("COMPLETED COD order without payment -> creates PAID payment, order PAID")
         void updateOrderStatus_completeUnpaidCod_createsPaidPayment() {
             Order order = givenOrder(Order.OrderStatus.DELIVERED, Order.PaymentStatus.UNPAID, null);
             order.setPaymentMethod("COD");
@@ -185,14 +185,14 @@ class AdminOrderServiceTest {
     }
 
     // ===============================================================
-    // Hủy đơn
+    // Order cancellation
     // ===============================================================
     @Nested
-    @DisplayName("updateOrderStatus: hủy đơn")
+    @DisplayName("updateOrderStatus: cancel order")
     class Cancel {
 
         @Test
-        @DisplayName("AOR-03: PENDING → CANCELLED: hoàn kho, payment CANCELLED, hoàn voucher")
+        @DisplayName("AOR-03: PENDING -> CANCELLED: restores stock, cancels payment, releases voucher")
         void updateOrderStatus_cancel_restoresStockAndCancelsPayment() {
             Order order = givenOrder(Order.OrderStatus.PENDING, Order.PaymentStatus.PENDING, "SALE10");
             Payment payment = givenLatestPayment("PENDING");
@@ -208,7 +208,7 @@ class AdminOrderServiceTest {
         }
 
         @Test
-        @DisplayName("AOR-03b: khóa đơn rồi khóa sản phẩm TRƯỚC khi hoàn kho (chống AOR-04)")
+        @DisplayName("AOR-03b: locks order then products BEFORE restoring stock (prevents AOR-04)")
         void updateOrderStatus_cancel_locksOrderThenProducts() {
             givenOrder(Order.OrderStatus.PENDING, Order.PaymentStatus.PENDING, null);
 
@@ -221,7 +221,7 @@ class AdminOrderServiceTest {
         }
 
         @Test
-        @DisplayName("AOR-03c: hủy đơn đã thanh toán → REFUNDED, không đổi payment PAID")
+        @DisplayName("AOR-03c: cancelling paid order -> REFUNDED, keeps PAID payment untouched")
         void updateOrderStatus_cancelPaidOrder_refunded() {
             Order order = givenOrder(Order.OrderStatus.CONFIRMED, Order.PaymentStatus.PAID, null);
             Payment payment = givenLatestPayment("PAID");
@@ -235,7 +235,7 @@ class AdminOrderServiceTest {
         }
 
         @Test
-        @DisplayName("Không có voucher → releaseVoucher nhận null (VoucherService tự bỏ qua)")
+        @DisplayName("No voucher -> releaseVoucher receives null (VoucherService ignores)")
         void updateOrderStatus_cancelWithoutVoucher_releaseNull() {
             givenOrder(Order.OrderStatus.PENDING, Order.PaymentStatus.UNPAID, null);
 
@@ -246,14 +246,14 @@ class AdminOrderServiceTest {
     }
 
     // ===============================================================
-    // Không tìm thấy
+    // Not found
     // ===============================================================
     @Nested
-    @DisplayName("Không tìm thấy đơn")
+    @DisplayName("Order not found")
     class NotFound {
 
         @Test
-        @DisplayName("AOR-05: getOrderById id không tồn tại → 404")
+        @DisplayName("AOR-05: getOrderById missing id -> 404")
         void getOrderById_notFound_404() {
             when(orderRepository.findById(999L)).thenReturn(Optional.empty());
 
@@ -263,7 +263,7 @@ class AdminOrderServiceTest {
         }
 
         @Test
-        @DisplayName("updateOrderStatus id không tồn tại → 404")
+        @DisplayName("updateOrderStatus missing id -> 404")
         void updateOrderStatus_notFound_404() {
             when(orderRepository.findByIdForUpdate(999L)).thenReturn(Optional.empty());
 

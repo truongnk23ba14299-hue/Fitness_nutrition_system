@@ -19,7 +19,7 @@ public class PaymentExpirationScheduler {
     private final SePayPaymentService sePayPaymentService;
 
     /**
-     * Quét mỗi 60 giây: tìm các giao dịch QR PENDING đã quá hạn expiresAt để hủy & hoàn tồn kho/voucher
+     * Runs every 60 seconds: finds overdue PENDING QR payments and cancels them while restoring stock/voucher.
      */
     @Scheduled(fixedDelay = 60_000)
     public void expireOverduePayments() {
@@ -28,12 +28,12 @@ public class PaymentExpirationScheduler {
             return;
         }
 
-        log.info("[PaymentScheduler] Phát hiện {} giao dịch QR quá hạn, tiến hành xử lý...", overdueList.size());
+        log.info("[PaymentScheduler] Found {} overdue QR payment(s), processing...", overdueList.size());
         for (Payment payment : overdueList) {
             try {
                 sePayPaymentService.expireSinglePayment(payment);
             } catch (Exception ex) {
-                log.error("[PaymentScheduler] Lỗi khi hết hạn giao dịch {}: {}", payment.getPaymentCode(), ex.getMessage());
+                log.error("[PaymentScheduler] Error expiring payment {}: {}", payment.getPaymentCode(), ex.getMessage());
             }
         }
     }

@@ -29,8 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Integration test cho VoucherService trên PostgreSQL thật (Testcontainers).
- * KHÔNG đặt @Transactional ở class: các luồng phải thấy dữ liệu đã commit.
+ * Integration test for VoucherService on real PostgreSQL (Testcontainers).
+ * Do NOT annotate the class with @Transactional: threads must observe committed data.
  */
 @SpringBootTest
 @Testcontainers
@@ -56,9 +56,9 @@ class VoucherConcurrencyIT {
     }
 
     @Test
-    @DisplayName("VOU-12: quantity=5, 20 luồng cùng apply → đúng 5 thành công, usedCount=5")
+    @DisplayName("VOU-12: quantity=5, 20 concurrent threads apply -> exactly 5 succeed, usedCount=5")
     void applyAndConsume_concurrent_neverExceedsQuantity() throws Exception {
-        // ---- Arrange: voucher 5 lượt, code ngẫu nhiên để không đụng seed data
+        // ---- Arrange: 5-use voucher with random code to avoid colliding with seed data
         String code = "IT" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Voucher saved = voucherRepository.save(Voucher.builder()
                 .code(code)
@@ -77,8 +77,8 @@ class VoucherConcurrencyIT {
 
         int threads = 20;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
-        CountDownLatch ready = new CountDownLatch(threads); // chờ tất cả luồng sẵn sàng
-        CountDownLatch start = new CountDownLatch(1);       // "phát súng" xuất phát
+        CountDownLatch ready = new CountDownLatch(threads); // wait for all threads to be ready
+        CountDownLatch start = new CountDownLatch(1);       // starting gate
         AtomicInteger success = new AtomicInteger();
         List<Integer> failStatuses = new CopyOnWriteArrayList<>();
         List<Throwable> unexpected = new CopyOnWriteArrayList<>();
@@ -100,18 +100,18 @@ class VoucherConcurrencyIT {
             }));
         }
         assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
-        start.countDown(); // thả 20 luồng cùng lúc
+        start.countDown(); // release all 20 threads together
         for (Future<?> f : futures) {
             f.get(30, TimeUnit.SECONDS);
         }
         pool.shutdown();
 
         // ---- Assert
-        assertThat(unexpected).as("không được có lỗi lạ (deadlock, SQL...)").isEmpty();
+        assertThat(unexpected).as("no unexpected errors (deadlock, SQL...)").isEmpty();
         assertThat(success.get()).isEqualTo(5);
         assertThat(failStatuses)
                 .hasSize(15)
-                // 409: thua ở câu UPDATE nguyên tử; 400: validate đã thấy hết lượt
+                // 409: lost the atomic UPDATE race; 400: validate already saw usage limit reached
                 .allMatch(s -> s == 409 || s == 400);
         assertThat(voucherRepository.findById(voucherId).orElseThrow().getUsedCount())
                 .isEqualTo(5);

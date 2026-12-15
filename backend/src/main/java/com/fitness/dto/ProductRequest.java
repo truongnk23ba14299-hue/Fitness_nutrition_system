@@ -5,23 +5,23 @@ import java.math.BigDecimal;
 
 public record ProductRequest(
 
-        @NotBlank(message = "Tên sản phẩm không được để trống")
-        @Size(max = 150, message = "Tên sản phẩm tối đa 150 ký tự")
+        @NotBlank(message = "Product name is required")
+        @Size(max = 150, message = "Product name must be at most 150 characters")
         String name,
 
-        @Size(max = 2000, message = "Mô tả tối đa 2000 ký tự")
+        @Size(max = 2000, message = "Description must be at most 2000 characters")
         String description,
 
-        @NotBlank(message = "Danh mục không được để trống")
-        @Size(max = 100, message = "Danh mục tối đa 100 ký tự")
+        @NotBlank(message = "Category is required")
+        @Size(max = 100, message = "Category must be at most 100 characters")
         String category,
 
-        @Size(max = 100, message = "Thương hiệu tối đa 100 ký tự")
+        @Size(max = 100, message = "Brand must be at most 100 characters")
         String brand,
 
-        @NotNull(message = "Giá sản phẩm không được để trống")
-        @Positive(message = "Giá sản phẩm phải lớn hơn 0")
-        @Digits(integer = 10, fraction = 2, message = "Định dạng giá không hợp lệ")
+        @NotNull(message = "Product price is required")
+        @Positive(message = "Product price must be greater than 0")
+        @Digits(integer = 10, fraction = 2, message = "Price format is invalid")
         BigDecimal price,
 
         @NotNull(message = "Stock quantity is required")

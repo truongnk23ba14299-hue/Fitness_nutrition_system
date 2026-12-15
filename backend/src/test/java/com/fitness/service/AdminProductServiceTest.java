@@ -43,7 +43,7 @@ class AdminProductServiceTest {
     // Helpers
     // ---------------------------------------------------------------
     private static ProductRequest request(int stock) {
-        return new ProductRequest("  Whey Gold  ", "Mô tả", "  SUPPLEMENT  ", "ON",
+        return new ProductRequest("  Whey Gold  ", "Description", "  SUPPLEMENT  ", "ON",
                 new BigDecimal("1500000"), stock, null, new BigDecimal("2.27"));
     }
 
@@ -58,7 +58,7 @@ class AdminProductServiceTest {
         return p;
     }
 
-    /** save() trả lại chính object, bắt lại để kiểm tra những gì được lưu */
+    /** save() returns the same object, captured to verify persisted fields */
     private Product captureSaved() {
         ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(captor.capture());
@@ -73,7 +73,7 @@ class AdminProductServiceTest {
     class Create {
 
         @Test
-        @DisplayName("APR-01: stock=5 → ACTIVE, tên/danh mục được trim")
+        @DisplayName("APR-01: stock=5 -> ACTIVE, name/category trimmed")
         void create_valid_statusActiveWhenStock() {
             when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -88,7 +88,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("APR-02: stock=0 → OUT_OF_STOCK")
+        @DisplayName("APR-02: stock=0 -> OUT_OF_STOCK")
         void create_zeroStock_statusOutOfStock() {
             when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -106,7 +106,7 @@ class AdminProductServiceTest {
     class AddStock {
 
         @Test
-        @DisplayName("APR-03: stock=0 (OUT_OF_STOCK), nhập 10 → stock=10, ACTIVE")
+        @DisplayName("APR-03: stock=0 (OUT_OF_STOCK), add 10 -> stock=10, ACTIVE")
         void addStock_fromOutOfStock_becomesActive() {
             Product p = existing(0, Product.ProductStatus.OUT_OF_STOCK);
             when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(p));
@@ -118,7 +118,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("APR-03b: đang ACTIVE stock=4, nhập 6 → cộng dồn 10")
+        @DisplayName("APR-03b: ACTIVE stock=4, add 6 -> accumulates to 10")
         void addStock_active_accumulates() {
             Product p = existing(4, Product.ProductStatus.ACTIVE);
             when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(p));
@@ -127,7 +127,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("APR-03c: sản phẩm INACTIVE (đã ẩn) nhập kho → vẫn INACTIVE, không tự mở bán")
+        @DisplayName("APR-03c: INACTIVE (hidden) product restocked -> stays INACTIVE")
         void addStock_inactive_staysInactive() {
             Product p = existing(0, Product.ProductStatus.INACTIVE);
             when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(p));
@@ -138,9 +138,9 @@ class AdminProductServiceTest {
             assertThat(res.status()).isEqualTo(Product.ProductStatus.INACTIVE);
         }
 
-        @ParameterizedTest(name = "APR-04: nhập {0} → 400")
+        @ParameterizedTest(name = "APR-04: add {0} -> 400")
         @ValueSource(ints = {0, -5})
-        @DisplayName("APR-04: số lượng nhập ≤ 0 → IllegalArgumentException (400), stock không đổi")
+        @DisplayName("APR-04: non-positive stock addition -> IllegalArgumentException (400), stock unchanged")
         void addStock_nonPositive_rejected(int qty) {
             Product p = existing(8, Product.ProductStatus.ACTIVE);
             when(productRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(p));
@@ -152,7 +152,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("APR-05 (unit): nhập kho phải đọc sản phẩm bằng khóa dòng, không dùng findById")
+        @DisplayName("APR-05 (unit): addStock uses row lock instead of findById")
         void addStock_usesRowLock() {
             when(productRepository.findByIdForUpdate(7L))
                     .thenReturn(Optional.of(existing(1, Product.ProductStatus.ACTIVE)));
@@ -164,7 +164,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("Sản phẩm không tồn tại → 404")
+        @DisplayName("Product not found -> 404")
         void addStock_notFound_404() {
             when(productRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
@@ -181,7 +181,7 @@ class AdminProductServiceTest {
     class UpdateDelete {
 
         @Test
-        @DisplayName("update stock về 0 → OUT_OF_STOCK")
+        @DisplayName("update stock to 0 -> OUT_OF_STOCK")
         void update_stockZero_outOfStock() {
             when(productRepository.findById(7L)).thenReturn(Optional.of(existing(5, Product.ProductStatus.ACTIVE)));
             when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -191,7 +191,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("update từ OUT_OF_STOCK lên stock > 0 → ACTIVE")
+        @DisplayName("update from OUT_OF_STOCK to stock > 0 -> ACTIVE")
         void update_fromOutOfStock_active() {
             when(productRepository.findById(7L)).thenReturn(Optional.of(existing(0, Product.ProductStatus.OUT_OF_STOCK)));
             when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -201,7 +201,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("delete sản phẩm đã có đơn hàng → 409, không xóa")
+        @DisplayName("delete product with existing orders -> 409, not deleted")
         void delete_hasOrders_409() {
             when(productRepository.findById(7L)).thenReturn(Optional.of(existing(5, Product.ProductStatus.ACTIVE)));
             when(orderRepository.existsOrderItemByProductId(7L)).thenReturn(true);
@@ -214,7 +214,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("delete sản phẩm chưa có đơn → xóa")
+        @DisplayName("delete product with no orders -> deleted")
         void delete_noOrders_deleted() {
             when(productRepository.findById(7L)).thenReturn(Optional.of(existing(5, Product.ProductStatus.ACTIVE)));
             when(orderRepository.existsOrderItemByProductId(7L)).thenReturn(false);
@@ -225,7 +225,7 @@ class AdminProductServiceTest {
         }
 
         @Test
-        @DisplayName("getProductById không tồn tại → 404")
+        @DisplayName("getProductById not found -> 404")
         void getProductById_notFound_404() {
             when(productRepository.findById(99L)).thenReturn(Optional.empty());
 

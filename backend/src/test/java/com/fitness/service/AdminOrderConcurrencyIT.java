@@ -32,11 +32,11 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * AOR-04 🐞: admin hủy đơn (hoàn kho) chạy song song với khách đặt đơn mới (trừ kho)
- * trên CÙNG một sản phẩm. Tồn kho cuối phải đúng = đầu + hoàn − mua (không mất cập nhật).
+ * AOR-04: admin order cancellation (restocking) running concurrently with new customer orders (deducting stock)
+ * on the SAME product. Final stock must equal initial + restored - purchased (no lost updates).
  *
- * Chạy trên PostgreSQL thật. KHÔNG đặt @Transactional ở class.
- * Container bị hủy sau test nên không cần dọn dữ liệu.
+ * Runs on real PostgreSQL. Do NOT annotate the class with @Transactional.
+ * Container is destroyed after the test so no cleanup is needed.
  */
 @SpringBootTest
 @Testcontainers
@@ -58,7 +58,7 @@ class AdminOrderConcurrencyIT {
                 .fullName("Client " + suffix)
                 .email("it-" + suffix + "@test.local")
                 .role("CLIENT")
-                .phoneVerified(true) // đặt COD được, không cần QR
+                .phoneVerified(true) // allows COD without QR
                 .build());
     }
 
@@ -74,7 +74,7 @@ class AdminOrderConcurrencyIT {
 
     private OrderRequest orderOf(Long productId, int qty) {
         return new OrderRequest(List.of(new OrderItemRequest(productId, qty)),
-                "Khách IT", "0912345678", "Hà Nội", null, "COD", null);
+                "IT Guest", "0912345678", "Hanoi", null, "COD", null);
     }
 
     private int stockOf(Long productId) {
@@ -82,9 +82,9 @@ class AdminOrderConcurrencyIT {
     }
 
     @Test
-    @DisplayName("AOR-04: 10 lệnh hủy đơn + 10 đơn mới song song → tồn kho cuối đúng")
+    @DisplayName("AOR-04: 10 cancellations + 10 new orders concurrently -> final stock is consistent")
     void cancelOrder_concurrentWithNewOrder_stockConsistent() throws Exception {
-        // ---- Arrange: kho 100, tạo sẵn 10 đơn PENDING mỗi đơn 1 món → kho còn 90
+        // ---- Arrange: stock 100, pre-create 10 PENDING orders of 1 item each -> stock 90
         final int rounds = 10;
         Product product = saveProduct(100);
         User owner = saveClient();
@@ -97,7 +97,7 @@ class AdminOrderConcurrencyIT {
         List<User> buyers = new ArrayList<>();
         for (int i = 0; i < rounds; i++) buyers.add(saveClient());
 
-        // ---- Act: 10 lệnh hủy (+1 mỗi lệnh) và 10 đơn mới (−1 mỗi đơn) xuất phát cùng lúc
+        // ---- Act: 10 cancellations (+1 each) and 10 new orders (-1 each) start simultaneously
         List<Callable<Void>> tasks = new ArrayList<>();
         for (int i = 0; i < rounds; i++) {
             Long orderId = pendingOrderIds.get(i);
@@ -128,17 +128,17 @@ class AdminOrderConcurrencyIT {
         pool.shutdown();
 
         // ---- Assert
-        assertThat(errors).as("mọi lệnh hủy và đặt hàng đều phải thành công").isEmpty();
+        assertThat(errors).as("all cancellations and new orders must succeed").isEmpty();
         for (Long id : pendingOrderIds) {
             assertThat(orderRepository.findById(id).orElseThrow().getOrderStatus())
                     .isEqualTo(Order.OrderStatus.CANCELLED);
         }
-        // 90 + 10 (hoàn) − 10 (mua mới) = 90
-        assertThat(stockOf(product.getId())).as("tồn kho cuối (mất cập nhật nếu ≠ 90)").isEqualTo(90);
+        // 90 + 10 (restored) - 10 (purchased) = 90
+        assertThat(stockOf(product.getId())).as("final stock (lost update if != 90)").isEqualTo(90);
     }
 
     @Test
-    @DisplayName("AOR-04b: 2 admin cùng hủy 1 đơn → chỉ hoàn kho 1 lần")
+    @DisplayName("AOR-04b: 2 admins cancel the same order concurrently -> stock restored only once")
     void cancelOrder_sameOrderTwiceConcurrently_restoresStockOnce() throws Exception {
         Product product = saveProduct(10);
         Long orderId = orderService.createOrder(orderOf(product.getId(), 3), saveClient()).orderId();
@@ -162,9 +162,9 @@ class AdminOrderConcurrencyIT {
         for (Future<?> f : futures) f.get(30, TimeUnit.SECONDS);
         pool.shutdown();
 
-        // Lệnh thứ 2 phải bị từ chối vì đơn đã CANCELLED
+        // Second call must be rejected because the order is already CANCELLED
         assertThat(errors).hasSize(1);
         assertThat(errors.get(0)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(stockOf(product.getId())).as("chỉ hoàn kho 1 lần").isEqualTo(10);
+        assertThat(stockOf(product.getId())).as("stock restored only once").isEqualTo(10);
     }
 }

@@ -42,11 +42,11 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("PAY-31: getMyPaymentHistory chỉ truy vấn và trả về hóa đơn của chính user đang đăng nhập")
+    @DisplayName("PAY-31: getMyPaymentHistory queries and returns only the logged-in user's invoices")
     void getMyPaymentHistory_returnsOnlyOwn() {
         User userA = User.builder().id(10L).fullName("User A").build();
 
-        WorkoutPackage pkg = WorkoutPackage.builder().id(1L).title("Gói VIP 3 tháng").build();
+        WorkoutPackage pkg = WorkoutPackage.builder().id(1L).title("VIP 3-Month Package").build();
         PackageEnrollment enrollmentA = PackageEnrollment.builder()
                 .id(42L)
                 .user(userA)
@@ -119,7 +119,7 @@ class PaymentServiceTest {
     }
 
     @Test
-    @DisplayName("PAY-32: user chưa có thanh toán hoặc user null -> trả về danh sách rỗng")
+    @DisplayName("PAY-32: user with no payments or null user -> returns empty list")
     void getMyPaymentHistory_empty_returnsEmptyList() {
         User user = User.builder().id(10L).build();
         when(packageEnrollmentRepository.findMyEnrollmentsWithPackage(10L)).thenReturn(List.of());
