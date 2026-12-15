@@ -43,7 +43,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword("a@fit.vn", new ChangePasswordRequest("wrong", "new123", "new123")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Mật khẩu hiện tại không chính xác!");
+                .hasMessageContaining("Current password is incorrect!");
     }
 
     @Test
@@ -56,7 +56,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword("a@fit.vn", new ChangePasswordRequest("old123", "old123", "old123")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Mật khẩu mới không được trùng với mật khẩu cũ!");
+                .hasMessageContaining("New password cannot be the same as the current password!");
     }
 
     @Test
@@ -69,7 +69,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword("a@fit.vn", new ChangePasswordRequest("old123", "new123", "diff123")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Xác nhận mật khẩu mới không khớp!");
+                .hasMessageContaining("New password confirmation does not match!");
     }
 
     @Test
@@ -81,7 +81,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword("g@fit.vn", new ChangePasswordRequest("old", "new123", "new123")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Tài khoản Google chưa có mật khẩu khởi tạo");
+                .hasMessageContaining("Google accounts do not have a password yet");
     }
 
     @Test
@@ -93,7 +93,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.setInitialPassword("a@fit.vn", new SetPasswordRequest("new123", "new123")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Tài khoản đã có mật khẩu");
+                .hasMessageContaining("Account already has a password");
     }
 
     @Test
@@ -110,7 +110,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.updateProfile("me@fit.vn", req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
-                .hasMessageContaining("Số điện thoại này đã được tài khoản khác sử dụng");
+                .hasMessageContaining("This phone number is already used by another account");
     }
 
     @Test
@@ -124,7 +124,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.updateProfile("0900000001", req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Tài khoản đăng nhập bằng SĐT không thể tự đổi SĐT");
+                .hasMessageContaining("Phone-registered accounts cannot change their phone number directly");
     }
 
     @Test
@@ -136,7 +136,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.updateUserStatus(99L, new UpdateUserStatusRequest("LOCKED")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Không thể khóa tài khoản Quản trị viên (ADMIN)!");
+                .hasMessageContaining("Cannot lock an Administrator (ADMIN) account!");
     }
 
     @Test
@@ -149,7 +149,7 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.updateUserStatus(1L, new UpdateUserStatusRequest("LOCKED"), "admin@fit.vn"))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Không thể tự khóa tài khoản của chính mình!");
+                .hasMessageContaining("You cannot lock your own account!");
     }
 
     @Test
@@ -164,6 +164,6 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.updateUserStatus(2L, new UpdateUserStatusRequest("LOCKED"), "staff@fit.vn"))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("Lễ tân chỉ được khóa hoặc mở khóa tài khoản hội viên!");
+                .hasMessageContaining("Front desk staff can only lock or unlock member accounts!");
     }
 }

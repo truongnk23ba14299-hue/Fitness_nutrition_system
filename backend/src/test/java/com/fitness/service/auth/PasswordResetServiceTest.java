@@ -64,7 +64,7 @@ class PasswordResetServiceTest {
                 new ForgotPasswordOtpRequest("Unknown@Gmail.com"));
 
         assertThat(res.email()).isEqualTo("unknown@gmail.com");
-        assertThat(res.message()).contains("Nếu email đã được đăng ký");
+        assertThat(res.message()).contains("If this email is registered");
         verify(emailOtpService, never()).issueOtp(any(), any(), any(), any());
         verify(emailService, never()).sendPasswordResetOtp(anyString(), anyString(), anyString(), anyInt());
     }
@@ -121,7 +121,7 @@ class PasswordResetServiceTest {
         Map<String, String> res = passwordResetService.resetPassword(
                 new ResetPasswordOtpRequest("g@gmail.com", "998877", "newpass123", "newpass123"));
 
-        assertThat(res.get("message")).contains("thành công");
+        assertThat(res.get("message")).contains("successful");
         assertThat(passwordEncoder.matches("newpass123", googleUser.getPassword())).isTrue();
         assertThat(googleUser.getGoogleId()).isEqualTo("gid-777");
         assertThat(googleUser.isMustChangePassword()).isFalse();

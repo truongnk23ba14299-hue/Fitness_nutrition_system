@@ -115,7 +115,7 @@ class EmailOtpServiceTest {
         assertThatThrownBy(() -> emailOtpService.verifyAndConsume("u@gmail.com", EmailOtpPurpose.REGISTER, "000000"))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("quá nhiều lần");
+                .hasMessageContaining("Too many failed attempts");
 
         assertThat(token.getAttemptCount()).isEqualTo(5);
         assertThat(token.getConsumedAt()).isNotNull();
@@ -140,7 +140,7 @@ class EmailOtpServiceTest {
         assertThatThrownBy(() -> emailOtpService.verifyAndConsume("u@gmail.com", EmailOtpPurpose.REGISTER, "123456"))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("hết hạn");
+                .hasMessageContaining("has expired");
 
         assertThat(expired.getConsumedAt()).isNotNull();
     }

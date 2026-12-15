@@ -64,7 +64,7 @@ class RegisterServiceTest {
         assertThatThrownBy(() -> registerService.requestRegistrationOtp(req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Mật khẩu xác nhận không khớp!");
+                .hasMessageContaining("Password confirmation does not match!");
     }
 
     @Test
@@ -75,7 +75,7 @@ class RegisterServiceTest {
         assertThatThrownBy(() -> registerService.requestRegistrationOtp(req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Không hỗ trợ email tạm thời");
+                .hasMessageContaining("Temporary/disposable emails are not supported");
     }
 
     @Test

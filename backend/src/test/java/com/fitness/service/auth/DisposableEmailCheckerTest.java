@@ -47,7 +47,7 @@ class DisposableEmailCheckerTest {
             assertThatThrownBy(() -> checker.normalizeAndValidate(disposable))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                    .hasMessageContaining("Không hỗ trợ email tạm thời");
+                    .hasMessageContaining("Temporary/disposable emails are not supported");
         }
     }
 }

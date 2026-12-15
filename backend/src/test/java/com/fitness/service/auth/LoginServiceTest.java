@@ -73,7 +73,7 @@ class LoginServiceTest {
         assertThatThrownBy(() -> loginService.login(req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Vui lòng nhập số điện thoại, tên đăng nhập hoặc email");
+                .hasMessageContaining("Please enter your phone number, username, or email");
     }
 
     @Test
@@ -136,7 +136,7 @@ class LoginServiceTest {
         assertThatThrownBy(() -> loginService.login(new LoginRequest("a@fit.vn", null, "wrong")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED))
-                .hasMessageContaining("hoặc mật khẩu không chính xác");
+                .hasMessageContaining("Invalid username/email or password");
     }
 
     @Test
@@ -150,7 +150,7 @@ class LoginServiceTest {
                 .satisfies(ex -> {
                     ResponseStatusException rse = (ResponseStatusException) ex;
                     assertThat(rse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-                    assertThat(rse.getReason()).isEqualTo("Tên đăng nhập/Email hoặc mật khẩu không chính xác");
+                    assertThat(rse.getReason()).isEqualTo("Invalid username/email or password");
                 });
     }
 
@@ -165,7 +165,7 @@ class LoginServiceTest {
         assertThatThrownBy(() -> loginService.login(new LoginRequest("a@fit.vn", null, "123456")))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("Tài khoản của bạn đã bị khóa");
+                .hasMessageContaining("Your account has been locked");
     }
 
     @Test
@@ -182,7 +182,7 @@ class LoginServiceTest {
         assertThatThrownBy(() -> loginService.processGoogleUser(info))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
-                .hasMessageContaining("Email này đã được liên kết với một tài khoản Google khác");
+                .hasMessageContaining("This email is already linked to another Google account");
     }
 
     @Test

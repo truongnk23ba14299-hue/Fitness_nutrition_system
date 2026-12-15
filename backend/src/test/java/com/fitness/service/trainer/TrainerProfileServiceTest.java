@@ -99,6 +99,6 @@ class TrainerProfileServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("chưa được liên kết với hồ sơ huấn luyện viên");
+                .hasMessageContaining("is not linked to a trainer profile");
     }
 }

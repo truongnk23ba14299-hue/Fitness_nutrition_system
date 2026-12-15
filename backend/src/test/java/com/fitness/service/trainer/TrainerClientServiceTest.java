@@ -142,7 +142,7 @@ class TrainerClientServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("không thuộc quyền quản lý");
+                .hasMessageContaining("is not under your management");
 
         verify(userRepository, never()).findById(anyLong());
         verify(bodyRecordRepository, never()).findByUser_IdOrderByRecordDateDescIdDesc(anyLong());
