@@ -54,7 +54,7 @@ export const DiaryLogPage = () => {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
 
-  // Mục tiêu calo từ hồ sơ dinh dưỡng
+  // Calorie target from the nutrition profile
   useEffect(() => {
     if (user?.id === undefined || user?.id === null) return undefined;
     let active = true;
@@ -67,7 +67,7 @@ export const DiaryLogPage = () => {
     };
   }, [user?.id]);
 
-  // Nhật ký của ngày đang chọn (GET /api/diary?date=)
+  // Diary for the selected day (GET /api/diary?date=)
   const loadLogs = useCallback(async () => {
     setLoading(true);
     try {
@@ -165,7 +165,7 @@ export const DiaryLogPage = () => {
         </div>
       </div>
 
-      {/* Chọn ngày */}
+      {/* Date picker */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"

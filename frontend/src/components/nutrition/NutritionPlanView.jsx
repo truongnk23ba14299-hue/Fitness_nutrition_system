@@ -2,22 +2,14 @@ import React from 'react';
 import { Flame, UtensilsCrossed, UserCheck, CalendarDays } from 'lucide-react';
 import { NUTRITION_GOALS } from '../../utils/nutritionCalc';
 
-export const MEAL_SLOTS = ['Sáng', 'Phụ sáng', 'Trưa', 'Phụ chiều', 'Tối', 'Phụ tối'];
-// Giá trị mealSlot lưu ở backend là tiếng Việt; chỉ dịch khi hiển thị
-export const MEAL_SLOT_LABELS = {
-  'Sáng': 'Breakfast',
-  'Phụ sáng': 'Morning snack',
-  'Trưa': 'Lunch',
-  'Phụ chiều': 'Afternoon snack',
-  'Tối': 'Dinner',
-  'Phụ tối': 'Evening snack',
-};
-export const mealSlotLabel = (s) => MEAL_SLOT_LABELS[s] || s;
+export const MEAL_SLOTS = ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner', 'Evening snack'];
+// mealSlot values are stored in English in the backend (migrated in V7); they are shown as-is
+export const mealSlotLabel = (s) => s;
 
 const SLOT_STYLES = {
-  'Sáng': 'bg-green-50 text-green-800 border-green-200',
-  'Trưa': 'bg-sky-50 text-sky-800 border-sky-200',
-  'Tối': 'bg-zinc-50 text-zinc-800 border-zinc-200',
+  Breakfast: 'bg-green-50 text-green-800 border-green-200',
+  Lunch: 'bg-sky-50 text-sky-800 border-sky-200',
+  Dinner: 'bg-zinc-50 text-zinc-800 border-zinc-200',
 };
 const slotStyle = (slot) => SLOT_STYLES[slot] || 'bg-amber-50 text-amber-800 border-amber-200';
 
@@ -25,7 +17,7 @@ const STATUS_LABEL = { ACTIVE: 'Active', ARCHIVED: 'Archived', DRAFT: 'Draft' };
 
 const fmt = (v) => (v === null || v === undefined ? null : Number(v).toLocaleString('en-GB', { maximumFractionDigits: 1 }));
 
-/** Gom món theo bữa, giữ thứ tự xuất hiện đầu tiên của mỗi bữa */
+/** Group items by meal slot, keeping the order in which each slot first appears */
 const groupBySlot = (items = []) => {
   const groups = [];
   const index = new Map();
@@ -40,7 +32,7 @@ const groupBySlot = (items = []) => {
   return groups;
 };
 
-/** Hiển thị 1 thực đơn HLV giao (dữ liệu NutritionPlanResponse) */
+/** Renders one trainer-assigned meal plan (NutritionPlanResponse data) */
 export const NutritionPlanView = ({ plan, compact = false }) => {
   if (!plan) return null;
   const groups = groupBySlot(plan.items);

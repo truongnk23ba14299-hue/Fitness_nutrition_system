@@ -450,7 +450,7 @@ export const AdminEquipmentsPage = () => {
         </>
       )}
 
-      {/* Modal View Details (có thể Edit bên trong) & Add */}
+      {/* View Details modal (editable inside) & Add */}
       {modalOpen && (
         <Modal
           isOpen={modalOpen}

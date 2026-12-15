@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Theo dõi chiều rộng thực của khung chứa để SVG (viewBox) luôn sắc nét và co giãn theo màn hình */
+/** Track the container's actual width so the SVG (viewBox) stays crisp and responsive */
 export const useElementWidth = (fallback = 640) => {
   const ref = useRef(null);
   const [width, setWidth] = useState(fallback);

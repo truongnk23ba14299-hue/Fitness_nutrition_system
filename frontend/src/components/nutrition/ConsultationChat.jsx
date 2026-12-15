@@ -4,7 +4,7 @@ import { nutritionService } from '../../services/nutritionService';
 import { getApiErrorMessage } from '../../services/api';
 import Spinner from '../common/Spinner';
 
-// Chu kỳ polling khi đang mở khung chat (ms)
+// Polling interval while the chat is open (ms)
 export const CONSULTATION_POLL_MS = 4000;
 
 const formatTime = (iso) => {
@@ -17,15 +17,15 @@ const formatTime = (iso) => {
   return sameDay ? time : `${time} • ${d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })}`;
 };
 
-// Chữ ký để biết danh sách có thay đổi thật không (tránh re-render & nhảy cuộn mỗi lần poll)
+// Signature to detect real list changes (avoids re-renders & scroll jumps on every poll)
 const signatureOf = (list) =>
   list.map((m) => `${m.id}:${m.readAt ? 1 : 0}`).join('|');
 
 /**
- * Khung chat tư vấn dinh dưỡng (polling, không dùng WebSocket).
- * - clientId: id user của học viên (bắt buộc)
- * - trainerId: chỉ cần khi học viên muốn chọn HLV cụ thể; bỏ trống = HLV phụ trách gần nhất
- * - title / subtitle: tiêu đề hiển thị trên khung chat
+ * Nutrition consultation chat (polling, no WebSocket).
+ * - clientId: the client's user id (required)
+ * - trainerId: only needed to target a specific trainer; empty = most recent assigned trainer
+ * - title / subtitle: heading shown on the chat panel
  */
 export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHint, compact = false, className = '' }) => {
   const [messages, setMessages] = useState([]);
@@ -71,7 +71,7 @@ export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHi
     [clientId, trainerId]
   );
 
-  // Tải lần đầu khi đổi hội thoại
+  // Initial load when the conversation changes
   useEffect(() => {
     signatureRef.current = '';
     stickToBottomRef.current = true;
@@ -81,7 +81,7 @@ export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHi
     fetchMessages();
   }, [fetchMessages]);
 
-  // Polling: chỉ chạy khi tab đang hiển thị; quay lại tab thì tải ngay
+  // Polling: only while the tab is visible; reload immediately when the tab regains focus
   useEffect(() => {
     if (!clientId) return undefined;
     const timer = setInterval(() => {
@@ -97,7 +97,7 @@ export const ConsultationChat = ({ clientId, trainerId, title, subtitle, emptyHi
     };
   }, [clientId, fetchMessages]);
 
-  // Tự cuộn xuống khi có tin mới, trừ khi người dùng đang cuộn đọc tin cũ
+  // Auto-scroll on new messages unless the user is reading older ones
   useEffect(() => {
     if (stickToBottomRef.current) scrollToBottom(messages.length > 0);
   }, [messages, scrollToBottom]);

@@ -3,17 +3,17 @@ import { formatNumberVi, niceScale } from './chartFormat';
 import { useElementWidth } from './useElementWidth';
 
 /**
- * Biểu đồ đường SVG thuần, co giãn theo khung chứa.
+ * Plain SVG line chart that scales to its container.
  *
  * Props:
- * - data: mảng object, mỗi phần tử là một điểm trên trục X (đã sắp xếp theo thời gian)
- * - xKey: khóa lấy nhãn trục X
+ * - data: array of objects, each one a point on the X axis (sorted by time)
+ * - xKey: key for the X-axis label
  * - series: [{ key, label, color, axis?: 'left' | 'right', format?: (v) => string, unit?: string, area?: boolean }]
- * - height: chiều cao (px), mặc định 260
- * - xFormat: (value, item) => nhãn trục X
- * - tooltipLabel: (item) => tiêu đề tooltip (mặc định dùng xFormat)
- * - leftFormat / rightFormat: định dạng nhãn trục Y
- * - emptyText: nội dung hiển thị khi chưa có dữ liệu
+ * - height: height (px), default 260
+ * - xFormat: (value, item) => X-axis label
+ * - tooltipLabel: (item) => tooltip title (defaults to xFormat)
+ * - leftFormat / rightFormat: Y-axis label formatters
+ * - emptyText: content shown when there is no data
  */
 export const LineChart = ({
   data = [],
@@ -63,7 +63,7 @@ export const LineChart = ({
     return padding.top + innerH - ((Number(value) - sc.min) / (sc.max - sc.min || 1)) * innerH;
   };
 
-  // Giảm bớt nhãn trục X khi dữ liệu dày
+  // Thin out X-axis labels when data is dense
   const maxLabels = Math.max(2, Math.floor(innerW / 64));
   const labelEvery = Math.max(1, Math.ceil(data.length / maxLabels));
 
@@ -141,7 +141,7 @@ export const LineChart = ({
                 ))}
               </defs>
 
-              {/* Lưới ngang + nhãn trục trái */}
+              {/* Horizontal grid + left axis labels */}
               {gridScale &&
                 gridScale.ticks.map((t) => {
                   const y = yAt(t, gridAxis);
@@ -157,7 +157,7 @@ export const LineChart = ({
                   );
                 })}
 
-              {/* Nhãn trục phải (dùng cùng số vạch với lưới bằng cách nội suy) */}
+              {/* Right axis labels (same tick count as the grid, via interpolation) */}
               {scales.right &&
                 (scales.left
                   ? scales.left.ticks.map((t, i, arr) => {
@@ -175,7 +175,7 @@ export const LineChart = ({
                       </text>
                     )))}
 
-              {/* Trục X */}
+              {/* X axis */}
               <line x1={padding.left} x2={padding.left + innerW} y1={padding.top + innerH} y2={padding.top + innerH} stroke="#d4d4d8" />
               {data.map((item, i) => {
                 const isLast = i === data.length - 1;
@@ -188,7 +188,7 @@ export const LineChart = ({
                 );
               })}
 
-              {/* Vùng tô + đường */}
+              {/* Filled area + line */}
               {series.map((s, si) =>
                 s.area ? <path key={`a-${s.key}`} d={buildArea(s)} fill={`url(#${gradientBase}-${si})`} /> : null
               )}
@@ -196,12 +196,12 @@ export const LineChart = ({
                 <path key={`p-${s.key}`} d={buildPath(s)} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '6 5' : undefined} />
               ))}
 
-              {/* Đường dóng khi hover */}
+              {/* Hover guide line */}
               {hovered && (
                 <line x1={xAt(hoverIndex)} x2={xAt(hoverIndex)} y1={padding.top} y2={padding.top + innerH} stroke="#a1a1aa" strokeDasharray="3 3" />
               )}
 
-              {/* Điểm dữ liệu */}
+              {/* Data points */}
               {series.map((s) =>
                 data.map((item, i) =>
                   isValid(item[s.key]) ? (
@@ -218,7 +218,7 @@ export const LineChart = ({
                 )
               )}
 
-              {/* Vùng bắt sự kiện hover/chạm */}
+              {/* Hover/touch capture area */}
               {data.map((_, i) => (
                 <rect
                   key={`h-${i}`}

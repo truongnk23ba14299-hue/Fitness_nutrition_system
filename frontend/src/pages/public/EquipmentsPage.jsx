@@ -18,9 +18,9 @@ export const EquipmentsPage = () => {
 
   const muscleList = [
     { id: 'ALL', label: 'All' },
-    { id: 'Ngực', label: 'Chest' },
-    { id: 'Đùi', label: 'Thighs & glutes' },
-    { id: 'Toàn thân', label: 'Back & full body' },
+    { id: 'Chest', label: 'Chest' },
+    { id: 'Legs', label: 'Thighs & glutes' },
+    { id: 'Full Body', label: 'Back & full body' },
     { id: 'Cardio', label: 'Cardio & running' },
   ];
 

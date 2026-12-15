@@ -26,7 +26,7 @@ export const ClientConsultationPage = () => {
       const list = await nutritionService.getUnreadSummary();
       setSummaries(Array.isArray(list) ? list : []);
     } catch {
-      // Bỏ qua lỗi polling nền
+      // Ignore background polling errors
     }
   }, []);
 

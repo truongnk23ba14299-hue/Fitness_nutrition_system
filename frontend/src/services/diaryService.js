@@ -1,6 +1,6 @@
 import api from './api';
 
-/** Định dạng yyyy-MM-dd theo giờ máy (không dùng toISOString để tránh lệch ngày do múi giờ) */
+/** Format as yyyy-MM-dd in local time (avoids toISOString to prevent timezone date shifts) */
 export const toIsoDate = (date) => {
   const d = date instanceof Date ? date : new Date(date);
   const y = d.getFullYear();
@@ -10,7 +10,7 @@ export const toIsoDate = (date) => {
 };
 
 export const diaryService = {
-  /** GET /api/diary?date=yyyy-MM-dd — nhật ký calo của 1 ngày (mặc định hôm nay) */
+  /** GET /api/diary?date=yyyy-MM-dd — calorie diary for one day (default: today) */
   getByDate: async (date) => {
     const response = await api.get('/api/diary', {
       params: date ? { date } : undefined,
@@ -21,7 +21,7 @@ export const diaryService = {
 
   /**
    * POST /api/diary
-   * entry = { entryDate, entryType: 'MEAL'|'WORKOUT', title, calories (số dương), loggedTime 'HH:mm' }
+   * entry = { entryDate, entryType: 'MEAL'|'WORKOUT', title, calories (positive number), loggedTime 'HH:mm' }
    */
   create: async (entry) => {
     const response = await api.post('/api/diary', entry);

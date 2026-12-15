@@ -37,7 +37,7 @@ export const FloatingAskTrainerWidget = () => {
       const list = await nutritionService.getUnreadSummary();
       setSummaries(Array.isArray(list) ? list : []);
     } catch {
-      // Bỏ qua lỗi polling nền
+      // Ignore background polling errors
     }
   }, [isClient]);
 
@@ -95,7 +95,7 @@ export const FloatingAskTrainerWidget = () => {
     }
   }, [isClient]);
 
-  // Lấy fallback userId nếu AuthContext chưa có id
+  // Fall back to another userId source if AuthContext has no id yet
   useEffect(() => {
     if (!isClient || user?.id) return undefined;
     let active = true;
@@ -108,7 +108,7 @@ export const FloatingAskTrainerWidget = () => {
     };
   }, [isClient, user?.id]);
 
-  // Reset khi đăng xuất
+  // Reset on logout
   useEffect(() => {
     if (!isClient) {
       setOpen(false);
@@ -118,7 +118,7 @@ export const FloatingAskTrainerWidget = () => {
     }
   }, [isClient]);
 
-  // Tải danh sách HLV & tin chưa đọc khi đăng nhập / mở khung chat
+  // Load trainers & unread messages on login / when the chat opens
   useEffect(() => {
     if (!isClient) return;
     loadTrainersAndBookings();
@@ -134,7 +134,7 @@ export const FloatingAskTrainerWidget = () => {
     return () => clearTimeout(t);
   }, [isClient, open, loadTrainersAndBookings, refreshSummaries]);
 
-  // Polling số tin nhắn chưa đọc từ trainer mỗi 5s
+  // Poll unread trainer messages every 5s
   useEffect(() => {
     if (!isClient) return undefined;
     const timer = setInterval(() => {
@@ -143,7 +143,7 @@ export const FloatingAskTrainerWidget = () => {
     return () => clearInterval(timer);
   }, [isClient, refreshSummaries]);
 
-  // Đóng khi nhấn Esc
+  // Close on Esc
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e) => {
@@ -153,7 +153,7 @@ export const FloatingAskTrainerWidget = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  // Mở khung chat khi người dùng bấm vào thông báo CONSULTATION
+  // Open the chat when the user clicks a CONSULTATION notification
   useEffect(() => {
     const handleOpenWidget = (e) => {
       if (e?.detail?.trainerId) {
@@ -182,7 +182,7 @@ export const FloatingAskTrainerWidget = () => {
 
   return (
     <>
-            {/* Nút tròn chỉ để icon ở góc phải bên dưới màn hình */}
+            {/* Icon-only round button in the bottom-right corner */}
       {!open && (
         <div className="fixed bottom-5 right-5 z-40 group">
           <button
@@ -226,7 +226,7 @@ export const FloatingAskTrainerWidget = () => {
           </span>
         </div>
       )}
-      {/* Khung chat nổi góc phải bên dưới */}
+      {/* Floating chat panel, bottom-right */}
       {open && (
         <div
           role="dialog"
@@ -256,7 +256,7 @@ export const FloatingAskTrainerWidget = () => {
             </button>
           </div>
 
-          {/* Chọn PT nếu có nhiều HLV */}
+          {/* Trainer picker when there are multiple trainers */}
           {trainers.length > 1 && (
             <div className="px-3 py-2 border-b border-zinc-100 bg-zinc-50 flex items-center gap-1.5 overflow-x-auto shrink-0">
               {trainers.map((t) => {
@@ -286,7 +286,7 @@ export const FloatingAskTrainerWidget = () => {
             </div>
           )}
 
-          {/* Nội dung chat */}
+          {/* Chat content */}
           <div className="flex-1 min-h-0 flex flex-col p-2.5 bg-zinc-50/70">
             {!clientId || (loadingTrainers && trainers.length === 0) ? (
               <div className="flex-1 flex items-center justify-center">

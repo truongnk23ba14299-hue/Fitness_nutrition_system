@@ -25,7 +25,7 @@ export const TrainerConsultationPage = () => {
       const list = await nutritionService.getUnreadSummary();
       setSummaries(Array.isArray(list) ? list : []);
     } catch {
-      // Bỏ qua lỗi polling nền
+      // Ignore background polling errors
     }
   }, []);
 
@@ -132,7 +132,7 @@ export const TrainerConsultationPage = () => {
         <EmptyState icon={Users} title="No clients yet" description="You don’t have any private clients to coach yet." />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Danh sách học viên */}
+          {/* Client list */}
           <div className="bg-white rounded-3xl border border-zinc-200/80 shadow-2xs overflow-hidden flex flex-col">
             <div className="p-3 border-b border-zinc-100">
               <div className="relative">

@@ -83,7 +83,7 @@ export const ExerciseVideo = ({ url, name = '', title, className = '', showSearc
   );
 };
 
-/** Small "Có video" badge, rendered only when the URL is playable */
+/** Small "Has video" badge, rendered only when the URL is playable */
 export const VideoBadge = ({ url, className = '' }) => {
   if (!parseVideoUrl(url)) return null;
   return (

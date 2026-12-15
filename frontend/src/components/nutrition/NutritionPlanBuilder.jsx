@@ -12,7 +12,7 @@ import NutritionPlanView, { MEAL_SLOTS, mealSlotLabel } from './NutritionPlanVie
 let rowSeq = 0;
 const newRow = (patch = {}) => ({
   key: ++rowSeq,
-  mealSlot: 'Sáng',
+  mealSlot: 'Breakfast',
   mealId: null,
   mealName: '',
   customName: '',
@@ -28,7 +28,7 @@ export const NutritionPlanBuilder = ({ clientId, clientName, targetCalories, def
   const [title, setTitle] = useState('');
   const [goal, setGoal] = useState(defaultGoal || '');
   const [rows, setRows] = useState([]);
-  const [pickSlot, setPickSlot] = useState('Sáng');
+  const [pickSlot, setPickSlot] = useState('Breakfast');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);

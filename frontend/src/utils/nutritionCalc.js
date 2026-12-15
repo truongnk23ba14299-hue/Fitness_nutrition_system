@@ -1,41 +1,41 @@
 /**
  * nutritionCalc.js
  * ------------------------------------------------------------------
- * Các hàm thuần (pure functions) để ước tính nhu cầu năng lượng và
- * phân bổ macro hằng ngày.
+ * Pure functions for estimating daily energy needs and
+ * macro distribution.
  *
- *  - BMR: công thức Mifflin-St Jeor (1990)
- *      Nam: 10 × cân nặng(kg) + 6.25 × chiều cao(cm) − 5 × tuổi + 5
- *      Nữ : 10 × cân nặng(kg) + 6.25 × chiều cao(cm) − 5 × tuổi − 161
- *  - TDEE = BMR × hệ số vận động (1.2 / 1.375 / 1.55 / 1.725 / 1.9)
- *  - Calo mục tiêu: giảm mỡ = TDEE − 20%, giữ cân = TDEE, tăng cơ = TDEE + 10%
- *  - Macro:
- *      Protein = g/kg theo mục tiêu (giảm mỡ 2.2, giữ cân 1.8, tăng cơ 2.0)
- *      Fat     = 25% calo mục tiêu, tối thiểu 0.8 g/kg
- *      Carbs   = phần calo còn lại (không bao giờ âm)
- *  - Nước ≈ 35 ml/kg
+ *  - BMR: Mifflin-St Jeor equation (1990)
+ *      Male  : 10 × weight(kg) + 6.25 × height(cm) − 5 × age + 5
+ *      Female: 10 × weight(kg) + 6.25 × height(cm) − 5 × age − 161
+ *  - TDEE = BMR × activity factor (1.2 / 1.375 / 1.55 / 1.725 / 1.9)
+ *  - Target calories: fat loss = TDEE − 20%, maintenance = TDEE, muscle gain = TDEE + 10%
+ *  - Macros:
+ *      Protein = g/kg by goal (fat loss 2.2, maintenance 1.8, muscle gain 2.0)
+ *      Fat     = 25% of target calories, minimum 0.8 g/kg
+ *      Carbs   = remaining calories (never negative)
+ *  - Water ≈ 35 ml/kg
  *
- * Tất cả kết quả chỉ mang tính ước tính tham khảo.
+ * All results are estimates for reference only.
  * ------------------------------------------------------------------
  */
 
-/** Năng lượng mỗi gram macro (kcal/g). */
+/** Energy per gram of each macro (kcal/g). */
 export const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 };
 
-/** Giới hạn hợp lệ cho dữ liệu đầu vào. */
+/** Valid ranges for input data. */
 export const INPUT_LIMITS = {
   age: { min: 14, max: 80, label: 'Age', unit: 'years old' },
   heightCm: { min: 120, max: 230, label: 'Height', unit: 'cm' },
   weightKg: { min: 30, max: 250, label: 'Weight', unit: 'kg' },
 };
 
-/** Giới tính hỗ trợ. */
+/** Supported sexes. */
 export const GENDERS = [
   { id: 'MALE', label: 'Nam' },
   { id: 'FEMALE', label: 'Female' },
 ];
 
-/** Mức độ vận động và hệ số nhân TDEE tương ứng. */
+/** Activity levels and their TDEE multipliers. */
 export const ACTIVITY_LEVELS = [
   { id: 'SEDENTARY', factor: 1.2, label: 'Sedentary', description: 'Desk job, little or no exercise' },
   { id: 'LIGHT', factor: 1.375, label: 'Lightly active', description: 'Light exercise 1–3 times/week' },
@@ -44,27 +44,27 @@ export const ACTIVITY_LEVELS = [
   { id: 'VERY_ACTIVE', factor: 1.9, label: 'Extremely active', description: 'Training twice a day or heavy manual work' },
 ];
 
-/** Mục tiêu hình thể: điều chỉnh calo so với TDEE và lượng protein (g/kg). */
+/** Body goals: calorie adjustment vs. TDEE and protein intake (g/kg). */
 export const NUTRITION_GOALS = [
   { id: 'FAT_LOSS', label: 'Fat loss', calorieAdjustment: -0.2, proteinPerKg: 2.2, description: '20% deficit from TDEE' },
   { id: 'MAINTAIN', label: 'Maintain', calorieAdjustment: 0, proteinPerKg: 1.8, description: 'Eat at TDEE' },
   { id: 'MUSCLE_GAIN', label: 'Muscle gain', calorieAdjustment: 0.1, proteinPerKg: 2.0, description: '10% surplus over TDEE' },
 ];
 
-/** Tỷ lệ calo từ chất béo và mức tối thiểu theo cân nặng. */
+/** Share of calories from fat and the per-kg minimum. */
 export const FAT_CALORIE_RATIO = 0.25;
 export const FAT_MIN_PER_KG = 0.8;
-/** Lượng nước khuyến nghị (ml) trên mỗi kg cân nặng. */
+/** Recommended water intake (ml) per kg of body weight. */
 export const WATER_ML_PER_KG = 35;
 
 export const DEFAULT_ACTIVITY_LEVEL = 'MODERATE';
 export const DEFAULT_GOAL = 'MAINTAIN';
 
-/** Tìm mức vận động theo id (mặc định: vận động vừa). */
+/** Find an activity level by id (default: moderate). */
 export const getActivityLevel = (id) =>
   ACTIVITY_LEVELS.find((a) => a.id === id) || ACTIVITY_LEVELS.find((a) => a.id === DEFAULT_ACTIVITY_LEVEL);
 
-/** Tìm mục tiêu theo id (mặc định: giữ cân). */
+/** Find a goal by id (default: maintenance). */
 export const getGoal = (id) =>
   NUTRITION_GOALS.find((g) => g.id === id) || NUTRITION_GOALS.find((g) => g.id === DEFAULT_GOAL);
 
@@ -74,13 +74,13 @@ const toNumber = (value) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-/** Làm tròn tới bội số gần nhất của `step`. */
+/** Round to the nearest multiple of `step`. */
 const roundTo = (value, step = 1) => Math.round(value / step) * step;
 
 /**
- * Kiểm tra dữ liệu đầu vào.
+ * Validate input data.
  * @param {{gender?: string, age?: number|string, heightCm?: number|string, weightKg?: number|string}} input
- * @returns {{valid: boolean, errors: Record<string, string>}} errors theo từng trường (tiếng Việt)
+ * @returns {{valid: boolean, errors: Record<string, string>}} per-field error messages
  */
 export const validateNutritionInput = (input = {}) => {
   const errors = {};
@@ -102,7 +102,7 @@ export const validateNutritionInput = (input = {}) => {
 };
 
 /**
- * BMR theo Mifflin-St Jeor (kcal/ngày, làm tròn số nguyên).
+ * BMR via Mifflin-St Jeor (kcal/day, rounded to an integer).
  * @param {{gender: 'MALE'|'FEMALE', age: number, heightCm: number, weightKg: number}} p
  */
 export const calculateBMR = ({ gender, age, heightCm, weightKg }) => {
@@ -111,21 +111,21 @@ export const calculateBMR = ({ gender, age, heightCm, weightKg }) => {
 };
 
 /**
- * TDEE = BMR × hệ số vận động (kcal/ngày, làm tròn số nguyên).
+ * TDEE = BMR × activity factor (kcal/day, rounded to an integer).
  * @param {number} bmr
  * @param {string} activityLevelId
  */
 export const calculateTDEE = (bmr, activityLevelId) => Math.round(bmr * getActivityLevel(activityLevelId).factor);
 
 /**
- * Calo mục tiêu theo mục tiêu hình thể (làm tròn tới 10 kcal).
+ * Target calories for the body goal (rounded to 10 kcal).
  * @param {number} tdee
  * @param {string} goalId
  */
 export const calculateTargetCalories = (tdee, goalId) => roundTo(tdee * (1 + getGoal(goalId).calorieAdjustment), 10);
 
 /**
- * Phân bổ macro (gram làm tròn số nguyên, % tính trên tổng năng lượng từ macro).
+ * Macro split (grams rounded to integers, % of total macro energy).
  * @param {{targetCalories: number, weightKg: number, goalId: string}} p
  * @returns {{protein: Macro, carbs: Macro, fat: Macro, totalKcal: number}}
  *   Macro = { grams, kcal, percent, perKg }
@@ -146,7 +146,7 @@ export const calculateMacros = ({ targetCalories, weightKg, goalId }) => {
   };
   const totalKcal = kcal.protein + kcal.carbs + kcal.fat;
 
-  // Phần trăm làm tròn, phần dư dồn vào carbs để tổng luôn = 100%.
+  // Round percentages; the remainder goes to carbs so the total is always 100%.
   const pPct = totalKcal ? Math.round((kcal.protein / totalKcal) * 100) : 0;
   const fPct = totalKcal ? Math.round((kcal.fat / totalKcal) * 100) : 0;
   const cPct = totalKcal ? Math.max(0, 100 - pPct - fPct) : 0;
@@ -162,7 +162,7 @@ export const calculateMacros = ({ targetCalories, weightKg, goalId }) => {
 };
 
 /**
- * Lượng nước khuyến nghị (~35 ml/kg), làm tròn tới 50 ml.
+ * Recommended water intake (~35 ml/kg), rounded to 50 ml.
  * @param {number} weightKg
  * @returns {{ml: number, liters: number}}
  */
@@ -172,7 +172,7 @@ export const calculateWater = (weightKg) => {
 };
 
 /**
- * Tính toàn bộ: BMR, TDEE, calo mục tiêu, macro, nước.
+ * Compute everything: BMR, TDEE, target calories, macros, water.
  * @param {{gender: string, age: number|string, heightCm: number|string, weightKg: number|string,
  *          activityLevel?: string, goal?: string}} input
  * @returns {{valid: false, errors: Record<string,string>} |
@@ -210,7 +210,7 @@ export const calculateNutrition = (input = {}) => {
 };
 
 /**
- * Chuyển kết quả tính toán thành object "mục tiêu dinh dưỡng" để lưu.
+ * Convert the calculation result into a "nutrition target" object for saving.
  * @param {ReturnType<typeof calculateNutrition>} result
  */
 export const toNutritionTarget = (result) => ({
@@ -224,7 +224,7 @@ export const toNutritionTarget = (result) => ({
   ...result.input,
 });
 
-/** Tính tuổi từ ngày sinh (chuỗi ISO / Date). Trả về '' nếu không hợp lệ. */
+/** Compute age from a date of birth (ISO string / Date). Returns '' if invalid. */
 export const ageFromBirthDate = (birthDate) => {
   if (!birthDate) return '';
   const d = new Date(birthDate);
@@ -236,7 +236,7 @@ export const ageFromBirthDate = (birthDate) => {
   return age > 0 ? age : '';
 };
 
-/** Chuẩn hoá giá trị giới tính từ backend (MALE/FEMALE, Nam/Nữ, ...). */
+/** Normalize sex values from the backend (MALE/FEMALE, legacy Vietnamese NAM/NỮ, ...). */
 export const normalizeGender = (value) => {
   if (!value) return '';
   const v = String(value).trim().toUpperCase();
@@ -246,8 +246,8 @@ export const normalizeGender = (value) => {
 };
 
 /**
- * Dựng giá trị điền sẵn cho máy tính từ hồ sơ người dùng và mục tiêu đã lưu.
- * Ưu tiên: mục tiêu đã lưu (giới tính, tuổi, vận động, mục tiêu) → hồ sơ (chiều cao, cân nặng mới nhất).
+ * Build calculator prefill values from the user profile and saved target.
+ * Priority: saved target (sex, age, activity, goal) → profile (height, latest weight).
  */
 export const buildCalculatorPrefill = (profile = {}, savedTarget = null) => {
   const p = profile || {};
