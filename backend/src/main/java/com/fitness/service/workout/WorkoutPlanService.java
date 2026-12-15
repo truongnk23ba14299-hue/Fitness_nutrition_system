@@ -27,7 +27,7 @@ public class WorkoutPlanService {
 
     // ==================== HỌC VIÊN ====================
 
-    // GET /api/workout-plans/my — giáo án HLV giao (bỏ qua bản nháp), mới nhất trước
+    // GET /api/workout-plans/my — plans assigned by trainers (drafts excluded), newest first
     @Transactional(readOnly = true)
     public List<WorkoutPlanResponse> getMyPlans(String email) {
         User user = getUser(email);
@@ -38,12 +38,12 @@ public class WorkoutPlanService {
                 .toList();
     }
 
-    // GET /api/workout-plans/{id} — chỉ học viên sở hữu hoặc HLV phụ trách giáo án được xem
+    // GET /api/workout-plans/{id} — only the owning client or the plan's trainer may view it
     @Transactional(readOnly = true)
     public WorkoutPlanResponse getPlanById(String email, Long planId) {
         User currentUser = getUser(email);
         WorkoutPlan plan = workoutPlanRepository.findById(planId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giáo án #" + planId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Workout plan not found: #" + planId));
 
         boolean isClientOwner = plan.getClient() != null && plan.getClient().getId().equals(currentUser.getId());
         boolean isAssignedTrainer = plan.getTrainer() != null
@@ -51,23 +51,23 @@ public class WorkoutPlanService {
                 && plan.getTrainer().getUser().getId().equals(currentUser.getId());
 
         if (!isClientOwner && !isAssignedTrainer && !isAdminRole(currentUser.getRole())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xem giáo án này");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to view this workout plan");
         }
         if (isClientOwner && "DRAFT".equalsIgnoreCase(plan.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giáo án #" + planId);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workout plan not found: #" + planId);
         }
         return toResponse(plan);
     }
 
     // ==================== HUẤN LUYỆN VIÊN ====================
 
-    // GET /api/trainer/workout-plans?clientId= — các giáo án HLV hiện tại đã soạn cho 1 học viên
+    // GET /api/trainer/workout-plans?clientId= — plans the current trainer has created for a client
     @Transactional(readOnly = true)
     public List<WorkoutPlanResponse> getPlansForClient(String trainerEmail, Long clientId) {
         User trainerUser = getUser(trainerEmail);
         String role = trainerUser.getRole() == null ? "" : trainerUser.getRole().trim().toUpperCase(Locale.ROOT);
         if (!role.equals("TRAINER") && !role.equals("ROLE_TRAINER")) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ huấn luyện viên mới được xem giáo án học viên");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only trainers can view client workout plans");
         }
         Optional<Trainer> trainerOpt = trainerRepository.findByUser_Id(trainerUser.getId());
         if (trainerOpt.isEmpty()) {
@@ -82,13 +82,13 @@ public class WorkoutPlanService {
                 .toList();
     }
 
-    // POST /api/trainer/workout-plans — HLV tạo giáo án cho học viên mình phụ trách
+    // POST /api/trainer/workout-plans — trainer creates a plan for one of their clients
     @Transactional
     public WorkoutPlanResponse createPlan(String trainerEmail, WorkoutPlanRequest request) {
         Trainer trainer = requireTrainer(getUser(trainerEmail));
         User client = userRepository.findById(request.getClientId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy học viên với id = " + request.getClientId()));
+                        "Client not found with id = " + request.getClientId()));
         requireManagedClient(trainer, client.getId());
         validateRequest(request);
 
@@ -110,36 +110,36 @@ public class WorkoutPlanService {
         attachDaysAndExercises(plan, request.getDays());
         WorkoutPlan saved = workoutPlanRepository.save(plan);
         if ("ACTIVE".equals(status)) {
-            notifyClient(saved, "Giáo án tập luyện mới",
-                    "HLV " + trainer.getFullName() + " vừa giao cho bạn giáo án \"" + saved.getTitle() + "\".");
+            notifyClient(saved, "New workout plan",
+                    "Trainer " + trainer.getFullName() + " has assigned you the workout plan \"" + saved.getTitle() + "\".");
         }
         return toResponse(saved);
     }
 
-    // PUT /api/trainer/workout-plans/{id} — HLV sửa giáo án do chính mình tạo (ADMIN được sửa mọi giáo án)
+    // PUT /api/trainer/workout-plans/{id} — trainer edits a plan they created (ADMIN can edit any plan)
     @Transactional
     public WorkoutPlanResponse updatePlan(String trainerEmail, Long planId, WorkoutPlanRequest request) {
         User currentUser = getUser(trainerEmail);
 
         WorkoutPlan plan = workoutPlanRepository.findById(planId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giáo án #" + planId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Workout plan not found: #" + planId));
 
         boolean isAdmin = isAdminRole(currentUser.getRole());
         Trainer trainer = null;
         if (!isAdmin) {
             trainer = requireTrainer(currentUser);
             if (plan.getTrainer() == null || !plan.getTrainer().getId().equals(trainer.getId())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ được sửa giáo án do mình tạo");
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only edit workout plans you created");
             }
         }
 
         validateRequest(request);
 
-        // Đổi học viên: học viên mới cũng phải thuộc HLV phụ trách
+        // Changing client: the new client must also be assigned to this trainer
         if (request.getClientId() != null && !request.getClientId().equals(plan.getClient().getId())) {
             User newClient = userRepository.findById(request.getClientId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Không tìm thấy học viên với id = " + request.getClientId()));
+                            "Client not found with id = " + request.getClientId()));
             if (trainer != null) requireManagedClient(trainer, newClient.getId());
             plan.setClient(newClient);
         }
@@ -165,9 +165,9 @@ public class WorkoutPlanService {
         if ("ACTIVE".equals(saved.getStatus())) {
             boolean newlyActive = !"ACTIVE".equals(previousStatus);
             notifyClient(saved,
-                    newlyActive ? "Giáo án tập luyện mới" : "Giáo án tập luyện đã được cập nhật",
-                    (saved.getTrainer() != null ? "HLV " + saved.getTrainer().getFullName() : "FitLife")
-                            + (newlyActive ? " vừa giao cho bạn giáo án \"" : " vừa cập nhật giáo án \"")
+                    newlyActive ? "New workout plan" : "Workout plan updated",
+                    (saved.getTrainer() != null ? "Trainer " + saved.getTrainer().getFullName() : "FitLife")
+                            + (newlyActive ? " has assigned you the workout plan \"" : " has updated the workout plan \"")
                             + saved.getTitle() + "\".");
         }
         return toResponse(saved);
@@ -178,32 +178,32 @@ public class WorkoutPlanService {
     private void validateRequest(WorkoutPlanRequest request) {
         if (request.getStartDate() != null && request.getEndDate() != null
                 && request.getEndDate().isBefore(request.getStartDate())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày kết thúc không được trước ngày bắt đầu");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End date cannot be before start date");
         }
         if (request.getTitle() == null || request.getTitle().trim().length() > 150) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tiêu đề giáo án tối đa 150 ký tự");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Workout plan title must be at most 150 characters");
         }
         if (request.getGoal() != null && request.getGoal().trim().length() > 50) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mục tiêu tối đa 50 ký tự");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Goal must be at most 50 characters");
         }
         if (request.getDays() == null || request.getDays().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giáo án cần ít nhất 1 ngày tập");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A workout plan needs at least 1 training day");
         }
         Set<Integer> seenDays = new HashSet<>();
         for (WorkoutPlanDayRequest dayReq : request.getDays()) {
             if (dayReq.getDayIndex() != null && !seenDays.add(dayReq.getDayIndex())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trùng ngày tập: thứ tự ngày " + dayReq.getDayIndex());
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate training day: day index " + dayReq.getDayIndex());
             }
             if (dayReq.getTitle() != null && dayReq.getTitle().length() > 100) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên buổi tập tối đa 100 ký tự");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Session title must be at most 100 characters");
             }
             if (dayReq.getFocus() != null && dayReq.getFocus().length() > 100) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nhóm cơ trọng tâm tối đa 100 ký tự");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Focus muscle group must be at most 100 characters");
             }
         }
     }
 
-    // Mỗi học viên chỉ có 1 giáo án ACTIVE của cùng HLV: các giáo án ACTIVE cũ chuyển sang ARCHIVED
+    // Each client has only 1 ACTIVE plan per trainer: older ACTIVE plans are moved to ARCHIVED
     private void archiveOtherActivePlans(Long clientId, Long trainerId, Long keepPlanId) {
         workoutPlanRepository.findByClient_IdAndTrainer_IdOrderByCreatedAtDescIdDesc(clientId, trainerId)
                 .stream()
@@ -226,7 +226,7 @@ public class WorkoutPlanService {
     private Trainer requireTrainer(User user) {
         String role = user.getRole() == null ? "" : user.getRole().trim().toUpperCase(Locale.ROOT);
         if (!role.equals("TRAINER") && !role.equals("ROLE_TRAINER")) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ huấn luyện viên mới được soạn giáo án");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only trainers can create workout plans");
         }
         return trainerRepository.findByUser_Id(user.getId())
                 .orElseGet(() -> trainerRepository.save(
@@ -241,7 +241,7 @@ public class WorkoutPlanService {
 
     private void requireManagedClient(Trainer trainer, Long clientId) {
         if (clientId == null || !trainerRelationshipService.isManagedClient(trainer.getId(), clientId)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Học viên này không thuộc danh sách bạn phụ trách");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This client is not assigned to you");
         }
     }
 
@@ -269,7 +269,7 @@ public class WorkoutPlanService {
                     if (exReq.getEquipmentId() != null) {
                         equipment = equipmentRepository.findById(exReq.getEquipmentId())
                                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                        "Không tìm thấy máy tập với id = " + exReq.getEquipmentId()));
+                                        "Equipment not found with id = " + exReq.getEquipmentId()));
                     }
                     exerciseEntities.add(WorkoutPlanExercise.builder()
                             .workoutPlanDay(day)
@@ -294,7 +294,7 @@ public class WorkoutPlanService {
         String s = status.trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_STATUSES.contains(s)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Trạng thái không hợp lệ: " + status + " (chỉ nhận ACTIVE, DRAFT, ARCHIVED)");
+                    "Invalid status: " + status + " (only ACTIVE, DRAFT, ARCHIVED are allowed)");
         }
         return s;
     }
@@ -307,7 +307,7 @@ public class WorkoutPlanService {
 
     private User getUser(String email) {
         return userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the user"));
     }
 
     private WorkoutPlanResponse toResponse(WorkoutPlan plan) {

@@ -3,18 +3,15 @@ package com.fitness.dto.common;
 import jakarta.validation.constraints.NotBlank;
 
 public record EquipmentRequest(
-        @NotBlank(message = "Tên thiết bị không được để trống")
+        @NotBlank(message = "Equipment name is required")
         String name,
-
         String brand,
-
         String imageUrl,
-
         String videoUrl,
 
-        @NotBlank(message = "Hướng dẫn tập luyện không được để trống")
+        @NotBlank(message = "Exercise instructions are required")
         String workoutGuide,
 
-        @NotBlank(message = "Vui lòng nhập nhóm cơ tác động")
+        @NotBlank(message = "Please enter the target muscle group")
         String targetMuscle
 ) {}

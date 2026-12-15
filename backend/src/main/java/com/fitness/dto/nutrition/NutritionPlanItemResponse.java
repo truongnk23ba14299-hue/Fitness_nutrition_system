@@ -15,7 +15,7 @@ public class NutritionPlanItemResponse {
     private Long id;
     private String mealSlot;
     private Long mealId;
-    private String name;       // tên món thư viện hoặc customName
+    private String name;       
     private String customName;
     private Integer calories;
     private BigDecimal proteinG;

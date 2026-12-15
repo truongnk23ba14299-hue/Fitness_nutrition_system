@@ -120,9 +120,9 @@ public class StaffMemberService {
                     .user(holder)
                     .type("SYSTEM")
                     .severity("WARNING")
-                    .title("Số điện thoại đã bị gỡ khỏi tài khoản")
-                    .message("SĐT " + phone + " đã được chủ sở hữu xác minh tại quầy và chuyển sang tài khoản của họ. "
-                            + "Vui lòng cập nhật số điện thoại của bạn trong hồ sơ.")
+                    .title("Phone number removed from your account")
+                    .message("Phone number " + phone + " was verified by its owner at the front desk and moved to their account. "
+                            + "Please update the phone number in your profile.")
                     .link("/client/profile")
                     .build());
             log.info("[STAFF] Thu hồi SĐT {} từ hội viên #{} sang #{}", phone, holder.getId(), target.getId());

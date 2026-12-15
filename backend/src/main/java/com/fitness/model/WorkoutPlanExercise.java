@@ -22,7 +22,7 @@ public class WorkoutPlanExercise {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "equipment_id")
-    private Equipment equipment; // Liên kết tới máy tập để xem video hướng dẫn
+    private Equipment equipment; // Link to equipment for the instructional video
 
     @Column(name = "exercise_name", nullable = false, length = 200)
     private String exerciseName;
@@ -34,7 +34,7 @@ public class WorkoutPlanExercise {
     private String reps; // VD: 12-15
 
     @Column(name = "rest_seconds")
-    private Integer restSeconds; // Nghỉ giữa hiệp (giây)
+    private Integer restSeconds; // Rest between sets (seconds)
 
     @Column(columnDefinition = "TEXT")
     private String note;

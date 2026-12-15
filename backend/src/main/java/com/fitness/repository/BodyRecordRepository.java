@@ -11,15 +11,15 @@ import java.util.Optional;
 @Repository
 public interface BodyRecordRepository extends JpaRepository<BodyRecord, Long> {
 
-    // 1. Lịch sử chỉ số InBody của 1 học viên (mới nhất xếp lên đầu)
+    // 1. InBody record history of a client (newest first)
     List<BodyRecord> findByUser_IdOrderByRecordDateDescIdDesc(Long userId);
 
-    // 2. Tìm bản ghi theo ID và UserID (bảo mật: không cho xem/xóa trộm bản ghi của người khác)
+    // 2. Find a record by ID and user ID (security: prevents viewing/deleting other users' records)
     Optional<BodyRecord> findByIdAndUser_Id(Long id, Long userId);
 
-    // 3. Bản ghi mới nhất của 1 học viên
+    // 3. Latest record of a client
     Optional<BodyRecord> findFirstByUser_IdOrderByRecordDateDescIdDesc(Long userId);
 
-    // 4. Lấy toàn bộ bản ghi của nhiều học viên trong 1 lần truy vấn (tránh N+1)
+    // 4. Fetch all records of multiple clients in a single query (avoids N+1)
     List<BodyRecord> findByUser_IdInOrderByRecordDateDescIdDesc(Collection<Long> userIds);
 }

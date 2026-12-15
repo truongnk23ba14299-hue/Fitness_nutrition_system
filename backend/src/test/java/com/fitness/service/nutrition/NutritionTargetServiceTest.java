@@ -79,7 +79,7 @@ class NutritionTargetServiceTest {
     // getNutritionTarget
     // ===============================================================
     @Test
-    @DisplayName("NUT-01 getNutritionTarget_none_404: user chưa có mục tiêu → 404")
+    @DisplayName("NUT-01 getNutritionTarget_none_404: user has no target → 404")
     void getNutritionTarget_none_404() {
         when(nutritionTargetRepository.findByUserId(5L)).thenReturn(Optional.empty());
 
@@ -87,16 +87,16 @@ class NutritionTargetServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.NOT_FOUND))
-                .hasMessageContaining("Chưa có mục tiêu dinh dưỡng cho user id: 5");
+                .hasMessageContaining("No nutrition target found for user id: 5");
     }
 
     @Test
-    @DisplayName("NUT-02 getNutritionTarget_otherClient_403: Client A xem của B → AccessDeniedException")
+    @DisplayName("NUT-02 getNutritionTarget_otherClient_403: Client A views B's → AccessDeniedException")
     void getNutritionTarget_otherClient_403() {
         // currentUserId = 1 (client A), targetUserId = 2 (client B)
         assertThatThrownBy(() -> nutritionTargetService.getNutritionTarget(2L, 1L, "ROLE_CLIENT"))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Không có quyền xem mục tiêu dinh dưỡng của user id: 2");
+                .hasMessageContaining("No permission to view the nutrition target of user id: 2");
 
         verify(nutritionTargetRepository, org.mockito.Mockito.never()).findByUserId(any());
     }
@@ -105,10 +105,10 @@ class NutritionTargetServiceTest {
     // upsertNutritionTarget
     // ===============================================================
     @Test
-    @DisplayName("NUT-03 upsert_trainerNotManagingClient_403: HLV cập nhật học viên không phụ trách → 403")
+    @DisplayName("NUT-03 upsert_trainerNotManagingClient_403: trainer updates an unassigned client → 403")
     void upsert_trainerNotManagingClient_403() {
         User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
-        User client = user(2L, "ROLE_CLIENT", "Học viên B");
+        User client = user(2L, "ROLE_CLIENT", "Client B");
 
         when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
         when(userRepository.findById(2L)).thenReturn(Optional.of(client));
@@ -120,16 +120,16 @@ class NutritionTargetServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("Học viên này không thuộc danh sách bạn phụ trách");
+                .hasMessageContaining("This client is not assigned to you");
 
         verify(nutritionTargetRepository, org.mockito.Mockito.never()).saveAndFlush(any());
     }
 
     @Test
-    @DisplayName("NUT-04 upsert_trainerWithoutProfile_rejected: TRAINER chưa có hồ sơ → 403")
+    @DisplayName("NUT-04 upsert_trainerWithoutProfile_rejected: TRAINER without profile → 403")
     void upsert_trainerWithoutProfile_rejected() {
         User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
-        User client = user(2L, "ROLE_CLIENT", "Học viên B");
+        User client = user(2L, "ROLE_CLIENT", "Client B");
 
         when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
         when(userRepository.findById(2L)).thenReturn(Optional.of(client));
@@ -140,17 +140,17 @@ class NutritionTargetServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("Tài khoản HLV chưa có hồ sơ huấn luyện viên");
+                .hasMessageContaining("This trainer account has no trainer profile");
 
         verify(nutritionTargetRepository, org.mockito.Mockito.never()).saveAndFlush(any());
     }
 
     @Test
-    @DisplayName("NUT-05 upsert_new_created_existing_updated: lần 1 tạo, lần 2 sửa → 1 bản ghi, giá trị mới")
+    @DisplayName("NUT-05 upsert_new_created_existing_updated: 1st call creates, 2nd updates → 1 record, new values")
     void upsert_new_created_existing_updated() {
         User owner = user(1L, "ROLE_CLIENT", "Nguyen Van A");
 
-        // Giả lập "DB" bằng 1 ô nhớ duy nhất → chứng minh chỉ có 1 bản ghi được tái sử dụng.
+        // Simulate the "DB" with a single slot → proves only 1 record is reused.
         NutritionTarget[] store = new NutritionTarget[1];
 
         when(userRepository.findByLoginId("a@fit.vn")).thenReturn(Optional.of(owner));
@@ -184,9 +184,9 @@ class NutritionTargetServiceTest {
     }
 
     @Test
-    @DisplayName("NUT-06 upsert_invalidValues_400: calories âm, protein âm → vi phạm validation (400)")
+    @DisplayName("NUT-06 upsert_invalidValues_400: negative calories, negative protein → validation violation (400)")
     void upsert_invalidValues_400() {
-        // Service không tự validate: ràng buộc 400 nằm ở Bean Validation trên DTO (controller @Valid).
+        // The service does not validate: the 400 constraints live in Bean Validation on the DTO (controller @Valid).
         NutritionTargetRequest req = request(-100, -5, 0, 10);
         req.setAge(25);
 
@@ -199,8 +199,8 @@ class NutritionTargetServiceTest {
                     .contains("targetCalories", "proteinG");
             assertThat(violations)
                     .extracting(v -> v.getMessage())
-                    .contains("Calo mục tiêu phải từ 500 kcal trở lên",
-                            "Protein không được âm");
+                    .contains("Target calories must be at least 500 kcal",
+                            "Protein must not be negative");
         }
     }
 }

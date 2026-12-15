@@ -37,9 +37,9 @@ class MealServiceTest {
                 .proteinG(new BigDecimal("31.5"))
                 .carbsG(new BigDecimal("42.0"))
                 .fatG(new BigDecimal("8.5"))
-                .serving("1 bát")
+                .serving("1 bowl")
                 .imageUrl("https://cdn.fit.vn/meal-" + id + ".jpg")
-                .description("Mô tả món " + id)
+                .description("Meal description " + id)
                 .isActive(true)
                 .build();
     }
@@ -50,12 +50,12 @@ class MealServiceTest {
     @Test
     @DisplayName("MEL-01 getMeals_filterByKeyword")
     void getMeals_filterByKeyword() {
-        // MealService.getMeals chỉ nhận tham số category, KHÔNG có tham số keyword.
-        // Lọc theo từ khoá "gà" được thực hiện phía client trên toàn bộ danh sách trả về.
+        // MealService.getMeals only takes a category parameter, NOT a keyword parameter.
+        // Filtering by the keyword "chicken" is done client-side over the full returned list.
         List<MealLibraryItem> all = List.of(
-                meal(1L, "Ức gà áp chảo", "Bữa trưa", 350),
-                meal(2L, "Cơm gà xé", "Bữa trưa", 520),
-                meal(3L, "Salad cá hồi", "Bữa tối", 280));
+                meal(1L, "Pan-seared chicken breast", "Lunch", 350),
+                meal(2L, "Shredded chicken rice", "Lunch", 520),
+                meal(3L, "Salmon salad", "Dinner", 280));
 
         when(mealLibraryRepository.findByIsActiveTrueOrderByCategoryAscNameAsc()).thenReturn(all);
 
@@ -64,17 +64,17 @@ class MealServiceTest {
         assertThat(res).hasSize(3);
         List<String> matched = res.stream()
                 .map(MealResponse::getName)
-                .filter(name -> name.toLowerCase().contains("gà"))
+                .filter(name -> name.toLowerCase().contains("chicken"))
                 .toList();
-        assertThat(matched).containsExactly("Ức gà áp chảo", "Cơm gà xé");
+        assertThat(matched).containsExactly("Pan-seared chicken breast", "Shredded chicken rice");
         verify(mealLibraryRepository).findByIsActiveTrueOrderByCategoryAscNameAsc();
 
-        // Truyền chuỗi "gà" vào tham số category -> repository coi đó là tên danh mục, không phải keyword
-        when(mealLibraryRepository.findByIsActiveTrueAndCategoryIgnoreCaseOrderByNameAsc("gà"))
+        // Passing "chicken" as the category -> the repository treats it as a category name, not a keyword
+        when(mealLibraryRepository.findByIsActiveTrueAndCategoryIgnoreCaseOrderByNameAsc("chicken"))
                 .thenReturn(List.of());
 
-        assertThat(mealService.getMeals("gà")).isEmpty();
-        verify(mealLibraryRepository).findByIsActiveTrueAndCategoryIgnoreCaseOrderByNameAsc("gà");
+        assertThat(mealService.getMeals("chicken")).isEmpty();
+        verify(mealLibraryRepository).findByIsActiveTrueAndCategoryIgnoreCaseOrderByNameAsc("chicken");
     }
 
     // ===============================================================
@@ -83,19 +83,19 @@ class MealServiceTest {
     @Test
     @DisplayName("MEL-02 toResponse_mapsAllFields")
     void toResponse_mapsAllFields() {
-        MealLibraryItem entity = meal(7L, "Ức gà áp chảo", "Bữa trưa", 350);
+        MealLibraryItem entity = meal(7L, "Pan-seared chicken breast", "Lunch", 350);
 
         MealResponse res = MealService.toResponse(entity);
 
         assertThat(res.getId()).isEqualTo(7L);
-        assertThat(res.getName()).isEqualTo("Ức gà áp chảo");
-        assertThat(res.getCategory()).isEqualTo("Bữa trưa");
+        assertThat(res.getName()).isEqualTo("Pan-seared chicken breast");
+        assertThat(res.getCategory()).isEqualTo("Lunch");
         assertThat(res.getCalories()).isEqualTo(350);
         assertThat(res.getProteinG()).isEqualByComparingTo("31.5");
         assertThat(res.getCarbsG()).isEqualByComparingTo("42.0");
         assertThat(res.getFatG()).isEqualByComparingTo("8.5");
-        assertThat(res.getServing()).isEqualTo("1 bát");
+        assertThat(res.getServing()).isEqualTo("1 bowl");
         assertThat(res.getImageUrl()).isEqualTo("https://cdn.fit.vn/meal-7.jpg");
-        assertThat(res.getDescription()).isEqualTo("Mô tả món 7");
+        assertThat(res.getDescription()).isEqualTo("Meal description 7");
     }
 }

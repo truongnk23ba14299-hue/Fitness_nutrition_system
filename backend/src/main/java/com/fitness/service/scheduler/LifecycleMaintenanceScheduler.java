@@ -17,12 +17,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Bảo trì định kỳ vòng đời gói tập & khóa PT:
- * - Chuyển gói tập quá hạn endDate từ ACTIVE -> EXPIRED
- * - Hoàn tất các khóa PT CONFIRMED đã qua ngày kết thúc endDate để giải phóng chỉ tiêu lớp cho HLV
- * - Tự hủy các yêu cầu PENDING đã quá thời gian bắt đầu mà chưa được duyệt
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -84,15 +78,15 @@ public class LifecycleMaintenanceScheduler {
         }
         for (Booking booking : stale) {
             booking.setStatus("CANCELLED");
-            booking.setRejectReason("Tự động hủy do quá thời gian bắt đầu mà chưa được xác nhận");
+            booking.setRejectReason("Automatically cancelled: the start time passed without confirmation");
             if (booking.getUser() != null) {
                 notificationRepository.save(Notification.builder()
                         .user(booking.getUser())
                         .type("BOOKING")
                         .severity("WARNING")
-                        .title("Yêu cầu đặt PT đã tự động hủy")
-                        .message("Yêu cầu #" + booking.getId()
-                                + " đã tự động hủy vì quá ngày/giờ bắt đầu mà chưa được xác nhận.")
+                        .title("PT booking request auto-cancelled")
+                        .message("Request #" + booking.getId()
+                                + " was automatically cancelled because its start date/time passed without confirmation.")
                         .link("/client/my-bookings")
                         .build());
             }

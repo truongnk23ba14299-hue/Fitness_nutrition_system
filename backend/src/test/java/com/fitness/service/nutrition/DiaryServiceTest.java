@@ -64,7 +64,7 @@ class DiaryServiceTest {
         DiaryEntryRequest req = new DiaryEntryRequest();
         req.setEntryDate(date);
         req.setEntryType(" meal ");
-        req.setTitle("  Ức gà 200g  ");
+        req.setTitle("  Chicken breast 200g  ");
         req.setCalories(calories);
         req.setLoggedTime("08:30");
         return req;
@@ -105,19 +105,19 @@ class DiaryServiceTest {
         verify(diaryEntryRepository).save(captor.capture());
         DiaryEntry saved = captor.getValue();
 
-        // gắn đúng chủ sở hữu + đúng ngày ghi nhận
+        // assigned to the correct owner + correct entry date
         assertThat(saved.getUser().getId()).isEqualTo(1L);
         assertThat(saved.getEntryDate()).isEqualTo(LocalDate.of(2026, 12, 1));
-        // entryType được chuẩn hoá, title được trim
+        // entryType is normalized, title is trimmed
         assertThat(saved.getEntryType()).isEqualTo("MEAL");
-        assertThat(saved.getTitle()).isEqualTo("Ức gà 200g");
-        // calo giữ nguyên theo khẩu phần người dùng nhập (service không quy đổi lại)
+        assertThat(saved.getTitle()).isEqualTo("Chicken breast 200g");
+        // calories kept as entered by the user (service does not recalculate)
         assertThat(saved.getCalories()).isEqualTo(330);
         assertThat(saved.getLoggedTime()).isEqualTo("08:30");
 
         assertThat(res.getId()).isEqualTo(100L);
         assertThat(res.getEntryType()).isEqualTo("MEAL");
-        assertThat(res.getTitle()).isEqualTo("Ức gà 200g");
+        assertThat(res.getTitle()).isEqualTo("Chicken breast 200g");
         assertThat(res.getCalories()).isEqualTo(330);
         assertThat(res.getEntryDate()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(res.getLoggedTime()).isEqualTo("08:30");
@@ -133,9 +133,9 @@ class DiaryServiceTest {
         User owner = user(1L);
         LocalDate date = LocalDate.of(2026, 12, 1);
         List<DiaryEntry> entries = List.of(
-                entry(1L, owner, "Sáng: phở gà", 300, "07:00"),
-                entry(2L, owner, "Trưa: cơm gà", 450, "11:30"),
-                entry(3L, owner, "Tối: salad", 150, "19:00"));
+                entry(1L, owner, "Breakfast: chicken pho", 300, "07:00"),
+                entry(2L, owner, "Lunch: chicken rice", 450, "11:30"),
+                entry(3L, owner, "Dinner: salad", 150, "19:00"));
 
         when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
         when(diaryEntryRepository.findByUser_IdAndEntryDateOrderByLoggedTimeAscIdAsc(1L, date))
@@ -145,8 +145,8 @@ class DiaryServiceTest {
 
         assertThat(res).hasSize(3);
         assertThat(res).extracting(DiaryEntryResponse::getTitle)
-                .containsExactly("Sáng: phở gà", "Trưa: cơm gà", "Tối: salad");
-        // service trả list thô; tổng calo trong ngày do tầng tổng hợp tính
+                .containsExactly("Breakfast: chicken pho", "Lunch: chicken rice", "Dinner: salad");
+        // service returns the raw list; daily calorie total is computed by the aggregation layer
         int totalCalories = res.stream().mapToInt(DiaryEntryResponse::getCalories).sum();
         assertThat(totalCalories).isEqualTo(900);
         assertThat(res).allSatisfy(r -> assertThat(r.getEntryDate()).isEqualTo(date));
@@ -160,7 +160,7 @@ class DiaryServiceTest {
     void deleteDiaryEntry_otherUser_403or404() {
         User currentUser = user(1L);
         User otherUser = user(2L);
-        DiaryEntry otherEntry = entry(55L, otherUser, "Nhật ký người khác", 500, "12:00");
+        DiaryEntry otherEntry = entry(55L, otherUser, "Another user's entry", 500, "12:00");
 
         when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(currentUser));
         when(diaryEntryRepository.findById(55L)).thenReturn(Optional.of(otherEntry));
@@ -169,29 +169,29 @@ class DiaryServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("Bạn không có quyền xóa nhật ký này");
+                .hasMessageContaining("You do not have permission to delete this diary entry");
 
         verify(diaryEntryRepository, never()).delete(any(DiaryEntry.class));
         verify(diaryEntryRepository, never()).deleteById(anyLong());
     }
 
     // ===============================================================
-    // createDiaryEntry - dữ liệu không hợp lệ
+    // createDiaryEntry - invalid data
     // ===============================================================
     @Test
     @DisplayName("DIA-04 createDiaryEntry_invalidQuantity_400")
     void createDiaryEntry_invalidQuantity_400() {
-        // Không có trường "quantity" trong DiaryEntryRequest: giá trị âm tương ứng là calories < 0.
-        // Ràng buộc @Min(0) nằm trên DTO -> được kiểm tra ở tầng controller (400), không ở service.
+        // There is no "quantity" field in DiaryEntryRequest: the negative-value equivalent is calories < 0.
+        // The @Min(0) constraint lives on the DTO -> validated at the controller layer (400), not in the service.
         DiaryEntryRequest negative = request(LocalDate.of(2026, 12, 1), -1);
         Set<ConstraintViolation<DiaryEntryRequest>> violations = VALIDATOR.validate(negative);
 
         assertThat(violations)
-                .anySatisfy(v -> assertThat(v.getMessage()).contains("Calo phải lớn hơn hoặc bằng 0"));
+                .anySatisfy(v -> assertThat(v.getMessage()).contains("Calories must be greater than or equal to 0"));
         assertThat(violations).extracting(v -> v.getPropertyPath().toString())
                 .contains("calories");
 
-        // Guard thực sự nằm trong service là ngưỡng trần calo: > 10.000 kcal -> 400
+        // The actual guard in the service is the calorie cap: > 10,000 kcal -> 400
         User owner = user(1L);
         when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
 
@@ -200,7 +200,7 @@ class DiaryServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Lượng calo tối đa 10000 kcal cho một mục");
+                .hasMessageContaining("Calories cannot exceed 10000 kcal per entry");
 
         verify(diaryEntryRepository, never()).save(any(DiaryEntry.class));
     }
