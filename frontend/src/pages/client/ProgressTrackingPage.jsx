@@ -14,7 +14,7 @@ import { formatDate } from '../../utils/dateUtils';
 import { progressService, calcBmi } from '../../services/progressService';
 import { getApiErrorMessage } from '../../services/api';
 
-// Phân loại BMI theo chuẩn châu Á (WHO – IDI & WPRO)
+// BMI classification using Asian cut-offs (WHO – IDI & WPRO)
 const bmiCategory = (bmi) => {
   if (bmi === null || bmi === undefined) return { label: '—', cls: 'bg-zinc-100 text-zinc-600' };
   if (bmi < 18.5) return { label: 'Underweight', cls: 'bg-sky-50 text-sky-700' };
@@ -150,7 +150,7 @@ export const ProgressTrackingPage = () => {
   return (
     <div className="space-y-6">
 
-      {/* Hero Banner Block: Theme Xanh Ngọc/Teal & Thể Hình */}
+      {/* Hero banner block: teal fitness theme */}
       <div className="mb-1">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">

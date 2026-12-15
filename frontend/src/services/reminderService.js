@@ -3,7 +3,7 @@ import { bookingService } from './bookingService';
 import { formatDate } from '../utils/dateUtils';
 
 /**
- * Reminder service (client) — builds "nhắc lịch" & "gia hạn gói tập" reminders
+ * Reminder service (client) — builds "upcoming session" & "package renewal" reminders
  * from real enrollment / booking data, relative to the current time.
  *
  * Reminder shape:
@@ -81,11 +81,11 @@ const belongsToUser = (record, user) => {
   return true;
 };
 
-/** 'Gym Tiêu Chuẩn' → 'Gói Gym Tiêu Chuẩn'; avoids 'Gói Gói ...' when the title already starts with 'Gói'. */
+/** 'Standard Gym' → 'Package Standard Gym'; avoids 'Package Package ...' when the title already starts with 'Package' (or legacy Vietnamese 'Gói'). */
 const packageLabel = (e) => {
   const raw = String(e.packageTitle || e.title || '').trim();
   if (!raw) return 'Packages';
-  return /^package\s/i.test(raw) ? raw : `Package  ${raw}`;
+  return /^(gói|package)\s/i.test(raw) ? raw : `Package ${raw}`;
 };
 
 // ---------- builders ----------
@@ -127,7 +127,7 @@ export const buildPackageReminders = (enrollments = [], now = new Date()) => {
     }
   });
 
-  // Đã hết hạn: không còn gói nào hiệu lực và gói gần nhất đã hết hạn
+  // Expired: no active package left and the most recent one has expired
   if (active.length === 0 && valid.length > 0) {
     const latest = [...valid].sort((a, b) => toDate(b.endDate) - toDate(a.endDate))[0];
     const end = toDate(latest.endDate);
@@ -232,7 +232,7 @@ export const reminderService = {
     const currentUser = resolveUser(user);
     const ids = getDismissedIds(currentUser);
     if (!ids.includes(id)) {
-      // giữ tối đa 200 id gần nhất
+      // keep at most the 200 most recent ids
       const next = [...ids, id].slice(-200);
       try {
         localStorage.setItem(dismissKey(currentUser), JSON.stringify(next));

@@ -1,4 +1,4 @@
-// Định dạng số liệu biểu đồ theo chuẩn tiếng Việt (dấu phẩy thập phân, dấu chấm hàng nghìn)
+// Chart number formatting helpers (en-GB locale)
 
 export const formatNumberVi = (value, maxFractionDigits = 1) => {
   const n = Number(value);
@@ -6,7 +6,7 @@ export const formatNumberVi = (value, maxFractionDigits = 1) => {
   return new Intl.NumberFormat('en-GB', { maximumFractionDigits: maxFractionDigits }).format(n);
 };
 
-/** VNĐ rút gọn: 4700000 → "4,7 tr", 1250000000 → "1,25 tỷ", 150000 → "150 N" */
+/** Compact VND: 4700000 → "4.7M", 1250000000 → "1.25B", 150000 → "150K" */
 export const formatCompactVND = (value) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return '—';
@@ -17,11 +17,11 @@ export const formatCompactVND = (value) => {
   return formatNumberVi(n, 0);
 };
 
-/** VNĐ đầy đủ: 4700000 → "4.700.000 ₫" */
+/** Full VND: 4700000 → "₫4,700,000" */
 export const formatVND = (value) =>
   new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'VND' }).format(Number(value) || 0);
 
-/** Tính thang trục "đẹp" (bước 1/2/2,5/5 × 10^n) */
+/** Compute a "nice" axis scale (steps of 1/2/2.5/5 × 10^n) */
 export const niceScale = (min, max, tickCount = 5) => {
   let lo = Number(min);
   let hi = Number(max);

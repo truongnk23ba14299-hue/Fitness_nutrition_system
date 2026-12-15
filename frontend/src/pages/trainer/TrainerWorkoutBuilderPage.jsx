@@ -303,7 +303,7 @@ export const TrainerWorkoutBuilderPage = () => {
             </Card>
         ) : (
             <Card className="p-4 space-y-4 border-zinc-200/80">
-              {/* 1 hàng ngang gộp Client + Plan + Plan name + Goal + Start/End date */}
+              {/* Single row combining Client + Plan + Plan name + Goal + Start/End date */}
               <div className="overflow-x-auto pb-1">
                 <div className="min-w-[920px] flex items-center gap-2">
                   <select
@@ -390,7 +390,7 @@ export const TrainerWorkoutBuilderPage = () => {
                   <Spinner />
               ) : (
                   <form onSubmit={handleSave} className="space-y-4">
-                    {/* Thanh 7 ngày gọn 1 hàng */}
+                    {/* Compact one-row 7-day bar */}
                     <div className="grid grid-cols-7 gap-1.5">
                       {form.days.map((d) => {
                         const isSelected = activeDay === d.dayIndex;
@@ -414,7 +414,7 @@ export const TrainerWorkoutBuilderPage = () => {
                       })}
                     </div>
 
-                    {/* Soạn bài tập của ngày đang chọn */}
+                    {/* Edit exercises for the selected day */}
                     {currentDay && (
                         <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -543,7 +543,7 @@ export const TrainerWorkoutBuilderPage = () => {
                         </div>
                     )}
 
-                    {/* Thanh hành động cuối gọn 1 hàng */}
+                    {/* Compact one-row bottom action bar */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
                         <input

@@ -52,9 +52,9 @@ export const parseWorkoutSteps = (text) => {
   ];
 
   return lines.map((line, idx) => {
-    // Strip leading numbers: "1. ", "1: ", "Bước 1: ", etc.
+    // Strip leading numbers: "1. ", "1: ", "Step 1: ", etc.
     const cleanContent = line
-      .replace(/^bước\s*\d+[\.\:\)\-]\s*/i, '')
+      .replace(/^step\s*\d+[\.\:\)\-]\s*/i, '')
       .replace(/^\d+[\.\:\)\-]\s*/, '')
       .trim();
 
@@ -74,7 +74,7 @@ export const getExerciseVideoInfo = (item) => {
   const muscle = (item?.targetMuscle || '').toLowerCase();
 
   // Provide realistic high-quality workout video demos
-  if (name.includes('ép ngực') || name.includes('pec fly') || muscle.includes('ngực') || muscle.includes('chest')) {
+  if (name.includes('pec fly') || name.includes('chest press') || muscle.includes('chest')) {
     return {
       title: 'Pec Fly Machine technique',
       duration: '01:30',
@@ -93,7 +93,7 @@ export const getExerciseVideoInfo = (item) => {
     };
   }
 
-  if (name.includes('đạp đùi') || name.includes('leg press') || muscle.includes('đùi') || muscle.includes('chân')) {
+  if (name.includes('leg press') || muscle.includes('legs') || muscle.includes('quad')) {
     return {
       title: '45° Leg Press technique',
       duration: '01:45',
@@ -111,7 +111,7 @@ export const getExerciseVideoInfo = (item) => {
     };
   }
 
-  if (name.includes('kéo xô') || name.includes('lat pulldown') || muscle.includes('lưng') || muscle.includes('xô')) {
+  if (name.includes('lat pulldown') || muscle.includes('back') || muscle.includes('lats')) {
     return {
       title: 'Wide-grip Lat Pulldown technique',
       duration: '01:25',
