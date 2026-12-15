@@ -60,7 +60,7 @@ class ConsultationServiceTest {
         return Trainer.builder()
                 .id(id)
                 .user(user)
-                .fullName(user != null ? user.getFullName() : "HLV")
+                .fullName(user != null ? user.getFullName() : "Trainer")
                 .build();
     }
 
@@ -89,20 +89,20 @@ class ConsultationServiceTest {
     @Test
     @DisplayName("CNS-01 sendMessage_notRelated_403")
     void sendMessage_notRelated_403() {
-        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
-        Trainer trainer = trainer(10L, user(2L, "HLV An", "ROLE_TRAINER"));
+        User client = user(1L, "Client Binh", "ROLE_CLIENT");
+        Trainer trainer = trainer(10L, user(2L, "Trainer An", "ROLE_TRAINER"));
 
         when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
         when(trainerRepository.findById(10L)).thenReturn(Optional.of(trainer));
         when(trainerRelationshipService.isManagedClient(10L, 1L)).thenReturn(false);
 
-        ConsultationMessageRequest req = request("Cho em hỏi về dinh dưỡng", 10L);
+        ConsultationMessageRequest req = request("I have a question about nutrition", 10L);
 
         assertThatThrownBy(() -> consultationService.sendMessage("client@fit.vn", 1L, req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("HLV này không phụ trách bạn");
+                .hasMessageContaining("This trainer is not assigned to you");
         verify(messageRepository, never()).saveAndFlush(any(ConsultationMessage.class));
         verify(notificationRepository, never()).save(any(Notification.class));
     }
@@ -110,8 +110,8 @@ class ConsultationServiceTest {
     @Test
     @DisplayName("CNS-02 sendMessage_valid_createsSingleUnreadNotification")
     void sendMessage_valid_createsSingleUnreadNotification() {
-        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
-        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        User client = user(1L, "Client Binh", "ROLE_CLIENT");
+        User trainerUser = user(2L, "Trainer An", "ROLE_TRAINER");
         Trainer trainer = trainer(10L, trainerUser);
 
         when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
@@ -122,7 +122,7 @@ class ConsultationServiceTest {
             m.setId(100L);
             return m;
         });
-        // Lần đầu chưa có thông báo chưa đọc; các lần sau đã tồn tại → không tạo thêm
+        // First time there is no unread notification; afterwards one exists → no new one is created
         when(notificationRepository.existsByUserIdAndTypeAndLinkAndIsReadFalse(
                 2L, "CONSULTATION", "/trainer/consultations?client=1"))
                 .thenReturn(false, true, true);
@@ -132,7 +132,7 @@ class ConsultationServiceTest {
         consultationService.sendMessage("client@fit.vn", 1L, request("Tin 3", 10L));
 
         verify(messageRepository, times(3)).saveAndFlush(any(ConsultationMessage.class));
-        // Gửi 3 tin liên tiếp → chỉ 1 thông báo chưa đọc cho đúng hội thoại
+        // Send 3 messages in a row → only 1 unread notification for this conversation
         verify(notificationRepository, times(1)).save(any(Notification.class));
     }
 
@@ -142,9 +142,9 @@ class ConsultationServiceTest {
     @Test
     @DisplayName("CNS-03 getMessages_marksAsRead")
     void getMessages_marksAsRead() {
-        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
-        Trainer trainer = trainer(10L, user(2L, "HLV An", "ROLE_TRAINER"));
-        ConsultationMessage msg = message(client, trainer, "TRAINER", null, "Bạn nên ăn nhiều protein");
+        User client = user(1L, "Client Binh", "ROLE_CLIENT");
+        Trainer trainer = trainer(10L, user(2L, "Trainer An", "ROLE_TRAINER"));
+        ConsultationMessage msg = message(client, trainer, "TRAINER", null, "You should eat more protein");
 
         when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
         when(trainerRepository.findById(10L)).thenReturn(Optional.of(trainer));
@@ -156,10 +156,10 @@ class ConsultationServiceTest {
 
         List<ConsultationMessageResponse> result = consultationService.getMessages("client@fit.vn", 1L, 10L);
 
-        // Học viên đọc → đánh dấu đã đọc các tin do HLV (phía bên kia) gửi
+        // Client reads → mark messages sent by the trainer (other side) as read
         verify(messageRepository).markReadFromSender(eq(1L), eq(10L), eq("TRAINER"), any(LocalDateTime.class));
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getContent()).isEqualTo("Bạn nên ăn nhiều protein");
+        assertThat(result.get(0).getContent()).isEqualTo("You should eat more protein");
     }
 
     // ===============================================================
@@ -168,17 +168,17 @@ class ConsultationServiceTest {
     @Test
     @DisplayName("CNS-04 getUnreadSummary_countsPerTrainer")
     void getUnreadSummary_countsPerTrainer() {
-        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
-        Trainer trainer10 = trainer(10L, user(2L, "HLV An", "ROLE_TRAINER"));
-        Trainer trainer20 = trainer(20L, user(3L, "HLV Bảo", "ROLE_TRAINER"));
+        User client = user(1L, "Client Binh", "ROLE_CLIENT");
+        Trainer trainer10 = trainer(10L, user(2L, "Trainer An", "ROLE_TRAINER"));
+        Trainer trainer20 = trainer(20L, user(3L, "Trainer Bao", "ROLE_TRAINER"));
 
         when(userRepository.findByLoginId("client@fit.vn")).thenReturn(Optional.of(client));
         when(messageRepository.findByClient_IdOrderByCreatedAtDescIdDesc(1L)).thenReturn(List.of(
-                message(client, trainer10, "TRAINER", null, "Tin 1 từ HLV An"),
-                message(client, trainer10, "TRAINER", null, "Tin 2 từ HLV An"),
-                message(client, trainer10, "TRAINER", LocalDateTime.now(), "HLV An đã đọc"),
-                message(client, trainer10, "CLIENT", null, "Học viên tự gửi"),
-                message(client, trainer20, "TRAINER", null, "Tin từ HLV Bảo")
+                message(client, trainer10, "TRAINER", null, "Message 1 from Trainer An"),
+                message(client, trainer10, "TRAINER", null, "Message 2 from Trainer An"),
+                message(client, trainer10, "TRAINER", LocalDateTime.now(), "Read by Trainer An"),
+                message(client, trainer10, "CLIENT", null, "Sent by client"),
+                message(client, trainer20, "TRAINER", null, "Message from Trainer Bao")
         ));
 
         List<ConsultationSummaryResponse> result = consultationService.getUnreadSummary("client@fit.vn");

@@ -17,10 +17,10 @@ public class ConsultationMessageResponse {
     private String clientName;
     private Long trainerId;
     private String trainerName;
-    private String senderRole; // CLIENT | TRAINER
+    private String senderRole; 
     private String senderName;
     private String content;
-    private boolean mine;      // tin nhắn do người đang đăng nhập gửi
+    private boolean mine;     
     private LocalDateTime createdAt;
     private LocalDateTime readAt;
 }

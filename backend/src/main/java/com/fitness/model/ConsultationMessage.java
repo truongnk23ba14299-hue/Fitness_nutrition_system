@@ -29,7 +29,7 @@ public class ConsultationMessage {
     private Trainer trainer;
 
     @Column(name = "sender_role", nullable = false, length = 10)
-    private String senderRole; // CLIENT hoặc TRAINER
+    private String senderRole; // CLIENT or TRAINER
 
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;

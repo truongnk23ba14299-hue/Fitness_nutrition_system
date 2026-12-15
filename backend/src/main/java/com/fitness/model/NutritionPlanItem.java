@@ -21,7 +21,7 @@ public class NutritionPlanItem {
     private NutritionPlan plan;
 
     @Column(name = "meal_slot", nullable = false, length = 20)
-    private String mealSlot; // Sáng, Trưa, Tối, Phụ
+    private String mealSlot; // Breakfast, Morning snack, Lunch, Afternoon snack, Dinner, Evening snack
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "meal_id")

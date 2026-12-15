@@ -33,25 +33,25 @@ public class NutritionTargetService {
 
         NutritionTarget target = nutritionTargetRepository.findByUserId(targetUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Chưa có mục tiêu dinh dưỡng cho user id: " + targetUserId));
+                        "No nutrition target found for user id: " + targetUserId));
 
         return toResponse(target);
     }
 
     /**
      * PUT /api/users/{id}/nutrition-target
-     * - Chủ tài khoản tự đặt  -> source = SELF, xóa set_by_trainer_id
-     * - HLV phụ trách học viên -> source = TRAINER, set_by_trainer_id = HLV hiện tại
-     * - ADMIN được phép cập nhật (giữ nguyên nguồn SELF)
+     * - Account owner sets it  -> source = SELF, clears set_by_trainer_id
+     * - Client's assigned trainer -> source = TRAINER, set_by_trainer_id = current trainer
+     * - ADMIN may update (source stays SELF)
      */
     @Transactional
     public NutritionTargetResponse upsertNutritionTarget(Long targetUserId, String currentEmail, NutritionTargetRequest request) {
         User currentUser = userRepository.findByLoginId(currentEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the current user"));
 
         User targetUser = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy người dùng với id: " + targetUserId));
+                        "User not found with id: " + targetUserId));
 
         String role = normalizeRole(currentUser.getRole());
         boolean isOwner = currentUser.getId().equals(targetUserId);
@@ -61,22 +61,22 @@ public class NutritionTargetService {
             if ("ROLE_TRAINER".equals(role)) {
                 settingTrainer = trainerRepository.findByUser_Id(currentUser.getId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                                "Tài khoản HLV chưa có hồ sơ huấn luyện viên"));
+                                "This trainer account has no trainer profile"));
                 if (!trainerRelationshipService.isManagedClient(settingTrainer.getId(), targetUserId)) {
                     throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "Học viên này không thuộc danh sách bạn phụ trách");
+                            "This client is not assigned to you");
                 }
             } else if (!"ROLE_ADMIN".equals(role)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "Bạn không có quyền cập nhật mục tiêu dinh dưỡng của người dùng này");
+                        "You do not have permission to update this user's nutrition target");
             }
         }
 
         NutritionTarget target = nutritionTargetRepository.findByUserId(targetUserId)
                 .orElseGet(() -> NutritionTarget.builder().user(targetUser).build());
 
-        // Chỉ số cơ thể / BMR / TDEE: giữ giá trị cũ nếu request không gửi
-        // (VD: HLV chỉ chỉnh macro mà không chạy lại máy tính BMR)
+        // Body metrics / BMR / TDEE: keep existing values if the request omits them
+        // (e.g. a trainer only adjusts macros without re-running the BMR calculator)
         if (request.getGender() != null) target.setGender(upper(request.getGender()));
         if (request.getAge() != null) target.setAge(request.getAge());
         if (request.getHeightCm() != null) target.setHeightCm(request.getHeightCm());
@@ -87,7 +87,7 @@ public class NutritionTargetService {
         if (request.getTdee() != null) target.setTdee(request.getTdee());
         if (request.getWaterMl() != null) target.setWaterMl(request.getWaterMl());
 
-        // Mục tiêu calo & macro: bắt buộc, luôn ghi đè
+        // Calorie & macro targets: required, always overwritten
         target.setTargetCalories(request.getTargetCalories());
         target.setProteinG(request.getProteinG());
         target.setCarbsG(request.getCarbsG());
@@ -111,7 +111,7 @@ public class NutritionTargetService {
         boolean isAdmin = currentRole != null && currentRole.toUpperCase().contains("ADMIN");
 
         if (!isOwner && !isTrainer && !isAdmin) {
-            throw new AccessDeniedException("Không có quyền xem mục tiêu dinh dưỡng của user id: " + targetUserId);
+            throw new AccessDeniedException("No permission to view the nutrition target of user id: " + targetUserId);
         }
     }
 

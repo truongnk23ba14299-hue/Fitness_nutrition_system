@@ -46,9 +46,6 @@ public class SePayPaymentService {
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
-    /**
-     * 1. Create a VietQR payment record (shared across ORDER, ENROLLMENT, POS)
-     */
     @Transactional
     public PaymentInfoResponse createVietQrPayment(User user, String refType, Long refId, BigDecimal amount, User staff) {
         String normalizedRefType = refType.toUpperCase(Locale.ROOT);
@@ -56,7 +53,7 @@ public class SePayPaymentService {
             case "ORDER" -> "FLORD";
             case "ENROLLMENT" -> "FLPKG";
             case "POS" -> "FLPOS";
-            default -> throw new IllegalArgumentException("Invalid reference type: " + refType);
+            default -> throw new IllegalArgumentException("Loại tham chiếu không hợp lệ: " + refType);
         };
 
         String invoicePrefix = switch (normalizedRefType) {
@@ -93,9 +90,7 @@ public class SePayPaymentService {
         return PaymentInfoResponse.from(saved, sepay.getBankName());
     }
 
-    /**
-     * 2. Create an immediately paid record (used for POS CASH or completed COD)
-     */
+    
     @Transactional
     public Payment createImmediatePaidPayment(User user, String refType, Long refId, BigDecimal amount, String method, User staff) {
         String normalizedRefType = refType.toUpperCase(Locale.ROOT);
@@ -129,17 +124,15 @@ public class SePayPaymentService {
         return paymentRepository.save(payment);
     }
 
-    /**
-     * 3. Frontend polling to check payment status (every 3 seconds)
-     */
+    
     @Transactional
     public PaymentInfoResponse getPaymentStatus(String paymentCode, User currentUser) {
         Payment payment = paymentRepository.findByPaymentCode(paymentCode.trim().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found: " + paymentCode));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giao dịch: " + paymentCode));
 
         verifyOwnerOrStaffAdmin(payment, currentUser);
 
-        // Expire immediately if overdue and the scheduler has not run yet
+        // Nếu đã quá hạn mà Scheduler chưa kịp quét thì đánh dấu hết hạn luôn
         if ("PENDING".equals(payment.getStatus())
                 && payment.getExpiresAt() != null
                 && payment.getExpiresAt().isBefore(LocalDateTime.now())) {
@@ -149,19 +142,17 @@ public class SePayPaymentService {
         return PaymentInfoResponse.from(payment, paymentProperties.getSepay().getBankName());
     }
 
-    /**
-     * 4. User / Front desk manually cancels a PENDING QR transaction
-     */
+    
     @Transactional
     public PaymentInfoResponse cancelPayment(String paymentCode, User currentUser) {
         Payment payment = paymentRepository.findByPaymentCodeForUpdate(paymentCode.trim().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found: " + paymentCode));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giao dịch: " + paymentCode));
 
         verifyOwnerOrStaffAdmin(payment, currentUser);
 
         if (!"PENDING".equals(payment.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Only pending payments can be cancelled (current status: " + payment.getStatus() + ")");
+                    "Chỉ có thể hủy giao dịch đang chờ thanh toán (trạng thái hiện tại: " + payment.getStatus() + ")");
         }
 
         payment.setStatus("CANCELLED");
@@ -172,24 +163,24 @@ public class SePayPaymentService {
     }
 
     /**
-     * 5. Receive balance change webhook from SePay.
-     * - Every incoming transfer is logged in bank_transactions (including flagged ones).
-     * - Deduplication is enforced via unique gateway_transaction_id in bank_transactions.
-     * - Locks payment row (SELECT ... FOR UPDATE) so concurrent webhooks cannot both observe PENDING.
-     * - Never throws on flagged transfers -> always returns 200 so SePay does not retry.
+     * 5. Nhận Webhook biến động số dư từ SePay.
+     * - Mọi giao dịch tiền vào đều được ghi vào bank_transactions (kể cả bất thường).
+     * - Chống xử lý trùng bằng unique gateway_transaction_id trong bank_transactions.
+     * - Khóa dòng payment (SELECT ... FOR UPDATE) để 2 webhook đến cùng lúc không cùng thấy PENDING.
+     * - Không bao giờ ném lỗi cho trường hợp bất thường -> luôn trả 200 để SePay không gửi lại.
      */
     @Transactional
     public void handleSePayWebhook(String authorizationHeader, SePayWebhookRequest payload) {
-        // 5.1. Validate API key from header: Authorization: Apikey <KEY>
+        // 5.1. Xác thực API Key từ Header: Authorization: Apikey <KEY>
         validateWebhookApiKey(authorizationHeader);
 
         if (payload == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Webhook payload is empty");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Webhook payload rỗng");
         }
 
-        // 5.2. Only process incoming transfers ("in")
+        // 5.2. Chỉ xử lý giao dịch tiền VÀO ("in")
         if (!"in".equalsIgnoreCase(payload.getTransferType())) {
-            log.info("[SePay Webhook] Ignoring non-incoming transfer: type={}", payload.getTransferType());
+            log.info("[SePay Webhook] Bỏ qua giao dịch không phải tiền vào: type={}", payload.getTransferType());
             return;
         }
 
@@ -205,20 +196,20 @@ public class SePayPaymentService {
     }
 
     /**
-     * 6. Simulate successful reconciliation (dev/local testing only) — goes through the real webhook flow
+     * 6. Giả lập đối soát thành công (chỉ dùng khi dev/test local) — đi qua đúng luồng webhook thật
      */
     @Transactional
     public PaymentInfoResponse simulatePaidForDev(String paymentCode) {
         if (!paymentProperties.isDevSimulateEnabled()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Payment simulation mode is disabled!");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chế độ giả lập thanh toán đang tắt!");
         }
 
         String code = paymentCode.trim().toUpperCase(Locale.ROOT);
         Payment payment = paymentRepository.findByPaymentCode(code)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment transaction not found: " + paymentCode));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giao dịch: " + paymentCode));
 
         if (!"PENDING".equals(payment.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Transaction is not in PENDING status");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giao dịch không ở trạng thái PENDING");
         }
 
         long now = System.currentTimeMillis();
@@ -229,7 +220,7 @@ public class SePayPaymentService {
     }
 
     /**
-     * 7. Used by scheduler to expire overdue payments (locks row so it never overwrites PAID from webhook)
+     * 7. Dùng bởi Scheduler để hết hạn giao dịch quá hạn (khóa dòng để không đè lên trạng thái PAID từ webhook)
      */
     @Transactional
     public void expireSinglePayment(Payment payment) {
@@ -238,37 +229,37 @@ public class SePayPaymentService {
         locked.setStatus("EXPIRED");
         paymentRepository.save(locked);
         cancelSourceRecordAndRestoreResources(locked);
-        log.info("[PaymentScheduler] Automatically expired payment {} ({} #{})",
+        log.info("[PaymentScheduler] Đã tự động hết hạn thanh toán {} ({} #{})",
                 locked.getPaymentCode(), locked.getRefType(), locked.getRefId());
     }
 
     /**
-     * 8. Admin reactivates a membership package for a LATE transfer instead of refunding.
-     * Applies only to ENROLLMENT / POS; product orders have already restored stock and must be refunded.
+     * 8. Admin "Kích hoạt lại" gói tập cho khoản chuyển trễ (LATE) thay vì hoàn tiền.
+     * Chỉ áp dụng cho ENROLLMENT / POS; đơn hàng sản phẩm đã hoàn kho nên chỉ có thể hoàn tiền.
      */
     @Transactional
     public void reactivateLatePayment(BankTransaction tx) {
         if (tx.getPayment() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Transaction is not linked to any payment");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giao dịch không gắn với mã thanh toán nào");
         }
         Payment payment = paymentRepository.findByPaymentCodeForUpdate(tx.getPayment().getPaymentCode())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thanh toán"));
 
         if (!"ENROLLMENT".equals(payment.getRefType()) && !"POS".equals(payment.getRefType())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Only membership packages can be reactivated. Product orders have already restored stock; please issue a refund.");
+                    "Chỉ kích hoạt lại được gói tập. Đơn hàng sản phẩm đã hoàn kho, vui lòng hoàn tiền.");
         }
         if (!"EXPIRED".equals(payment.getStatus()) && !"CANCELLED".equals(payment.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Payment is in status " + payment.getStatus() + " and cannot be reactivated");
+                    "Thanh toán đang ở trạng thái " + payment.getStatus() + ", không thể kích hoạt lại");
         }
 
         PackageEnrollment enrollment = enrollmentRepository.findById(payment.getRefId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Package enrollment not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đăng ký gói tập"));
         if (enrollment.getStatus() != EnrollmentStatus.CANCELLED
                 && enrollment.getStatus() != EnrollmentStatus.PENDING_PAYMENT) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Enrollment is in status " + enrollment.getStatus() + " and cannot be reactivated");
+                    "Gói tập đang ở trạng thái " + enrollment.getStatus() + ", không thể kích hoạt lại");
         }
 
         payment.setStatus("PAID");
@@ -285,7 +276,7 @@ public class SePayPaymentService {
             notify(payment.getUser(), "INFO",
                     "Membership package activated",
                     "Your transfer of " + formatVnd(tx.getAmount()) + " for code " + payment.getPaymentCode()
-                            + " has been recorded. Your membership package is now active.",
+                            + " has been received. Your membership package is now active.",
                     "/client/my-packages");
         }
 
@@ -295,19 +286,19 @@ public class SePayPaymentService {
                 int updated = voucherRepository.incrementUsedCountIfAvailable(v.getId());
                 if (updated == 0) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Voucher code " + v.getCode() + " has reached its usage limit and cannot be reactivated. Please issue a refund.");
+                            "Mã giảm giá " + v.getCode() + " đã hết lượt sử dụng, không thể kích hoạt lại. Vui lòng hoàn tiền.");
                 }
             });
         }
     }
 
-    // ==================== INCOMING TRANSFER PROCESSING ====================
+    // ==================== XỬ LÝ GIAO DỊCH TIỀN VÀO ====================
 
     private void processIncomingTransfer(String gwTxId, String refCode, BigDecimal amount, String codeField,
                                          String contentField, String transactionDate, String rawJson) {
-        // 1. Deduplicate: SePay sent the same transaction again -> skip
+        // 1. Chống xử lý trùng: SePay gửi lại cùng 1 giao dịch -> bỏ qua
         if (gwTxId != null && bankTransactionRepository.findByGatewayTransactionId(gwTxId).isPresent()) {
-            log.info("[SePay Webhook] Transaction {} was already recorded, skipping.", gwTxId);
+            log.info("[SePay Webhook] Giao dịch {} đã được ghi nhận trước đó, bỏ qua.", gwTxId);
             return;
         }
 
@@ -324,14 +315,14 @@ public class SePayPaymentService {
                 .rawPayload(rawJson)
                 .build();
 
-        // 2. No FitLife code in transfer content -> UNMATCHED
+        // 2. Không có mã FitLife trong nội dung -> UNMATCHED
         Optional<Payment> paymentOpt = paymentCode == null
                 ? Optional.empty()
-                : paymentRepository.findByPaymentCodeForUpdate(paymentCode); // row lock
+                : paymentRepository.findByPaymentCodeForUpdate(paymentCode); // khóa dòng
         if (paymentOpt.isEmpty()) {
             setDetected(tx, BankTransaction.UNMATCHED, received);
             bankTransactionRepository.saveAndFlush(tx);
-            log.warn("[SePay Webhook] Unmatched payment code: code={}, content='{}'", paymentCode, contentField);
+            log.warn("[SePay Webhook] Không khớp mã thanh toán: code={}, content='{}'", paymentCode, contentField);
             alertStaff(tx, null);
             return;
         }
@@ -342,13 +333,13 @@ public class SePayPaymentService {
 
         String status = payment.getStatus();
         if ("PAID".equals(status)) {
-            // Already paid -> duplicate transfer
+            // Mã đã thanh toán -> khoản này là chuyển trùng
             setDetected(tx, BankTransaction.DUPLICATE, received);
         } else if (!"PENDING".equals(status)) {
-            // EXPIRED / CANCELLED -> late transfer or transfer after cancellation
+            // EXPIRED / CANCELLED -> chuyển trễ / chuyển sau khi hủy
             setDetected(tx, BankTransaction.LATE, received);
         } else if (received.compareTo(payment.getAmount()) < 0) {
-            // Underpaid: keep order PENDING, record for refund
+            // Chuyển thiếu: giữ đơn ở PENDING, ghi nhận để hoàn tiền
             setDetected(tx, BankTransaction.UNDERPAID, received);
         } else {
             BigDecimal excess = received.subtract(payment.getAmount());
@@ -361,9 +352,9 @@ public class SePayPaymentService {
         bankTransactionRepository.saveAndFlush(tx);
 
         if (tx.needsAction()) {
-            log.warn("[SePay Webhook] Flagged transaction {}: code={}, amount={}, payment status={}",
+            log.warn("[SePay Webhook] Giao dịch bất thường {}: code={}, amount={}, payment status={}",
                     tx.getStatus(), paymentCode, received, status);
-            // Alert Admin/Staff only; do not notify customer
+            // Chỉ báo Admin/Staff xử lý, không gửi thông báo cho khách
             alertStaff(tx, payment);
         }
     }
@@ -379,9 +370,9 @@ public class SePayPaymentService {
         User customer = payment != null ? payment.getUser() : null;
         String who = customer == null ? "unknown"
                 : customer.getFullName() + (customer.getPhone() != null ? " (" + customer.getPhone() + ")" : "");
-        String title = "Transaction requires reconciliation: " + tx.getStatus();
-        String message = "Received " + formatVnd(tx.getAmount()) + " - code " + code + " - customer: " + who
-                + ". Excess/pending amount: " + formatVnd(tx.getRefundAmount()) + ".";
+        String title = "Transaction needs reconciliation: " + tx.getStatus();
+        String message = "Received " + formatVnd(tx.getAmount()) + " — code " + code + " — customer: " + who
+                + ". Excess/outstanding amount: " + formatVnd(tx.getRefundAmount()) + ".";
         for (User staff : userRepository.findByRoleIn(ALERT_ROLES)) {
             boolean isAdmin = staff.getRole() != null && staff.getRole().toUpperCase(Locale.ROOT).contains("ADMIN");
             notify(staff, "URGENT", title, message, isAdmin ? "/admin/reconciliation" : null);
@@ -399,7 +390,7 @@ public class SePayPaymentService {
                 .build());
     }
 
-    // ==================== INTERNAL HELPERS ====================
+    // ==================== HELPER NỘI BỘ ====================
 
     private Payment lockPayment(Payment payment) {
         if (entityManager.contains(payment)) {
@@ -436,7 +427,7 @@ public class SePayPaymentService {
             });
         }
 
-        log.info("[SePay] Confirmed PAID & activated {} #{} (code={})",
+        log.info("[SePay] Đã xác nhận PAID & kích hoạt {} #{} (code={})",
                 payment.getRefType(), payment.getRefId(), payment.getPaymentCode());
     }
 
@@ -444,7 +435,7 @@ public class SePayPaymentService {
         if ("ORDER".equals(payment.getRefType()) && payment.getRefId() != null) {
             orderRepository.findById(payment.getRefId()).ifPresent(order -> {
                 if (order.getOrderStatus() == Order.OrderStatus.PENDING) {
-                    order.cancel(); // Automatically restores product stock
+                    order.cancel(); // Tự động hoàn tồn kho sản phẩm!
                     order.setPaymentStatus(Order.PaymentStatus.UNPAID);
                     orderRepository.save(order);
                     restoreVoucherUsage(order.getVoucherCode());
@@ -470,10 +461,10 @@ public class SePayPaymentService {
     private void validateWebhookApiKey(String authHeader) {
         String expectedKey = paymentProperties.getSepay().getWebhookApiKey();
         if (expectedKey == null || expectedKey.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "SePay Webhook API Key is not configured");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Chưa cấu hình SePay Webhook API Key");
         }
         if (authHeader == null || authHeader.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing Authorization Apikey header");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thiếu Header Authorization Apikey");
         }
 
         String trimmed = authHeader.trim();
@@ -482,7 +473,7 @@ public class SePayPaymentService {
                 : trimmed;
 
         if (!expectedKey.equals(providedKey)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid SePay Webhook API Key");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "SePay Webhook API Key không hợp lệ");
         }
     }
 
@@ -511,21 +502,21 @@ public class SePayPaymentService {
     }
 
     private static String formatVnd(BigDecimal amount) {
-        if (amount == null) return "0 VND";
-        return NumberFormat.getInstance(Locale.US)
-                .format(amount.setScale(0, RoundingMode.HALF_UP)) + " VND";
+        if (amount == null) return "0 ₫";
+        return NumberFormat.getInstance(Locale.forLanguageTag("vi-VN"))
+                .format(amount.setScale(0, RoundingMode.HALF_UP)) + " ₫";
     }
 
     private void verifyOwnerOrStaffAdmin(Payment payment, User currentUser) {
         if (currentUser == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in!");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập!");
         }
         boolean isPrivileged = "ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole())
                 || "ROLE_STAFF".equalsIgnoreCase(currentUser.getRole());
         boolean isOwner = payment.getUser() != null && payment.getUser().getId().equals(currentUser.getId());
 
         if (!isOwner && !isPrivileged) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to access this transaction!");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền thao tác trên giao dịch này!");
         }
     }
 

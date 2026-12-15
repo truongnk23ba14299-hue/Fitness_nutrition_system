@@ -23,7 +23,7 @@ public class ProgressController {
 
     /**
      * API Endpoint: GET /api/progress/my-records
-     * Học viên xem lịch sử chỉ số InBody của mình (dùng vẽ biểu đồ tiến độ)
+     * Client views their InBody record history (used for progress charts)
      */
     @GetMapping("/my-records")
     public ResponseEntity<List<BodyRecordResponse>> getMyRecords(Authentication authentication) {
@@ -33,7 +33,7 @@ public class ProgressController {
 
     /**
      * API Endpoint: POST /api/progress/my-records
-     * Học viên ghi nhận chỉ số cơ thể mới (cân, mỡ, cơ)
+     * Client logs new body metrics (weight, body fat, muscle)
      */
     @PostMapping("/my-records")
     public ResponseEntity<BodyRecordResponse> createMyRecord(
@@ -47,7 +47,7 @@ public class ProgressController {
 
     /**
      * API Endpoint: DELETE /api/progress/my-records/{id}
-     * Học viên xóa bản ghi chỉ số đo InBody bị nhập nhầm
+     * Client deletes an InBody record entered by mistake
      */
     @DeleteMapping("/my-records/{id}")
     public ResponseEntity<Map<String, String>> deleteMyRecord(
@@ -56,6 +56,6 @@ public class ProgressController {
     ) {
         String email = authentication.getName();
         progressService.deleteMyRecord(id, email);
-        return ResponseEntity.ok(Map.of("message", "Đã xóa bản ghi chỉ số InBody thành công"));
+        return ResponseEntity.ok(Map.of("message", "InBody record deleted successfully"));
     }
 }

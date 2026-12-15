@@ -18,7 +18,7 @@ public class TrainerNutritionPlanController {
 
     private final NutritionPlanService nutritionPlanService;
 
-    // POST /api/trainer/nutrition-plans — HLV tạo và giao thực đơn cho học viên
+    // POST /api/trainer/nutrition-plans — trainer creates and assigns a meal plan to a client
     @PostMapping
     public ResponseEntity<NutritionPlanResponse> createPlan(
             Authentication authentication,

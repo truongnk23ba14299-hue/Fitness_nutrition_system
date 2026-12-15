@@ -11,14 +11,14 @@ import java.time.LocalDate;
 public class DiaryEntryRequest {
     private LocalDate entryDate;
 
-    @NotBlank(message = "Loại nhật ký không được để trống (MEAL hoặc WORKOUT)")
+    @NotBlank(message = "Entry type is required (MEAL or WORKOUT)")
     private String entryType;
 
-    @NotBlank(message = "Tiêu đề không được để trống")
+    @NotBlank(message = "Title is required")
     private String title;
 
-    @NotNull(message = "Lượng calo không được để trống")
-    @Min(value = 0, message = "Calo phải lớn hơn hoặc bằng 0")
+    @NotNull(message = "Calories is required")
+    @Min(value = 0, message = "Calories must be greater than or equal to 0")
     private Integer calories;
 
     private String loggedTime;

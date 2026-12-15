@@ -64,7 +64,7 @@ public class NutritionTarget {
 
     @Column(length = 10, nullable = false)
     @Builder.Default
-    private String source = "SELF"; // SELF hoặc TRAINER
+    private String source = "SELF"; // SELF or TRAINER
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "set_by_trainer_id")

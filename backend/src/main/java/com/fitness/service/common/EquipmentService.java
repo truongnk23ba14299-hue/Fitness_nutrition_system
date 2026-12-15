@@ -22,7 +22,7 @@ public class EquipmentService {
     private final EquipmentRepository equipmentRepository;
     private final WorkoutPlanRepository workoutPlanRepository;
 
-    // 1. Lấy danh sách tất cả máy tập (có hỗ trợ lọc theo nhóm cơ)
+    // 1. List all equipment (supports filtering by target muscle)
     public List<EquipmentResponse> getAllEquipments(String targetMuscle) {
         List<Equipment> list;
         if (targetMuscle != null && !targetMuscle.isBlank()) {
@@ -44,10 +44,10 @@ public class EquipmentService {
                 .toList();
     }
 
-    // 2. Xem chi tiết 1 máy tập kèm hướng dẫn bài tập theo ID
+    // 2. Get equipment details with exercise instructions by ID
     public EquipmentDetailResponse getEquipmentById(Long id) {
         Equipment eq = equipmentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thiết bị với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Equipment not found with ID: " + id));
 
         return new EquipmentDetailResponse(
                 eq.getId(),
@@ -61,7 +61,7 @@ public class EquipmentService {
         );
     }
 
-    // 3. Admin: Thêm máy tập mới vào hệ thống
+    // 3. Admin: add new equipment to the system
     @Transactional
     public EquipmentDetailResponse addEquipment(EquipmentRequest request) {
         Equipment equipment = Equipment.builder()
@@ -86,11 +86,11 @@ public class EquipmentService {
                 saved.getCreatedAt()
         );
     }
-    // API sửa máy tập
+    // Update equipment
     @Transactional
     public EquipmentDetailResponse updateEquipment(Long id, EquipmentRequest request) {
         Equipment equipment = equipmentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thiết bị với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Equipment not found with ID: " + id));
         equipment.setName(request.name().trim());
         equipment.setBrand(request.brand());
         equipment.setImageUrl(request.imageUrl());
@@ -101,15 +101,15 @@ public class EquipmentService {
         return mapToDetailResponse(updated);
     }
 
-    // API Xóa máy tập
+    // Delete equipment
     @Transactional
     public void deleteEquipment(Long id) {
         if (!equipmentRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Không tìm thấy thiết bị với ID: " + id);
+            throw new ResourceNotFoundException("Equipment not found with ID: " + id);
         }
         if (workoutPlanRepository.existsExerciseByEquipmentId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Không thể xóa máy tập đang được sử dụng trong giáo án tập luyện.");
+                    "Cannot delete equipment that is used in a workout plan.");
         }
         equipmentRepository.deleteById(id);
     }

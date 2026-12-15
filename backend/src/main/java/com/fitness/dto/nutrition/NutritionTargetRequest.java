@@ -12,8 +12,8 @@ import java.math.BigDecimal;
 
 /**
  * Body cho PUT /api/users/{id}/nutrition-target.
- * Chấp nhận cả tên trường "protein/carbs/fat" (frontend utils/nutritionCalc.toNutritionTarget)
- * lẫn "proteinG/carbsG/fatG" (giống NutritionTargetResponse).
+ * Accepts both field names "protein/carbs/fat" (frontend utils/nutritionCalc.toNutritionTarget)
+ * and "proteinG/carbsG/fatG" (same as NutritionTargetResponse).
  */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -22,8 +22,8 @@ public class NutritionTargetRequest {
     @Size(max = 10)
     private String gender;
 
-    @Min(value = 10, message = "Tuổi phải từ 10 trở lên")
-    @Max(value = 100, message = "Tuổi không được vượt quá 100")
+    @Min(value = 10, message = "Age must be at least 10")
+    @Max(value = 100, message = "Age must not exceed 100")
     private Integer age;
 
     private BigDecimal heightCm;
@@ -40,29 +40,29 @@ public class NutritionTargetRequest {
 
     private Integer tdee;
 
-    @NotNull(message = "Calo mục tiêu không được để trống")
-    @Min(value = 500, message = "Calo mục tiêu phải từ 500 kcal trở lên")
-    @Max(value = 6000, message = "Calo mục tiêu không được vượt quá 6000 kcal")
+    @NotNull(message = "Target calories are required")
+    @Min(value = 500, message = "Target calories must be at least 500 kcal")
+    @Max(value = 6000, message = "Target calories must not exceed 6000 kcal")
     private Integer targetCalories;
 
-    @NotNull(message = "Protein không được để trống")
-    @Min(value = 0, message = "Protein không được âm")
+    @NotNull(message = "Protein is required")
+    @Min(value = 0, message = "Protein must not be negative")
     @JsonAlias("protein")
     private Integer proteinG;
 
-    @NotNull(message = "Carbs không được để trống")
-    @Min(value = 0, message = "Carbs không được âm")
+    @NotNull(message = "Carbs are required")
+    @Min(value = 0, message = "Carbs must not be negative")
     @JsonAlias("carbs")
     private Integer carbsG;
 
-    @NotNull(message = "Fat không được để trống")
-    @Min(value = 0, message = "Fat không được âm")
+    @NotNull(message = "Fat is required")
+    @Min(value = 0, message = "Fat must not be negative")
     @JsonAlias("fat")
     private Integer fatG;
 
-    @Min(value = 0, message = "Lượng nước không được âm")
+    @Min(value = 0, message = "Water intake must not be negative")
     private Integer waterMl;
 
-    @Size(max = 2000, message = "Lời khuyên tối đa 2000 ký tự")
+    @Size(max = 2000, message = "Advice must be at most 2000 characters")
     private String recommendation;
 }

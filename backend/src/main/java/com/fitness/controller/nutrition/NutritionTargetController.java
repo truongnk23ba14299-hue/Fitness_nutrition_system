@@ -35,7 +35,7 @@ public class NutritionTargetController {
         );
     }
 
-    // PUT /api/users/{id}/nutrition-target — chủ tài khoản hoặc HLV phụ trách (ADMIN cũng được phép)
+    // PUT /api/users/{id}/nutrition-target — account owner or the client's assigned trainer (ADMIN also allowed)
     @PutMapping("/{id}/nutrition-target")
     @PreAuthorize("hasAnyRole('CLIENT', 'TRAINER', 'ADMIN')")
     public ResponseEntity<NutritionTargetResponse> updateNutritionTarget(
@@ -55,7 +55,7 @@ public class NutritionTargetController {
         if (name == null || name.isBlank()) {
             return null;
         }
-        // Subject JWT là email hoặc SĐT (VD "0912345678") -> không được parse thành số id
+        // JWT subject is an email or phone number (e.g. "0912345678") -> must not be parsed as a numeric id
         return userRepository.findByLoginId(name)
                 .map(User::getId)
                 .orElse(null);
