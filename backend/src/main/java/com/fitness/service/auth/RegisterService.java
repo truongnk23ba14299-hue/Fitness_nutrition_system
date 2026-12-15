@@ -40,14 +40,14 @@ public class RegisterService {
     @Transactional
     public OtpSentResponse requestRegistrationOtp(RegisterOtpRequest request) {
         if (!request.password().equals(request.confirmPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu xác nhận không khớp!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password confirmation does not match!");
         }
 
         String email = disposableEmailChecker.normalizeAndValidate(request.email());
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng tính năng quên mật khẩu."
+                    "This email is already registered. Please sign in or use Forgot password."
             );
         }
 
@@ -63,7 +63,7 @@ public class RegisterService {
         emailService.sendRegistrationOtp(email, fullName, issued.rawOtp(), emailOtpService.getExpireMinutes());
 
         return new OtpSentResponse(
-                "Mã xác thực 6 số đã được gửi tới email của bạn.",
+                "A 6-digit verification code has been sent to your email.",
                 email,
                 issued.expiresInSeconds(),
                 issued.resendCooldownSeconds()
@@ -86,7 +86,7 @@ public class RegisterService {
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Email này đã được đăng ký. Vui lòng đăng nhập."
+                    "This email is already registered. Please sign in."
             );
         }
 

@@ -26,7 +26,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         // Tìm user bằng Email, Username hoặc SĐT
         return userRepository.findByLoginId(lookup)
                 .orElseThrow(() -> new UsernameNotFoundException(
-                        "Không tìm thấy người dùng với thông tin: " + input
+                        "User not found: " + input
                 ));
     }
 }

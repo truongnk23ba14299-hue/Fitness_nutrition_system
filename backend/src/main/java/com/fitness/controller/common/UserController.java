@@ -54,7 +54,7 @@ public class UserController {
             @Valid @RequestBody ChangePasswordRequest request) {
         String email = authentication.getName();
         userService.changePassword(email, request);
-        return ResponseEntity.ok(Map.of("message", "Đổi mật khẩu thành công!"));
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully!"));
     }
 
     // Thiết lập mật khẩu lần đầu cho tài khoản đăng nhập bằng Google chưa có mật khẩu
@@ -63,6 +63,6 @@ public class UserController {
             Authentication authentication,
             @Valid @RequestBody SetPasswordRequest request) {
         userService.setInitialPassword(authentication.getName(), request);
-        return ResponseEntity.ok(Map.of("message", "Thiết lập mật khẩu thành công!"));
+        return ResponseEntity.ok(Map.of("message", "Password set successfully!"));
     }
 }

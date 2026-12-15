@@ -35,7 +35,7 @@ public class UserService {
     // 1. Xem thông tin cá nhân kèm cờ hasActivePackage
     public UserProfileResponse getProfile(String email) {
         User user = userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found!"));
 
         boolean hasActive = enrollmentRepository.existsByUserIdAndStatus(user.getId(), EnrollmentStatus.ACTIVE);
 
@@ -63,7 +63,7 @@ public class UserService {
     @Transactional
     public UserProfileResponse updateProfile(String email, UpdateProfileRequest request) {
         User user = userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found!"));
 
         user.setFullName(request.fullName().trim());
         applyPhoneChange(user, request.phone());
@@ -114,14 +114,14 @@ public class UserService {
         boolean loginByPhone = user.getEmail() == null || user.getEmail().isBlank();
         if (loginByPhone) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Tài khoản đăng nhập bằng SĐT không thể tự đổi SĐT. Vui lòng liên hệ quầy lễ tân để được hỗ trợ.");
+                    "Phone-registered accounts cannot change their phone number directly. Please contact the front desk.");
         }
         if (next != null) {
             userRepository.findByPhone(next)
                     .filter(other -> !other.getId().equals(user.getId()))
                     .ifPresent(other -> {
                         throw new ResponseStatusException(HttpStatus.CONFLICT,
-                                "Số điện thoại này đã được tài khoản khác sử dụng. Liên hệ quầy lễ tân nếu đây là số của bạn.");
+                                "This phone number is already used by another account. Contact the front desk if it belongs to you.");
                     });
         }
         user.setPhone(next);
@@ -133,27 +133,27 @@ public class UserService {
     @Transactional
     public void changePassword(String email, ChangePasswordRequest request) {
         User user = userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found!"));
 
         // Tài khoản đăng nhập bằng Google chưa có password_hash.
         // Báo lỗi nghiệp vụ rõ ràng thay vì truyền null vào BCrypt gây HTTP 500.
         if (user.getPassword() == null || user.getPassword().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Tài khoản Google chưa có mật khẩu khởi tạo. Vui lòng thiết lập mật khẩu lần đầu."
+                    "Google accounts do not have a password yet. Please set an initial password first."
             );
         }
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không chính xác!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect!");
         }
 
         if (!request.newPassword().equals(request.confirmPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Xác nhận mật khẩu mới không khớp!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password confirmation does not match!");
         }
 
         if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới không được trùng với mật khẩu cũ!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password cannot be the same as the current password!");
         }
 
         user.setPassword(passwordEncoder.encode(request.newPassword()));
@@ -165,16 +165,16 @@ public class UserService {
     @Transactional
     public void setInitialPassword(String loginId, SetPasswordRequest request) {
         User user = userRepository.findByLoginId(loginId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found!"));
 
         if (user.hasPassword()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Tài khoản đã có mật khẩu. Vui lòng sử dụng chức năng đổi mật khẩu."
+                    "Account already has a password. Please use Change password."
             );
         }
         if (!request.newPassword().equals(request.confirmPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Xác nhận mật khẩu mới không khớp!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password confirmation does not match!");
         }
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         user.setMustChangePassword(false);
@@ -213,24 +213,24 @@ public class UserService {
     @Transactional
     public UserManagementResponse updateUserStatus(Long id, UpdateUserStatusRequest request, String actorLoginId) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng với ID: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found with ID: " + id));
 
         if (actorLoginId != null && !actorLoginId.isBlank()) {
             User actor = userRepository.findByLoginId(actorLoginId).orElse(null);
             if (actor != null) {
                 if (actor.getId().equals(user.getId())) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự khóa tài khoản của chính mình!");
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot lock your own account!");
                 }
                 boolean isAdmin = actor.getRole() != null && actor.getRole().toUpperCase().contains("ADMIN");
                 boolean targetIsClient = user.getRole() != null && user.getRole().toUpperCase().contains("CLIENT");
                 if (!isAdmin && !targetIsClient) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Lễ tân chỉ được khóa hoặc mở khóa tài khoản hội viên!");
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Front desk staff can only lock or unlock member accounts!");
                 }
             }
         }
 
         if ("ROLE_ADMIN".equalsIgnoreCase(user.getRole())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể khóa tài khoản Quản trị viên (ADMIN)!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot lock an Administrator (ADMIN) account!");
         }
 
         user.setStatus(request.status().toUpperCase());
@@ -242,7 +242,7 @@ public class UserService {
     @Transactional
     public UserManagementResponse updateUserByAdmin(Long id, AdminUpdateUserRequest request, String actorLoginId) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng với ID: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found with ID: " + id));
 
         User actor = (actorLoginId != null && !actorLoginId.isBlank())
                 ? userRepository.findByLoginId(actorLoginId).orElse(null)
@@ -253,24 +253,24 @@ public class UserService {
             normalizedRole = "ROLE_" + normalizedRole;
         }
         if (!Set.of("ROLE_CLIENT", "ROLE_TRAINER", "ROLE_STAFF", "ROLE_ADMIN").contains(normalizedRole)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vai trò không hợp lệ!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid role!");
         }
 
         String normalizedStatus = request.status().trim().toUpperCase(Locale.ROOT);
         if (!Set.of("ACTIVE", "LOCKED").contains(normalizedStatus)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái chỉ có thể là ACTIVE hoặc LOCKED!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be ACTIVE or LOCKED!");
         }
 
         if (actor != null && actor.getId().equals(user.getId())) {
             if ("LOCKED".equals(normalizedStatus)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự khóa tài khoản của chính mình!");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot lock your own account!");
             }
             if (!"ROLE_ADMIN".equals(normalizedRole)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể tự hạ quyền Admin của chính mình!");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot downgrade your own Admin role!");
             }
         }
         if ("ROLE_ADMIN".equals(normalizedRole) && "LOCKED".equals(normalizedStatus)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể khóa tài khoản Quản trị viên (ADMIN)!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot lock an Administrator (ADMIN) account!");
         }
 
         String nextEmail = (request.email() == null || request.email().isBlank())
@@ -284,28 +284,28 @@ public class UserService {
                 : PhoneNumbers.requireValid(request.phone());
 
         if (nextEmail == null && nextPhone == null && nextUsername == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tài khoản phải có ít nhất Email, Username hoặc Số điện thoại!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account must have at least an email, username, or phone number!");
         }
 
         if (nextEmail != null) {
             userRepository.findByEmailIgnoreCase(nextEmail)
                     .filter(other -> !other.getId().equals(id))
                     .ifPresent(other -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Email này đã được tài khoản khác sử dụng!");
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This email is already in use by another account!");
                     });
         }
         if (nextUsername != null) {
             userRepository.findByUsernameIgnoreCase(nextUsername)
                     .filter(other -> !other.getId().equals(id))
                     .ifPresent(other -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên tài khoản (username) này đã tồn tại!");
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This username already exists!");
                     });
         }
         if (nextPhone != null) {
             userRepository.findByPhone(nextPhone)
                     .filter(other -> !other.getId().equals(id))
                     .ifPresent(other -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Số điện thoại này đã được tài khoản khác sử dụng!");
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This phone number is already used by another account!");
                     });
         }
 
@@ -336,7 +336,7 @@ public class UserService {
         if (request.newPassword() != null && !request.newPassword().isBlank()) {
             String rawPass = request.newPassword().trim();
             if (rawPass.length() < 6) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có ít nhất 6 ký tự!");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters!");
             }
             user.setPassword(passwordEncoder.encode(rawPass));
         }

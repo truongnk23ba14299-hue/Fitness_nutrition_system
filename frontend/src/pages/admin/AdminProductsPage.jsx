@@ -25,7 +25,7 @@ import ImageUpload from '../../components/common/ImageUpload';
 
 const EMPTY_FORM = {
   name: '',
-  category: 'Thực phẩm bổ sung',
+  category: 'Supplements',
   brand: '',
   price: 500000,
   stockQuantity: 20,
@@ -36,7 +36,7 @@ const EMPTY_FORM = {
 
 const toFormData = (p = {}) => ({
   name: p.name || '',
-  category: p.category || 'Thực phẩm bổ sung',
+  category: p.category || 'Supplements',
   brand: p.brand || '',
   price: Number(p.price) || 0,
   stockQuantity: p.stockQuantity ?? 0,
@@ -569,7 +569,7 @@ export const AdminProductsPage = () => {
                         : 'bg-rose-50 text-rose-700'
                     }`}
                   >
-                    Kho: {selectedProduct.stockQuantity || 0}
+                    Stock: {selectedProduct.stockQuantity || 0}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-1.5">

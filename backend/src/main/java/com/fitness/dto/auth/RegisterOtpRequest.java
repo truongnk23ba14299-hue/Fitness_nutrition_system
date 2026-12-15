@@ -5,22 +5,22 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Bước 1 đăng ký: gửi thông tin + nhận mã OTP 6 số về email.
+- Registration Step 1: submit details + receive a 6-digit OTP code via email.
  */
 public record RegisterOtpRequest(
-        @NotBlank(message = "Họ và tên không được để trống")
-        @Size(max = 100, message = "Họ và tên tối đa 100 ký tự")
+        @NotBlank(message = "Full name must not be blank")
+        @Size(max = 100, message = "Full name must not exceed 100 characters")
         String fullName,
 
-        @NotBlank(message = "Email không được để trống")
-        @Email(message = "Email không đúng định dạng")
-        @Size(max = 150, message = "Email tối đa 150 ký tự")
+        @NotBlank(message = "Email must not be blank")
+        @Email(message = "Invalid email format")
+        @Size(max = 150, message = "Email must not exceed 150 characters")
         String email,
 
-        @NotBlank(message = "Mật khẩu không được để trống")
-        @Size(min = 6, max = 100, message = "Mật khẩu từ 6 đến 100 ký tự")
+        @NotBlank(message = "Password must not be blank")
+        @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
         String password,
 
-        @NotBlank(message = "Vui lòng xác nhận lại mật khẩu")
+        @NotBlank(message = "Please confirm your password")
         String confirmPassword
 ) {}

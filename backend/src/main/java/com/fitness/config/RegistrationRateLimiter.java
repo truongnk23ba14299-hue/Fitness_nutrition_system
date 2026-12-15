@@ -74,7 +74,7 @@ public class RegistrationRateLimiter {
             if (attempts.size() >= limit) {
                 long minutes = Math.max(1, Duration.between(now, attempts.peekFirst().plus(WINDOW)).toMinutes() + 1);
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Bạn đã thực hiện quá nhiều yêu cầu. Vui lòng thử lại sau " + minutes + " phút.");
+                        "Too many failed sign-in attempts. Please try again in " + minutes + " minute(s).");
             }
             attempts.addLast(now);
         }

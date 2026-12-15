@@ -36,7 +36,7 @@ public class JwtTokenProvider {
     public void init() {
         byte[] secretBytes = jwtSecret == null ? new byte[0] : jwtSecret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < MIN_SECRET_BYTES) {
-            log.warn("app.jwt.secret ngắn hơn {} bytes ({} bytes), tự sinh khóa ngẫu nhiên tạm thời.",
+            log.warn("app.jwt.secret is shorter than {} bytes ({} bytes), generating temporary random key.",
                     MIN_SECRET_BYTES, secretBytes.length);
             this.signingKey = Jwts.SIG.HS256.key().build();
         } else {
@@ -50,10 +50,10 @@ public class JwtTokenProvider {
                 if (candidate > 0) {
                     parsedExpiration = candidate;
                 } else {
-                    log.warn("app.jwt.expiration-ms ({}) <= 0, dùng mặc định {} ms.", candidate, DEFAULT_EXPIRATION_MS);
+                    log.warn("app.jwt.expiration-ms ({}) <= 0, using default {} ms", candidate, DEFAULT_EXPIRATION_MS);
                 }
             } catch (NumberFormatException ex) {
-                log.warn("app.jwt.expiration-ms ('{}') không hợp lệ, dùng mặc định {} ms.",
+                log.warn("Invalid app.jwt.expiration-ms ('{}'), using default {} ms.",
                         jwtExpirationMsConfig, DEFAULT_EXPIRATION_MS);
             }
         }

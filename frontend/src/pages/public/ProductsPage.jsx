@@ -23,14 +23,14 @@ const FALLBACK_PRODUCT_IMG =
 
 const getCategoryBadgeStyle = (cat = '') => {
   const upper = cat.toUpperCase();
-  if (upper.includes('DỤNG CỤ')) {
+  if (upper.includes('GEAR') || upper.includes('DỤNG CỤ')) {
     return {
       label: 'Training gear',
       badge: 'bg-sky-600 text-white border-sky-400/40',
       strip: 'from-sky-500 via-blue-500 to-zinc-500',
     };
   }
-  if (upper.includes('PHỤ KIỆN')) {
+  if (upper.includes('ACCESSOR') || upper.includes('PHỤ KIỆN')) {
     return {
       label: 'Gym accessories',
       badge: 'bg-ink text-white border-zinc-400/40',
@@ -54,11 +54,11 @@ export const ProductsPage = () => {
   const { addItem } = useCart();
   const { showToast } = useToast();
 
-  const categories = [
+    const categories = [
     { id: 'ALL', label: 'All products' },
-    { id: 'THỰC PHẨM BỔ SUNG', label: 'Supplements' },
-    { id: 'DỤNG CỤ', label: 'Training gear' },
-    { id: 'PHỤ KIỆN', label: 'Accessories' },
+    { id: 'SUPPLEMENTS', label: 'Supplements' },
+    { id: 'GEAR', label: 'Training gear' },
+    { id: 'ACCESSOR', label: 'Accessories' },
   ];
 
   useEffect(() => {

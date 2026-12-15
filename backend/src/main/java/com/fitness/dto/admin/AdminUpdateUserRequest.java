@@ -5,15 +5,15 @@ import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
 
 public record AdminUpdateUserRequest(
-        @NotBlank(message = "Họ tên không được để trống")
+        @NotBlank(message = "Full name must not be blank")
         String fullName,
         String username,
-        @Email(message = "Email không đúng định dạng")
+        @Email(message = "Invalid email format")
         String email,
         String phone,
-        @NotBlank(message = "Vai trò không được để trống")
+        @NotBlank(message = "Role must not be blank")
         String role,
-        @NotBlank(message = "Trạng thái không được để trống")
+        @NotBlank(message = "Status must not be blank")
         String status,
         Boolean phoneVerified,
         String address,

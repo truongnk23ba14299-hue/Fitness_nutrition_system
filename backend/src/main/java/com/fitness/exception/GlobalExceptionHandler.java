@@ -64,7 +64,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.UNAUTHORIZED.value());
-        body.put("message", "Tài khoản của bạn đã bị tạm khóa. Vui lòng liên hệ ban quản trị phòng gym!");
+        body.put("message", "Your account is locked. Please contact gym administration!");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
 
@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.UNAUTHORIZED.value());
-        body.put("message", "Tên đăng nhập/Email/SĐT hoặc mật khẩu không chính xác!");
+        body.put("message", "Invalid username/email/phone or password!");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
     }
 
@@ -86,7 +86,7 @@ public class GlobalExceptionHandler {
         String msg = ex.getConstraintViolations().stream()
                 .findFirst()
                 .map(v -> v.getMessage())
-                .orElse("Dữ liệu đầu vào không hợp lệ");
+                .orElse("Invalid input data");
         body.put("message", msg);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -101,7 +101,7 @@ public class GlobalExceptionHandler {
         String defaultMsg = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(err -> err.getDefaultMessage())
-                .orElse("Dữ liệu đầu vào không hợp lệ");
+                .orElse("Invalid input data");
 
         body.put("message", defaultMsg);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
@@ -113,7 +113,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.FORBIDDEN.value());
-        body.put("message", "Bạn không có quyền truy cập vào chức năng này!");
+        body.put("message", "You do not have permission to access this resource!");
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
@@ -140,7 +140,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("message", "Dữ liệu gửi lên không đúng định dạng JSON");
+        body.put("message", "Malformed JSON request payload");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
@@ -149,7 +149,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("message", "Tham số '" + ex.getName() + "' không đúng định dạng");
+        body.put("message", "Invalid format for parameter '" + ex.getName() + "'");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
@@ -158,7 +158,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("message", "Thiếu tham số bắt buộc: " + ex.getParameterName());
+        body.put("message", "Missing required parameter: " + ex.getParameterName());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
@@ -167,7 +167,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.METHOD_NOT_ALLOWED.value());
-        body.put("message", "Phương thức HTTP không được hỗ trợ cho đường dẫn này");
+        body.put("message", "HTTP method not supported for this endpoint");
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
     }
 
@@ -176,7 +176,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.PAYLOAD_TOO_LARGE.value());
-        body.put("message", "Kích thước tệp tải lên vượt quá giới hạn cho phép (tối đa 10MB)");
+        body.put("message", "Uploaded file exceeds maximum allowed size (10MB)");
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body);
     }
 
@@ -185,7 +185,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.CONFLICT.value());
-        body.put("message", "Thao tác vi phạm ràng buộc dữ liệu hoặc dữ liệu đang được sử dụng");
+        body.put("message", "Operation violates data integrity constraints or record is in use");
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
@@ -194,7 +194,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.NOT_FOUND.value());
-        body.put("message", "Không tìm thấy tài nguyên hoặc đường dẫn API");
+        body.put("message", "Resource or API endpoint not found");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
@@ -204,7 +204,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleAllUncaughtException(Exception ex) {
         // Ghi log chi tiết ra Console của Server để lập trình viên xem và debug
-        log.error(">>> [SECURITY VULN-05 FIX] Đã chặn lỗi hệ thống chưa phân loại: ", ex);
+        log.error(">>> [SECURITY] Unhandled system exception: \"` / `\"An unexpected system error occurred. Please try again later!", ex);
 
         // Chỉ trả về thông điệp chung chung ra JSON cho người dùng bên ngoài, che giấu 100% chi tiết kỹ thuật
         Map<String, Object> body = new LinkedHashMap<>();

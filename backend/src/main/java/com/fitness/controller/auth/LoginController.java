@@ -50,7 +50,7 @@ public class LoginController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để tiếp tục");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please sign in to continue");
         }
         UserResponse response = loginService.getCurrentUser(userDetails.getUsername());
         return ResponseEntity.ok(response);

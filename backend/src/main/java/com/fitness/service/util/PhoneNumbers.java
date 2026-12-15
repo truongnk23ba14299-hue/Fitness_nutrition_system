@@ -42,7 +42,7 @@ public final class PhoneNumbers {
         String normalized = normalize(raw);
         if (!isValidVnMobile(normalized)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Số điện thoại không hợp lệ. Vui lòng nhập số di động Việt Nam 10 số (VD: 0912345678)");
+                    "Invalid phone number. Please enter a 10-digit Vietnamese mobile number (e.g. 0912345678).");
         }
         return normalized;
     }

@@ -11,21 +11,21 @@ import lombok.NoArgsConstructor;
 public class LoginRequest {
 
     /**
-     * Ô nhập liệu hợp nhất: chấp nhận cả Tên đăng nhập (username) lẫn Email.
+- Unified input field: accepts both username and email.
      */
     private String identifier;
 
     /**
-     * Giữ lại trường email cũ để tương thích 100% collection Postman / client cũ.
+- Keeps the legacy email field for 100% compatibility with existing Postman collections / legacy clients.
      */
     private String email;
 
-    @NotBlank(message = "Mật khẩu không được để trống")
+    @NotBlank(message = "Password must not be blank")
     private String password;
 
     /**
-     * Luôn trả về một giá trị thống nhất cho tầng Service:
-     * ưu tiên identifier mới, nếu client cũ chỉ gửi email thì lấy email.
+- Always returns a unified value for the Service layer:
+- prioritizes the new identifier; falls back to email if legacy clients only send email.
      */
     public String getIdentifier() {
         if (identifier != null && !identifier.isBlank()) {

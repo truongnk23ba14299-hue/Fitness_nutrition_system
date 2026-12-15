@@ -68,7 +68,7 @@ public class EmailOtpService {
                 long waitSeconds = Math.max(1, Duration.between(now, nextAllowed).getSeconds() + 1);
                 throw new ResponseStatusException(
                         HttpStatus.TOO_MANY_REQUESTS,
-                        "Vui lòng đợi " + waitSeconds + " giây trước khi yêu cầu gửi lại mã OTP."
+                        "Please wait " + waitSeconds + " second(s) before requesting a new OTP code."
                 );
             }
         }
@@ -78,7 +78,7 @@ public class EmailOtpService {
         if (sentLastHour >= maxResendsPerHour) {
             throw new ResponseStatusException(
                     HttpStatus.TOO_MANY_REQUESTS,
-                    "Bạn đã yêu cầu gửi mã OTP quá nhiều lần. Vui lòng thử lại sau 1 giờ."
+                    "You have requested OTP codes too many times. Please try again in 1 hour."
             );
         }
 
@@ -121,7 +121,7 @@ public class EmailOtpService {
         if (active.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Mã xác thực không tồn tại hoặc đã hết hạn. Vui lòng yêu cầu mã mới."
+                    "Verification code does not exist or has expired. Please request a new code."
             );
         }
 
@@ -131,7 +131,7 @@ public class EmailOtpService {
             tokenRepository.save(token);
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Mã xác thực đã hết hạn. Vui lòng yêu cầu mã mới."
+                    "Verification code has expired. Please request a new code."
             );
         }
 
@@ -144,14 +144,14 @@ public class EmailOtpService {
                 tokenRepository.save(token);
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Bạn đã nhập sai mã quá nhiều lần. Vui lòng yêu cầu mã xác thực mới."
+                        "Too many failed attempts. Please request a new verification code."
                 );
             }
             tokenRepository.save(token);
             int remaining = maxAttempts - nextAttempts;
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Mã xác thực không chính xác (còn " + remaining + " lần thử)."
+                    "Incorrect verification code (" + remaining + " attempt(s) remaining)."
             );
         }
 

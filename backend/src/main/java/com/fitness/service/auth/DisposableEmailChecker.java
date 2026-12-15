@@ -65,19 +65,19 @@ public class DisposableEmailChecker {
 
     public String normalizeBasic(String rawEmail) {
         if (rawEmail == null || rawEmail.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email không được để trống");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
         }
         String normalized = rawEmail.trim().toLowerCase(Locale.ROOT);
         if (normalized.length() > 150
                 || normalized.contains("..")
                 || !EMAIL_PATTERN.matcher(normalized).matches()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email không đúng định dạng");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid email format");
         }
         int atIndex = normalized.indexOf('@');
         String local = normalized.substring(0, atIndex);
         String domain = normalized.substring(atIndex + 1);
         if (local.startsWith(".") || local.endsWith(".") || domain.startsWith(".") || domain.startsWith("-")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email không đúng định dạng");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid email format");
         }
         return normalized;
     }
@@ -88,7 +88,7 @@ public class DisposableEmailChecker {
         if (isDisposableDomain(domain)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Không hỗ trợ email tạm thời/dùng một lần. Vui lòng sử dụng Gmail hoặc email cá nhân thật."
+                    "Temporary/disposable emails are not supported. Please use Gmail or a personal email."
             );
         }
         return normalized;

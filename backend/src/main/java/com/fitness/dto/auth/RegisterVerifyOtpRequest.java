@@ -6,15 +6,15 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Bước 2 đăng ký: xác minh mã OTP 6 số gửi về email để kích hoạt tài khoản.
+- Registration Step 2: verify the 6-digit OTP code sent via email to activate the account.
  */
 public record RegisterVerifyOtpRequest(
-        @NotBlank(message = "Email không được để trống")
-        @Email(message = "Email không đúng định dạng")
-        @Size(max = 150, message = "Email tối đa 150 ký tự")
+        @NotBlank(message = "Email must not be blank")
+        @Email(message = "Invalid email format")
+        @Size(max = 150, message = "Email must not exceed 150 characters")
         String email,
 
-        @NotBlank(message = "Vui lòng nhập mã OTP")
-        @Pattern(regexp = "^\\d{6}$", message = "Mã OTP phải gồm đúng 6 chữ số")
+        @NotBlank(message = "Please enter the OTP code")
+        @Pattern(regexp = "^\\d{6}$", message = "OTP code must consist of exactly 6 digits")
         String otp
 ) {}

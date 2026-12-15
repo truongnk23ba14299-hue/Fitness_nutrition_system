@@ -2,11 +2,11 @@
 # Dùng để cấu hình Gmail SMTP App Password cục bộ mà không commit bí mật lên Git.
 
 # Địa chỉ Gmail dùng để gửi mã OTP cho người đăng ký
-# spring.mail.username=your-gym-sender@gmail.com
+# spring.mail.username=nguyenkhactruong179@gmail.com
 
 # App Password 16 ký tự (tạo tại Google Account -> Security -> 2-Step Verification -> App passwords)
 # KHÔNG dùng mật khẩu đăng nhập Gmail thông thường!
-# spring.mail.password=xxxx xxxx xxxx xxxx
+# spring.mail.password=truong1782
 
 # Địa chỉ hiển thị ở mục From (nên trùng spring.mail.username để tránh bị Gmail đánh dấu spam)
 # app.mail.from=your-gym-sender@gmail.com

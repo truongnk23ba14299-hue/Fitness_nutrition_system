@@ -22,7 +22,7 @@ import java.util.Optional;
 public class PasswordResetService {
 
     private static final String NEUTRAL_RESET_SENT_MSG =
-            "Nếu email đã được đăng ký trong hệ thống, mã xác thực đặt lại mật khẩu đã được gửi.";
+            "If this email is registered in our system, a password reset verification code has been sent.";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -75,19 +75,19 @@ public class PasswordResetService {
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public Map<String, String> resetPassword(ResetPasswordOtpRequest request) {
         if (!request.newPassword().equals(request.confirmPassword())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Xác nhận mật khẩu mới không khớp!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password confirmation does not match!");
         }
 
         String email = disposableEmailChecker.normalizeBasic(request.email());
         emailOtpService.verifyAndConsume(email, EmailOtpPurpose.RESET_PASSWORD, request.otp());
 
         User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản với email này."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account found with this email."));
 
         if (!user.isAccountNonLocked()) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!"
+                    "Your account has been locked. Please contact an administrator!"
             );
         }
 
@@ -99,6 +99,6 @@ public class PasswordResetService {
         }
         userRepository.save(user);
 
-        return Map.of("message", "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.");
+        return Map.of("message", "Password reset successful. You can now sign in with your new password.");
     }
 }

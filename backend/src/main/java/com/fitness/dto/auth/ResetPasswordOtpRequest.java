@@ -6,22 +6,22 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Xác thực OTP và đặt lại mật khẩu mới.
+- Verify OTP and set a new password.
  */
 public record ResetPasswordOtpRequest(
-        @NotBlank(message = "Email không được để trống")
-        @Email(message = "Email không đúng định dạng")
-        @Size(max = 150, message = "Email tối đa 150 ký tự")
+        @NotBlank(message = "Email must not be blank")
+        @Email(message = "Invalid email format")
+        @Size(max = 150, message = "Email must not exceed 150 characters")
         String email,
 
-        @NotBlank(message = "Vui lòng nhập mã OTP")
-        @Pattern(regexp = "^\\d{6}$", message = "Mã OTP phải gồm đúng 6 chữ số")
+        @NotBlank(message = "Please enter the OTP code")
+        @Pattern(regexp = "^\\d{6}$", message = "OTP code must consist of exactly 6 digits")
         String otp,
 
-        @NotBlank(message = "Mật khẩu mới không được để trống")
-        @Size(min = 6, max = 100, message = "Mật khẩu từ 6 đến 100 ký tự")
+        @NotBlank(message = "New password must not be blank")
+        @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
         String newPassword,
 
-        @NotBlank(message = "Vui lòng xác nhận lại mật khẩu mới")
+        @NotBlank(message = "Please confirm your new password")
         String confirmPassword
 ) {}

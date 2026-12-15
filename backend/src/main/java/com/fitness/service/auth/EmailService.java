@@ -49,10 +49,10 @@ public class EmailService {
     }
 
     public void sendRegistrationOtp(String toEmail, String fullName, String otpCode, int expireMinutes) {
-        String subject = "[FitLife] Mã xác thực đăng ký tài khoản: " + otpCode;
+        String subject = "[FitLife] Account registration verification code: " + otpCode;
         String html = buildOtpEmailHtml(
                 fullName,
-                "Xác thực địa chỉ email đăng ký",
+                "Verify your registration email",
                 "Cảm ơn bạn đã đăng ký tài khoản tại FitLife Gym &amp; Nutrition. Vui lòng nhập mã OTP 6 chữ số dưới đây để hoàn tất kích hoạt:",
                 otpCode,
                 expireMinutes
@@ -61,10 +61,10 @@ public class EmailService {
     }
 
     public void sendPasswordResetOtp(String toEmail, String fullName, String otpCode, int expireMinutes) {
-        String subject = "[FitLife] Mã OTP đặt lại mật khẩu: " + otpCode;
+        String subject = "[FitLife] Password reset OTP code:" + otpCode;
         String html = buildOtpEmailHtml(
                 fullName,
-                "Đặt lại mật khẩu tài khoản",
+                "Reset your account password",
                 "Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản FitLife của bạn. Nhập mã OTP 6 chữ số dưới đây để tiếp tục:",
                 otpCode,
                 expireMinutes

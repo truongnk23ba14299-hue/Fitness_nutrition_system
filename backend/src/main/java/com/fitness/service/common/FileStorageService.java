@@ -62,12 +62,12 @@ public class FileStorageService {
         try {
             Files.createDirectories(uploadDir);
         } catch (IOException ex) {
-            throw new RuntimeException("Không thể khởi tạo thư mục lưu trữ file tải lên!", ex);
+            throw new RuntimeException("Could not initialize upload storage directory!", ex);
         }
     }
 
     /**
-     * Kiểm tra host có thuộc CDN ảnh đại diện chính thức của Google hay không (chống SSRF).
+- Checks whether the host belongs to Google's official avatar CDN (prevents SSRF).
      */
     public static boolean isTrustedGoogleAvatarHost(String host) {
         if (host == null || host.isBlank()) {
@@ -81,8 +81,8 @@ public class FileStorageService {
     }
 
     /**
-     * Tải và lưu ảnh đại diện Google về thư mục /uploads/ để hiển thị ổn định,
-     * tránh lỗi chặn hotlink/Referer từ Google CDN; fallback về URL gốc nếu tải thất bại.
+- Downloads and stores the Google avatar into the /uploads/ directory for reliable display,
+- preventing hotlink/Referer blocking from Google CDN; falls back to the original URL if download fails.
      */
     public String storeGoogleAvatar(String googleId, String pictureUrl) {
         if (pictureUrl == null || pictureUrl.isBlank()) {
@@ -94,7 +94,7 @@ public class FileStorageService {
         try {
             uri = URI.create(trimmedUrl);
         } catch (IllegalArgumentException ex) {
-            log.warn("URL ảnh đại diện Google không hợp lệ: {}", ex.getMessage());
+            log.warn("Invalid Google avatar URL: {}", ex.getMessage());
             return trimmedUrl;
         }
 
@@ -124,10 +124,10 @@ public class FileStorageService {
             return "/uploads/" + fileName;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            log.warn("Bị gián đoạn khi tải ảnh đại diện Google cho user {}", safeGoogleId);
+            log.warn("Interrupted while downloading Google avatar for user {}", safeGoogleId);
             return trimmedUrl;
         } catch (IOException | IllegalArgumentException ex) {
-            log.warn("Không thể lưu ảnh đại diện Google cho user {}: {}", safeGoogleId, ex.getMessage());
+            log.warn("Could not save Google avatar for user {}: {}", safeGoogleId, ex.getMessage());
             return trimmedUrl;
         }
     }
@@ -228,7 +228,7 @@ public class FileStorageService {
                 }
             }
         } catch (IOException ex) {
-            log.warn("Không thể dọn ảnh đại diện Google cũ cho user {}: {}", safeGoogleId, ex.getMessage());
+            log.warn("Could not clean up old Google avatars for user {}: {}", safeGoogleId, ex.getMessage());
         }
     }
 
@@ -262,7 +262,7 @@ public class FileStorageService {
 
     public FileUploadResponse storeFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn tệp tin cần tải lên!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a file to upload!");
         }
 
         String originalFilename = StringUtils.cleanPath(file.getOriginalFilename() != null ? file.getOriginalFilename() : "file");
@@ -273,20 +273,20 @@ public class FileStorageService {
         }
 
         if (!ALLOWED_EXTENSIONS.contains(extension)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ chấp nhận tệp hình ảnh (.jpg, .jpeg, .png, .webp, .gif)!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only image files (.jpg, .jpeg, .png, .webp, .gif) are accepted!");
         }
 
-        // Tạo tên tệp độc nhất tránh ghi đè
+        // Generate a unique file name to avoid overwriting
         String uniqueFileName = UUID.randomUUID() + extension;
         Path targetLocation = this.uploadDir.resolve(uniqueFileName);
 
         try {
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể lưu tệp lên máy chủ: " + ex.getMessage());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not save file to server: " + ex.getMessage());
         }
 
-        // Đường dẫn tương đối phục vụ ảnh tĩnh
+        // Relative path for serving static images
         String fileUrl = "/uploads/" + uniqueFileName;
 
         return FileUploadResponse.builder()

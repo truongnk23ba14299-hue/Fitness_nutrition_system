@@ -5,11 +5,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Yêu cầu gửi mã OTP đặt lại mật khẩu về email.
+- Request to send a password reset OTP code to the email address.
  */
 public record ForgotPasswordOtpRequest(
-        @NotBlank(message = "Email không được để trống")
-        @Email(message = "Email không đúng định dạng")
-        @Size(max = 150, message = "Email tối đa 150 ký tự")
+        @NotBlank(message = "Email must not be blank")
+        @Email(message = "Invalid email format")
+        @Size(max = 150, message = "Email must not exceed 150 characters")
         String email
 ) {}

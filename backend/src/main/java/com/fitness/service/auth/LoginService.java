@@ -40,7 +40,7 @@ public class LoginService {
         if (identifier.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Vui lòng nhập số điện thoại, tên đăng nhập hoặc email"
+                    "Please enter your phone number, username, or email"
             );
         }
         if (PhoneNumbers.looksLikePhone(identifier)) {
@@ -56,7 +56,7 @@ public class LoginService {
         if (found != null && found.getPassword() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Tài khoản này đăng ký bằng Google, vui lòng chọn Tiếp tục với Google"
+                    "This account was registered with Google. Please choose Continue with Google."
             );
         }
 
@@ -67,11 +67,11 @@ public class LoginService {
             );
 
         } catch (BadCredentialsException | UsernameNotFoundException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tên đăng nhập/Email hoặc mật khẩu không chính xác");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username/email or password");
         } catch (LockedException | DisabledException e) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account has been locked. Please contact an administrator!");
         } catch (AuthenticationException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Đăng nhập thất bại");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign-in failed");
         }
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -83,7 +83,7 @@ public class LoginService {
     @Transactional
     public LoginResponse processGoogleUser(GoogleUserInfo googleInfo) {
         if (googleInfo == null || isBlank(googleInfo.googleId()) || isBlank(googleInfo.email())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin tài khoản Google không hợp lệ");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid Google account information");
         }
 
         String googleId = googleInfo.googleId().trim();
@@ -98,7 +98,7 @@ public class LoginService {
                 if (!isBlank(user.getGoogleId()) && !googleId.equals(user.getGoogleId())) {
                     throw new ResponseStatusException(
                             HttpStatus.CONFLICT,
-                            "Email này đã được liên kết với một tài khoản Google khác"
+                            "This email is already linked to another Google account"
                     );
                 }
                 user.setGoogleId(googleId);
@@ -141,7 +141,7 @@ public class LoginService {
             if (!email.equalsIgnoreCase(user.getEmail())) {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Google ID đã được liên kết với email khác"
+                        "Google ID is already linked to another email"
                 );
             }
             if (!user.hasVerifiedEmail()) {
@@ -160,7 +160,7 @@ public class LoginService {
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
         if (!user.isAccountNonLocked() || !user.isEnabled()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên!");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account has been locked. Please contact an administrator!");
         }
         String jwt = jwtTokenProvider.generateToken(authentication);
         return new LoginResponse(jwt, "Bearer", UserResponse.fromEntity(user));
@@ -206,7 +206,7 @@ public class LoginService {
     @Transactional(readOnly = true)
     public UserResponse getCurrentUser(String loginId) {
         User user = userRepository.findByLoginId(loginId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng: " + loginId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + loginId));
         return UserResponse.fromEntity(user);
     }
 }
