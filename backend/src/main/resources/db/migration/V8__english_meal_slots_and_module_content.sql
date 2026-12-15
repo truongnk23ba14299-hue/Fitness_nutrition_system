@@ -1,9 +1,11 @@
--- V7: Switch Nutrition, Workout Plan, Equipment, Diary, Body Metrics, Chat & Notification data to English.
+-- V8: English data keys for Nutrition, Workout Plan, Equipment, Diary, Body Metrics, Chat & Notification.
 --
+-- Runs after V7__translate_seed_data_en.sql (which translates the V2 seed rows by id).
 -- 1) Data keys that the frontend matches on (meal slots, meal library categories) are mapped globally,
---    so rows created by users/trainers are converted too.
+--    so rows created by users/trainers after the seed are converted too (V7 only touches seed rows).
 -- 2) Seed content from V2 is translated only when the row still holds the original Vietnamese text
---    (WHERE id = ... AND <column> = '<original>'), so anything edited by an admin/trainer is left alone.
+--    (WHERE id = ... AND <column> = '<original>'). After V7 these updates match nothing; they only
+--    matter for databases where V7 did not translate that row.
 
 -- ====================================================================
 -- 1. DATA KEYS
