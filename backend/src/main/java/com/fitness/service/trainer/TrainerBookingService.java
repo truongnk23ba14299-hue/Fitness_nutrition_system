@@ -180,10 +180,10 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Lịch tập PT đã được xác nhận")
-                    .message("Lịch tập cùng HLV " + saved.getTrainer().getFullName()
+                    .title("PT schedule confirmed")
+                    .message("Your training schedule with trainer " + saved.getTrainer().getFullName()
                             + (!slotInfo.isEmpty() ? " (" + daysInfo + " · " + slotInfo + ")" : "")
-                            + " đã được xác nhận.")
+                            + " has been confirmed.")
                     .link("/client/my-bookings")
                     .build());
         } else if ("REJECTED".equals(status)) {
@@ -191,9 +191,9 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("WARNING")
-                    .title("Yêu cầu đăng ký PT bị từ chối")
-                    .message("Yêu cầu #" + saved.getId() + " với HLV " + saved.getTrainer().getFullName()
-                            + " bị từ chối. Lý do: " + (saved.getRejectReason() != null ? saved.getRejectReason() : "Lịch không phù hợp"))
+                    .title("PT booking request rejected")
+                    .message("Request #" + saved.getId() + " with trainer " + saved.getTrainer().getFullName()
+                            + " was rejected. Reason: " + (saved.getRejectReason() != null ? saved.getRejectReason() : "Schedule not suitable"))
                     .link("/client/my-bookings")
                     .build());
         }
@@ -285,20 +285,20 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Lịch tập PT #" + saved.getId() + " đã được dời lịch")
-                    .message("Lịch tập với HLV " + saved.getTrainer().getFullName()
-                            + " đã chuyển sang " + newScheduleDays + " · " + slotDef.code() + " từ " + newStartDate + ".")
+                    .title("PT booking #" + saved.getId() + " has been rescheduled")
+                    .message("Your training schedule with trainer " + saved.getTrainer().getFullName()
+                            + " has moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
                     .link("/client/my-bookings")
                     .build());
         }
         if (saved.getTrainer() != null && saved.getTrainer().getUser() != null) {
-            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Học viên";
+            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Client";
             notifications.save(Notification.builder()
                     .user(saved.getTrainer().getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Lớp PT #" + saved.getId() + " đã được lễ tân đổi lịch")
-                    .message("Lớp của " + clientName + " đã chuyển sang " + newScheduleDays + " · " + slotDef.code() + " từ " + newStartDate + ".")
+                    .title("PT class #" + saved.getId() + " was rescheduled by reception")
+                    .message(clientName + "'s class has moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
                     .link("/trainer/sessions")
                     .build());
         }
@@ -326,8 +326,8 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Buổi tập PT đã hoàn thành")
-                    .message("Buổi tập cùng HLV " + trainer.getFullName() + " đã hoàn thành. Bạn có thể đánh giá chất lượng buổi tập ngay.")
+                    .title("PT session completed")
+                    .message("Your session with trainer " + trainer.getFullName() + " is complete. You can rate the session now.")
                     .link("/client/my-bookings")
                     .build());
         }

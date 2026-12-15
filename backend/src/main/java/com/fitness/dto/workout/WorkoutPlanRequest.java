@@ -11,10 +11,10 @@ import java.util.List;
 
 @Data
 public class WorkoutPlanRequest {
-    @NotNull(message = "clientId không được để trống")
+    @NotNull(message = "clientId is required")
     private Long clientId;
 
-    @NotBlank(message = "Tiêu đề giáo án không được để trống")
+    @NotBlank(message = "Workout plan title is required")
     private String title;
 
     private String goal;

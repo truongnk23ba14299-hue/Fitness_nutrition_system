@@ -32,7 +32,7 @@ public class NutritionPlanService {
     private final TrainerRelationshipService trainerRelationshipService;
     private final NotificationRepository notificationRepository;
 
-    // GET /api/nutrition-plans/my — học viên xem thực đơn HLV giao (mới nhất trước)
+    // GET /api/nutrition-plans/my — client views meal plans assigned by trainers (newest first)
     @Transactional(readOnly = true)
     public List<NutritionPlanResponse> getMyPlans(String email) {
         User client = getUser(email);
@@ -43,26 +43,26 @@ public class NutritionPlanService {
                 .toList();
     }
 
-    // POST /api/trainer/nutrition-plans — HLV tạo & giao thực đơn cho học viên mình phụ trách
+    // POST /api/trainer/nutrition-plans — trainer creates & assigns a meal plan to one of their clients
     @Transactional
     public NutritionPlanResponse createPlan(String trainerEmail, NutritionPlanRequest request) {
         User trainerUser = getUser(trainerEmail);
         Trainer trainer = trainerRepository.findByUser_Id(trainerUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "Tài khoản chưa có hồ sơ huấn luyện viên"));
+                        "This account has no trainer profile"));
 
         User client = userRepository.findById(request.getClientId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy học viên với id = " + request.getClientId()));
+                        "Client not found with id = " + request.getClientId()));
 
         if (!trainerRelationshipService.isManagedClient(trainer.getId(), client.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Học viên này không thuộc danh sách bạn phụ trách");
+                    "This client is not assigned to you");
         }
 
         String status = normalizeStatus(request.getStatus());
 
-        // Chỉ giữ 1 thực đơn ACTIVE do HLV này giao cho học viên: lưu trữ các thực đơn cũ
+        // Keep only 1 ACTIVE plan from this trainer per client: archive older plans
         if ("ACTIVE".equals(status)) {
             nutritionPlanRepository.findByClient_IdOrderByCreatedAtDescIdDesc(client.getId()).stream()
                     .filter(p -> "ACTIVE".equalsIgnoreCase(p.getStatus()))
@@ -89,8 +89,8 @@ public class NutritionPlanService {
             notificationRepository.save(Notification.builder()
                     .user(client)
                     .type("SYSTEM")
-                    .title("Thực đơn dinh dưỡng mới")
-                    .message("HLV " + trainer.getFullName() + " vừa giao cho bạn thực đơn \"" + saved.getTitle() + "\".")
+                    .title("New nutrition plan")
+                    .message("Trainer " + trainer.getFullName() + " has assigned you the meal plan \"" + saved.getTitle() + "\".")
                     .link("/client/nutrition-plan")
                     .build());
         }
@@ -104,7 +104,7 @@ public class NutritionPlanService {
             meal = mealLibraryRepository.findById(req.getMealId())
                     .filter(m -> !Boolean.FALSE.equals(m.getIsActive()))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                            "Không tìm thấy món ăn trong thư viện với id = " + req.getMealId()));
+                            "Meal not found in library with id = " + req.getMealId()));
         }
 
         String customName = req.getCustomName() == null ? null : req.getCustomName().trim();
@@ -112,7 +112,7 @@ public class NutritionPlanService {
 
         if (meal == null && customName == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Món thứ " + (index + 1) + ": cần chọn món từ thư viện (mealId) hoặc nhập tên món (customName)");
+                    "Item " + (index + 1) + ": select a library meal (mealId) or enter a meal name (customName)");
         }
 
         Integer calories = req.getCalories() != null ? req.getCalories() : (meal != null ? meal.getCalories() : null);
@@ -176,7 +176,7 @@ public class NutritionPlanService {
 
     private User getUser(String email) {
         return userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the current user"));
     }
 
     private static String normalizeStatus(String status) {
@@ -184,7 +184,7 @@ public class NutritionPlanService {
         String s = status.trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_STATUSES.contains(s)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Trạng thái không hợp lệ: " + status + " (chỉ nhận ACTIVE, DRAFT, ARCHIVED)");
+                    "Invalid status: " + status + " (only ACTIVE, DRAFT, ARCHIVED are allowed)");
         }
         return s;
     }

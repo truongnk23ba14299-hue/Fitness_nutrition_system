@@ -46,9 +46,6 @@ public class SePayPaymentService {
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
-    /**
-     * 1. Tạo bản ghi thanh toán VietQR (dùng chung cho ORDER, ENROLLMENT, POS)
-     */
     @Transactional
     public PaymentInfoResponse createVietQrPayment(User user, String refType, Long refId, BigDecimal amount, User staff) {
         String normalizedRefType = refType.toUpperCase(Locale.ROOT);
@@ -93,9 +90,7 @@ public class SePayPaymentService {
         return PaymentInfoResponse.from(saved, sepay.getBankName());
     }
 
-    /**
-     * 2. Tạo bản ghi thanh toán đã thu tiền ngay (dùng cho POS CASH hoặc COD hoàn tất)
-     */
+    
     @Transactional
     public Payment createImmediatePaidPayment(User user, String refType, Long refId, BigDecimal amount, String method, User staff) {
         String normalizedRefType = refType.toUpperCase(Locale.ROOT);
@@ -129,9 +124,7 @@ public class SePayPaymentService {
         return paymentRepository.save(payment);
     }
 
-    /**
-     * 3. Frontend polling kiểm tra trạng thái giao dịch (3 giây/lần)
-     */
+    
     @Transactional
     public PaymentInfoResponse getPaymentStatus(String paymentCode, User currentUser) {
         Payment payment = paymentRepository.findByPaymentCode(paymentCode.trim().toUpperCase(Locale.ROOT))
@@ -149,9 +142,7 @@ public class SePayPaymentService {
         return PaymentInfoResponse.from(payment, paymentProperties.getSepay().getBankName());
     }
 
-    /**
-     * 4. Người dùng / Lễ tân chủ động hủy giao dịch QR đang PENDING
-     */
+    
     @Transactional
     public PaymentInfoResponse cancelPayment(String paymentCode, User currentUser) {
         Payment payment = paymentRepository.findByPaymentCodeForUpdate(paymentCode.trim().toUpperCase(Locale.ROOT))
@@ -283,9 +274,9 @@ public class SePayPaymentService {
 
         if (payment.getUser() != null) {
             notify(payment.getUser(), "INFO",
-                    "Gói tập đã được kích hoạt",
-                    "Khoản chuyển " + formatVnd(tx.getAmount()) + " cho mã " + payment.getPaymentCode()
-                            + " đã được ghi nhận. Gói tập của bạn đã được kích hoạt.",
+                    "Membership package activated",
+                    "Your transfer of " + formatVnd(tx.getAmount()) + " for code " + payment.getPaymentCode()
+                            + " has been received. Your membership package is now active.",
                     "/client/my-packages");
         }
 
@@ -375,13 +366,13 @@ public class SePayPaymentService {
     }
 
     private void alertStaff(BankTransaction tx, Payment payment) {
-        String code = tx.getPaymentCode() != null ? tx.getPaymentCode() : "(không có mã)";
+        String code = tx.getPaymentCode() != null ? tx.getPaymentCode() : "(no code)";
         User customer = payment != null ? payment.getUser() : null;
-        String who = customer == null ? "không xác định"
+        String who = customer == null ? "unknown"
                 : customer.getFullName() + (customer.getPhone() != null ? " (" + customer.getPhone() + ")" : "");
-        String title = "Giao dịch cần đối soát: " + tx.getStatus();
-        String message = "Nhận " + formatVnd(tx.getAmount()) + " — mã " + code + " — khách: " + who
-                + ". Số tiền dư/cần xử lý: " + formatVnd(tx.getRefundAmount()) + ".";
+        String title = "Transaction needs reconciliation: " + tx.getStatus();
+        String message = "Received " + formatVnd(tx.getAmount()) + " — code " + code + " — customer: " + who
+                + ". Excess/outstanding amount: " + formatVnd(tx.getRefundAmount()) + ".";
         for (User staff : userRepository.findByRoleIn(ALERT_ROLES)) {
             boolean isAdmin = staff.getRole() != null && staff.getRole().toUpperCase(Locale.ROOT).contains("ADMIN");
             notify(staff, "URGENT", title, message, isAdmin ? "/admin/reconciliation" : null);

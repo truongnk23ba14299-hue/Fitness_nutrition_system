@@ -18,7 +18,7 @@ public class TrainerWorkoutPlanController {
 
     private final WorkoutPlanService workoutPlanService;
 
-    // GET /api/trainer/workout-plans?clientId= — giáo án HLV đã soạn cho học viên (để xem lại / sửa)
+    // GET /api/trainer/workout-plans?clientId= — plans the trainer has created for a client (to review / edit)
     @GetMapping
     public ResponseEntity<java.util.List<WorkoutPlanResponse>> getPlansForClient(
             Authentication authentication,

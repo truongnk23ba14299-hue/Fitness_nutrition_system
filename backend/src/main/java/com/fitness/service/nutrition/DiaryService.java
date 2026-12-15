@@ -29,7 +29,7 @@ public class DiaryService {
     private final DiaryEntryRepository diaryEntryRepository;
     private final UserRepository userRepository;
 
-    // GET /api/diary?date=yyyy-MM-dd (mặc định hôm nay)
+    // GET /api/diary?date=yyyy-MM-dd (defaults to today)
     @Transactional(readOnly = true)
     public List<DiaryEntryResponse> getDiaryByDate(String email, LocalDate date) {
         User user = getUser(email);
@@ -49,27 +49,27 @@ public class DiaryService {
         String entryType = request.getEntryType().trim().toUpperCase(Locale.ROOT);
 
         if (!entryType.equals("MEAL") && !entryType.equals("WORKOUT")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại nhật ký chỉ được là MEAL hoặc WORKOUT");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Entry type must be MEAL or WORKOUT");
         }
 
         String title = request.getTitle().trim();
         if (title.length() > 200) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tiêu đề tối đa 200 ký tự");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Title must be at most 200 characters");
         }
         if (request.getCalories() > MAX_CALORIES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lượng calo tối đa " + MAX_CALORIES + " kcal cho một mục");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Calories cannot exceed " + MAX_CALORIES + " kcal per entry");
         }
 
         LocalDate entryDate = request.getEntryDate() != null ? request.getEntryDate() : LocalDate.now();
         if (entryDate.isAfter(LocalDate.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không thể ghi nhật ký cho ngày trong tương lai");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot log diary entries for a future date");
         }
 
         String loggedTime = request.getLoggedTime() == null || request.getLoggedTime().isBlank()
                 ? LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
                 : request.getLoggedTime().trim();
         if (!TIME_PATTERN.matcher(loggedTime).matches()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giờ ghi nhận phải có dạng HH:mm");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Entry time must be in HH:mm format");
         }
 
         DiaryEntry entry = DiaryEntry.builder()
@@ -84,17 +84,17 @@ public class DiaryService {
         return toResponse(diaryEntryRepository.save(entry));
     }
 
-    // DELETE /api/diary/{id} — chỉ xóa được nhật ký của chính mình
+    // DELETE /api/diary/{id} — users can only delete their own entries
     @Transactional
     public void deleteDiaryEntry(String email, Long id) {
         User user = getUser(email);
 
         DiaryEntry entry = diaryEntryRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy nhật ký với id = " + id));
+                        "Diary entry not found with id = " + id));
 
         if (!entry.getUser().getId().equals(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xóa nhật ký này");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have permission to delete this diary entry");
         }
 
         diaryEntryRepository.delete(entry);
@@ -102,7 +102,7 @@ public class DiaryService {
 
     private User getUser(String email) {
         return userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the user"));
     }
 
     private DiaryEntryResponse toResponse(DiaryEntry entry) {

@@ -16,7 +16,7 @@ public class MealController {
 
     private final MealService mealService;
 
-    // GET /api/meals?category=Bữa sáng — thư viện món ăn Eat Clean (yêu cầu đăng nhập)
+    // GET /api/meals?category=Breakfast — Eat Clean meal library (login required)
     @GetMapping
     public ResponseEntity<List<MealResponse>> getMeals(@RequestParam(required = false) String category) {
         return ResponseEntity.ok(mealService.getMeals(category));

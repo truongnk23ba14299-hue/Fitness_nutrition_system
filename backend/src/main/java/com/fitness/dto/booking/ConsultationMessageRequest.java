@@ -9,10 +9,9 @@ import lombok.Data;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ConsultationMessageRequest {
 
-    @NotBlank(message = "Nội dung tin nhắn không được để trống")
-    @Size(max = 2000, message = "Tin nhắn tối đa 2000 ký tự")
+    @NotBlank(message = "Message content must not be blank")
+    @Size(max = 2000, message = "Message must be at most 2000 characters")
     private String content;
 
-    // Chỉ dùng khi HỌC VIÊN gửi và đang tập với nhiều HLV; bỏ trống = HLV phụ trách gần nhất
     private Long trainerId;
 }

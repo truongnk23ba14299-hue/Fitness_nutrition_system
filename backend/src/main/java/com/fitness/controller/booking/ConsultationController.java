@@ -22,19 +22,19 @@ public class ConsultationController {
 
     private final ConsultationService consultationService;
 
-    // GET /api/consultations/my-trainers — danh sách HLV đang phụ trách học viên để nhắn tin tư vấn
+    // GET /api/consultations/my-trainers — trainers currently assigned to the client for consultation messaging
     @GetMapping("/my-trainers")
     public ResponseEntity<List<ConsultationTrainerResponse>> getMyTrainers(Authentication authentication) {
         return ResponseEntity.ok(consultationService.getMyTrainers(authentication.getName()));
     }
 
-    // GET /api/consultations/unread-summary — đếm tin nhắn chưa đọc & tin cuối của từng hội thoại
+    // GET /api/consultations/unread-summary — unread message count & last message per conversation
     @GetMapping("/unread-summary")
     public ResponseEntity<List<ConsultationSummaryResponse>> getUnreadSummary(Authentication authentication) {
         return ResponseEntity.ok(consultationService.getUnreadSummary(authentication.getName()));
     }
 
-    // GET /api/consultations/{clientId}/messages?trainerId= — đọc tin nhắn tư vấn dinh dưỡng
+    // GET /api/consultations/{clientId}/messages?trainerId= — read nutrition consultation messages
     @GetMapping("/{clientId}/messages")
     public ResponseEntity<List<ConsultationMessageResponse>> getMessages(
             Authentication authentication,
@@ -44,7 +44,7 @@ public class ConsultationController {
         return ResponseEntity.ok(consultationService.getMessages(authentication.getName(), clientId, trainerId));
     }
 
-    // POST /api/consultations/{clientId}/messages — gửi tin nhắn tư vấn 2 chiều
+    // POST /api/consultations/{clientId}/messages — send a two-way consultation message
     @PostMapping("/{clientId}/messages")
     public ResponseEntity<ConsultationMessageResponse> sendMessage(
             Authentication authentication,

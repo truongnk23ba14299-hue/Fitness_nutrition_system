@@ -21,7 +21,7 @@ public class MealLibraryItem {
     private String name;
 
     @Column(nullable = false, length = 30)
-    private String category; // Bữa sáng, Bữa trưa, Bữa tối, Ăn nhẹ
+    private String category; // Breakfast, Lunch, Dinner, Snack
 
     @Column(nullable = false)
     private Integer calories;
@@ -36,7 +36,7 @@ public class MealLibraryItem {
     private BigDecimal fatG;
 
     @Column(length = 60)
-    private String serving; // VD: 1 bát, 200g ức gà
+    private String serving; // e.g. 1 bowl, 200g chicken breast
 
     @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;

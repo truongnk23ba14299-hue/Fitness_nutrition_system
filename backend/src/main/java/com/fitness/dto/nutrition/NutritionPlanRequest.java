@@ -14,19 +14,19 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class NutritionPlanRequest {
 
-    @NotNull(message = "Vui lòng chọn học viên (clientId)")
+    @NotNull(message = "Please select a client (clientId)")
     private Long clientId;
 
-    @NotBlank(message = "Tên thực đơn không được để trống")
-    @Size(max = 150, message = "Tên thực đơn tối đa 150 ký tự")
+    @NotBlank(message = "Meal plan title is required")
+    @Size(max = 150, message = "Meal plan title must be at most 150 characters")
     private String title;
 
-    @Size(max = 30, message = "Mục tiêu tối đa 30 ký tự")
+    @Size(max = 30, message = "Goal must be at most 30 characters")
     private String goal;
 
-    private String status; // ACTIVE (mặc định) | DRAFT | ARCHIVED
+    private String status; 
 
-    @NotEmpty(message = "Thực đơn phải có ít nhất 1 món")
+    @NotEmpty(message = "Meal plan must have at least 1 item")
     @Valid
     private List<NutritionPlanItemRequest> items;
 }

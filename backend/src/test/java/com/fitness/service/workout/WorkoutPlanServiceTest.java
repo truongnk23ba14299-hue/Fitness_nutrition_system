@@ -61,15 +61,15 @@ class WorkoutPlanServiceTest {
         return Trainer.builder()
                 .id(id)
                 .user(user)
-                .fullName(user != null ? user.getFullName() : "HLV")
+                .fullName(user != null ? user.getFullName() : "Trainer")
                 .build();
     }
 
     private static WorkoutPlanDayRequest day(int dayIndex) {
         WorkoutPlanDayRequest d = new WorkoutPlanDayRequest();
         d.setDayIndex(dayIndex);
-        d.setTitle("Buổi " + dayIndex);
-        d.setFocus("Ngực");
+        d.setTitle("Session " + dayIndex);
+        d.setFocus("Chest");
         return d;
     }
 
@@ -88,45 +88,45 @@ class WorkoutPlanServiceTest {
     @Test
     @DisplayName("WKP-01 createPlan_duplicateDayIndex_rejected")
     void createPlan_duplicateDayIndex_rejected() {
-        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        User trainerUser = user(2L, "Trainer An", "ROLE_TRAINER");
         Trainer trainer = trainer(10L, trainerUser);
-        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+        User client = user(1L, "Client Binh", "ROLE_CLIENT");
 
         when(userRepository.findByLoginId("trainer@fit.vn")).thenReturn(Optional.of(trainerUser));
         when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(trainer));
         when(userRepository.findById(1L)).thenReturn(Optional.of(client));
         when(trainerRelationshipService.isManagedClient(10L, 1L)).thenReturn(true);
 
-        // Hai ngày trùng dayIndex=1 → vi phạm ràng buộc duy nhất (plan_id, day_index)
-        WorkoutPlanRequest req = request(1L, "Giáo án tuần 1", List.of(day(1), day(1)));
+        // Two days with dayIndex=1 -> violates unique constraint (plan_id, day_index)
+        WorkoutPlanRequest req = request(1L, "Week 1 plan", List.of(day(1), day(1)));
 
         assertThatThrownBy(() -> workoutPlanService.createPlan("trainer@fit.vn", req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Trùng ngày tập");
+                .hasMessageContaining("Duplicate training day");
         verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
     }
 
     @Test
     @DisplayName("WKP-02 createPlan_notManagedClient_403")
     void createPlan_notManagedClient_403() {
-        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        User trainerUser = user(2L, "Trainer An", "ROLE_TRAINER");
         Trainer trainer = trainer(10L, trainerUser);
-        User client = user(5L, "Học viên lạ", "ROLE_CLIENT");
+        User client = user(5L, "Unknown client", "ROLE_CLIENT");
 
         when(userRepository.findByLoginId("trainer@fit.vn")).thenReturn(Optional.of(trainerUser));
         when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(trainer));
         when(userRepository.findById(5L)).thenReturn(Optional.of(client));
         when(trainerRelationshipService.isManagedClient(10L, 5L)).thenReturn(false);
 
-        WorkoutPlanRequest req = request(5L, "Giáo án", List.of(day(1)));
+        WorkoutPlanRequest req = request(5L, "Workout plan", List.of(day(1)));
 
         assertThatThrownBy(() -> workoutPlanService.createPlan("trainer@fit.vn", req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("không thuộc danh sách bạn phụ trách");
+                .hasMessageContaining("is not assigned to you");
         verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
     }
 
@@ -136,22 +136,22 @@ class WorkoutPlanServiceTest {
     @Test
     @DisplayName("WKP-03 getPlanById_otherClient_403or404")
     void getPlanById_otherClient_forbidden() {
-        User otherClient = user(5L, "Người lạ", "ROLE_CLIENT");
-        User owner = user(1L, "Chủ giáo án", "ROLE_CLIENT");
-        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        User otherClient = user(5L, "Stranger", "ROLE_CLIENT");
+        User owner = user(1L, "Plan owner", "ROLE_CLIENT");
+        User trainerUser = user(2L, "Trainer An", "ROLE_TRAINER");
 
         WorkoutPlan plan = WorkoutPlan.builder()
                 .id(99L)
                 .client(owner)
                 .trainer(trainer(10L, trainerUser))
-                .title("Giáo án của người khác")
+                .title("Someone else's plan")
                 .status("ACTIVE")
                 .build();
 
         when(userRepository.findByLoginId("other@fit.vn")).thenReturn(Optional.of(otherClient));
         when(workoutPlanRepository.findById(99L)).thenReturn(Optional.of(plan));
 
-        // Không phải chủ sở hữu, không phải HLV phụ trách, không phải ADMIN → 403
+        // Not the owner, not the assigned trainer, not ADMIN -> 403
         assertThatThrownBy(() -> workoutPlanService.getPlanById("other@fit.vn", 99L))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
@@ -164,15 +164,15 @@ class WorkoutPlanServiceTest {
     @Test
     @DisplayName("WKP-04 updatePlan_otherTrainer_403")
     void updatePlan_otherTrainer_forbidden() {
-        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        User trainerUser = user(2L, "Trainer An", "ROLE_TRAINER");
         Trainer currentTrainer = trainer(10L, trainerUser);
-        Trainer otherTrainer = trainer(99L, user(3L, "HLV Khác", "ROLE_TRAINER"));
+        Trainer otherTrainer = trainer(99L, user(3L, "Other trainer", "ROLE_TRAINER"));
 
         WorkoutPlan plan = WorkoutPlan.builder()
                 .id(99L)
-                .client(user(1L, "Học viên Bình", "ROLE_CLIENT"))
+                .client(user(1L, "Client Binh", "ROLE_CLIENT"))
                 .trainer(otherTrainer)
-                .title("Giáo án của HLV khác")
+                .title("Another trainer's plan")
                 .status("ACTIVE")
                 .build();
 
@@ -180,13 +180,13 @@ class WorkoutPlanServiceTest {
         when(workoutPlanRepository.findById(99L)).thenReturn(Optional.of(plan));
         when(trainerRepository.findByUser_Id(2L)).thenReturn(Optional.of(currentTrainer));
 
-        WorkoutPlanRequest req = request(1L, "Sửa giáo án", List.of(day(1)));
+        WorkoutPlanRequest req = request(1L, "Edit plan", List.of(day(1)));
 
         assertThatThrownBy(() -> workoutPlanService.updatePlan("trainer@fit.vn", 99L, req))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("chỉ được sửa giáo án do mình tạo");
+                .hasMessageContaining("can only edit workout plans you created");
         verify(workoutPlanRepository, never()).save(any(WorkoutPlan.class));
     }
 
@@ -196,15 +196,15 @@ class WorkoutPlanServiceTest {
     @Test
     @DisplayName("WKP-05 getPlansForClient_trainerManaged_ok")
     void getPlansForClient_trainerManaged_ok() {
-        User trainerUser = user(2L, "HLV An", "ROLE_TRAINER");
+        User trainerUser = user(2L, "Trainer An", "ROLE_TRAINER");
         Trainer trainer = trainer(10L, trainerUser);
-        User client = user(1L, "Học viên Bình", "ROLE_CLIENT");
+        User client = user(1L, "Client Binh", "ROLE_CLIENT");
 
         WorkoutPlan plan = WorkoutPlan.builder()
                 .id(50L)
                 .client(client)
                 .trainer(trainer)
-                .title("Giáo án tuần 1")
+                .title("Week 1 plan")
                 .status("ACTIVE")
                 .createdAt(LocalDateTime.now())
                 .build();
@@ -219,7 +219,7 @@ class WorkoutPlanServiceTest {
         List<WorkoutPlanResponse> result = workoutPlanService.getPlansForClient("trainer@fit.vn", 1L);
 
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getTitle()).isEqualTo("Giáo án tuần 1");
+        assertThat(result.get(0).getTitle()).isEqualTo("Week 1 plan");
         assertThat(result.get(0).getClientId()).isEqualTo(1L);
         assertThat(result.get(0).getTrainerId()).isEqualTo(10L);
         verify(workoutPlanRepository, never()).findByClient_IdOrderByCreatedAtDescIdDesc(anyLong());

@@ -11,9 +11,9 @@ import java.util.List;
 
 @Data
 public class WorkoutPlanDayRequest {
-    @NotNull(message = "dayIndex không được để trống (1-7)")
-    @Min(value = 1, message = "dayIndex phải từ 1 đến 7")
-    @Max(value = 7, message = "dayIndex phải từ 1 đến 7")
+    @NotNull(message = "dayIndex is required (1-7)")
+    @Min(value = 1, message = "dayIndex must be between 1 and 7")
+    @Max(value = 7, message = "dayIndex must be between 1 and 7")
     private Integer dayIndex;
 
     private String title;
