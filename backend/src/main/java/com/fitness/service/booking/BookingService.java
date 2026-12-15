@@ -1,4 +1,3 @@
-
 package com.fitness.service.booking;
 
 import com.fitness.dto.booking.BookPtRequest;
@@ -60,7 +59,7 @@ public class BookingService {
         this.packageEnrollmentRepository = packageEnrollmentRepository;
     }
 
-    // Đặt khóa/lịch PT (luôn ở trạng thái PENDING chờ Lễ tân hoặc PT xác nhận)
+    // Book a PT course/schedule (always created in PENDING status awaiting Receptionist or PT confirmation)
     @Transactional
     public BookPtResponse createPtBooking(BookPtRequest request) {
         return createPtBooking(request, null);
@@ -73,61 +72,61 @@ public class BookingService {
 
         User user = resolveUser(request, currentUserEmail);
 
-        // Khóa dòng Trainer trong transaction để tuần tự hóa kiểm tra maxClasses & trùng lịch
+        // Lock Trainer row in transaction to serialize maxClasses & schedule overlap checks
         Trainer trainer = trainerRepository.findByIdForUpdate(request.trainerId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy huấn luyện viên"));
+                        "Trainer not found"));
 
         if (!Boolean.TRUE.equals(trainer.getIsActive())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Huấn luyện viên hiện không hoạt động");
+                    "Trainer is currently inactive");
         }
 
-        // 1. Chuẩn hóa khung giờ cố định 90 phút & lịch học theo tuần
+        // 1. Normalize fixed 90-minute time slot & weekly schedule
         PtScheduleSlots.SlotDef slotDef;
         if (request.timeSlot() != null && !request.timeSlot().isBlank()) {
             slotDef = PtScheduleSlots.findByCode(request.timeSlot());
             if (slotDef == null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Khung giờ không hợp lệ. Vui lòng chọn 1 trong 6 khung giờ cố định (90 phút).");
+                        "Invalid time slot. Please select 1 of the 6 fixed time slots (90 minutes).");
             }
         } else if (request.bookingDateTime() != null) {
             slotDef = PtScheduleSlots.matchByStartTime(request.bookingDateTime().toLocalTime());
             if (slotDef == null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Khung giờ không thuộc 6 khung giờ cố định 90 phút của phòng tập.");
+                        "Time slot does not belong to the gym's 6 fixed 90-minute time slots.");
             }
         } else {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Vui lòng chọn khung giờ tập cố định");
+                    "Please select a fixed workout time slot");
         }
 
         LocalDate startDate = request.startDate() != null
                 ? request.startDate()
                 : (request.bookingDateTime() != null ? request.bookingDateTime().toLocalDate() : null);
         if (startDate == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng chọn ngày bắt đầu khóa tập");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a start date for the training course");
         }
 
         LocalDateTime exactSlot = startDate.atTime(slotDef.startTime());
         if (!exactSlot.isAfter(LocalDateTime.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời gian bắt đầu khóa tập phải ở tương lai");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Course start time must be in the future");
         }
 
         String scheduleDays = PtScheduleSlots.normalizeScheduleDays(request.scheduleDays());
         if (scheduleDays == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lịch học theo tuần không hợp lệ");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid weekly schedule");
         }
 
         int durationWeeks = request.durationWeeks() != null ? request.durationWeeks() : 4;
         LocalDate endDate = startDate.plusWeeks(durationWeeks);
 
-        // 2. Giới hạn số lớp tối đa mà PT được nhận
+        // 2. Limit maximum number of classes a PT can accept
         int maxClasses = (trainer.getMaxClasses() != null && trainer.getMaxClasses() > 0)
                 ? trainer.getMaxClasses()
                 : 5;
@@ -137,11 +136,11 @@ public class BookingService {
         if (activeClasses.size() >= maxClasses) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Huấn luyện viên " + trainer.getFullName() + " đã nhận đủ "
-                            + maxClasses + "/" + maxClasses + " lớp. Vui lòng chọn huấn luyện viên khác.");
+                    "Trainer " + trainer.getFullName() + " has reached the maximum of "
+                            + maxClasses + "/" + maxClasses + " classes. Please choose another trainer.");
         }
 
-        // 3. Kiểm tra trùng khung giờ cố định + lịch ngày trong tuần với các lớp hiện tại của PT
+        // 3. Check for fixed time slot + weekly days overlap with the PT's current classes
         for (Booking existing : activeClasses) {
             String existingSlot = existing.getTimeSlot();
             if (existingSlot == null && existing.getBookingDateTime() != null) {
@@ -154,12 +153,12 @@ public class BookingService {
                 if (dateOverlaps && PtScheduleSlots.daysOverlap(scheduleDays, existingDays)) {
                     throw new ResponseStatusException(
                             HttpStatus.CONFLICT,
-                            "Khung giờ " + slotDef.code() + " (" + scheduleDays + ") đã có lớp khác của HLV. Vui lòng chọn khung giờ hoặc lịch tuần khác.");
+                            "Time slot " + slotDef.code() + " (" + scheduleDays + ") already has another class with this trainer. Please choose a different time slot or weekly schedule.");
                 }
             }
         }
 
-        // 3b. Chặn học viên tự đặt trùng khung giờ + lịch tuần với lớp PT khác của chính mình
+        // 3b. Prevent member from self-booking an overlapping time slot + weekly schedule with their own other PT class
         List<Booking> clientActiveClasses = bookingRepository
                 .findByUser_IdAndStatusInOrderByBookingDateTimeDesc(user.getId(), ACTIVE_STATUSES);
         for (Booking existing : clientActiveClasses) {
@@ -174,8 +173,8 @@ public class BookingService {
                 if (dateOverlaps && PtScheduleSlots.daysOverlap(scheduleDays, existingDays)) {
                     throw new ResponseStatusException(
                             HttpStatus.CONFLICT,
-                            "Bạn đã có lịch tập khác vào khung giờ " + slotDef.code()
-                                    + " (" + scheduleDays + "). Vui lòng chọn khung giờ hoặc lịch tuần khác.");
+                            "You already have another workout scheduled at time slot " + slotDef.code()
+                                    + " (" + scheduleDays + "). Please choose a different time slot or weekly schedule.");
                 }
             }
         }
@@ -187,10 +186,10 @@ public class BookingService {
         if (slotBlocked) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Khung giờ này HLV đã khóa lịch. Vui lòng chọn giờ khác");
+                    "The trainer has blocked this time slot. Please choose another time");
         }
 
-        // Liên kết hợp đồng gói tập ACTIVE nếu hội viên có gói kèm PT này (không bắt buộc)
+        // Link ACTIVE package enrollment if the member has a package with this PT (optional)
         PackageEnrollment linkedEnrollment = packageEnrollmentRepository
                 .findByUserIdOrderByCreatedAtDesc(user.getId()).stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
@@ -209,7 +208,7 @@ public class BookingService {
         booking.setEndDate(endDate);
         booking.setEnrollment(linkedEnrollment);
         booking.setNote(request.note());
-        // Luôn tạo ở trạng thái PENDING — bắt buộc qua xác nhận của Lễ tân hoặc PT
+        // Always create in PENDING status — requires confirmation from Receptionist or PT
         booking.setStatus("PENDING");
 
         Booking saved = bookingRepository.save(booking);
@@ -218,10 +217,10 @@ public class BookingService {
     }
 
     private void notifyApproversOnNewRequest(Booking booking, User client, Trainer trainer) {
-        String title = "Yêu cầu đăng ký PT mới (#" + booking.getId() + ")";
-        String message = "Học viên " + client.getFullName() + " đăng ký khóa "
-                + booking.getDurationWeeks() + " tuần (" + booking.getScheduleDays() + " · " + booking.getTimeSlot()
-                + ") với HLV " + trainer.getFullName() + ". Đang chờ xác nhận.";
+        String title = "New PT booking request (#" + booking.getId() + ")";
+        String message = "Member " + client.getFullName() + " requested a "
+                + booking.getDurationWeeks() + "-week course (" + booking.getScheduleDays() + " · " + booking.getTimeSlot()
+                + ") with Trainer " + trainer.getFullName() + ". Awaiting confirmation.";
         if (trainer.getUser() != null) {
             notificationRepository.save(Notification.builder()
                     .user(trainer.getUser())
@@ -244,7 +243,7 @@ public class BookingService {
         }
     }
 
-    // Học viên xem lịch của mình
+    // Member views their own schedule
     @Transactional(readOnly = true)
     public List<BookingResponse> getMyBookings(
             String currentUserEmail) {
@@ -252,13 +251,13 @@ public class BookingService {
         if (currentUserEmail == null || currentUserEmail.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Người dùng chưa đăng nhập");
+                    "User is not logged in");
         }
 
         User user = userRepository.findByLoginId(currentUserEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy thông tin người dùng"));
+                        "User information not found"));
 
         List<Booking> bookings =
                 bookingRepository.findByUserIdWithDetails(user.getId());
@@ -268,7 +267,7 @@ public class BookingService {
                 .toList();
     }
 
-    // Hủy lịch hẹn
+    // Cancel booking
     @Transactional
     public BookingResponse cancelBooking(
             Long bookingId,
@@ -277,18 +276,18 @@ public class BookingService {
         if (currentUserEmail == null || currentUserEmail.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Người dùng chưa đăng nhập");
+                    "User is not logged in");
         }
 
         Booking booking = bookingRepository.findByIdWithDetails(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy lịch đặt với ID: " + bookingId));
+                        "Booking not found with ID: " + bookingId));
 
         User authUser = userRepository.findByLoginId(currentUserEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy thông tin người dùng"));
+                        "User information not found"));
 
         boolean isOwner = booking.getUser() != null
                 && booking.getUser().getId().equals(authUser.getId());
@@ -300,30 +299,30 @@ public class BookingService {
         if (!isOwner && !isStaff) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Bạn không có quyền hủy lịch hẹn này");
+                    "You do not have permission to cancel this booking");
         }
 
         if ("CANCELLED".equalsIgnoreCase(booking.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Lịch hẹn này đã được hủy trước đó");
+                    "This booking has already been cancelled");
         }
 
         if ("REJECTED".equalsIgnoreCase(booking.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Yêu cầu này đã bị từ chối trước đó");
+                    "This request has already been rejected");
         }
 
         if ("COMPLETED".equalsIgnoreCase(booking.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Không thể hủy lịch hẹn đã hoàn thành");
+                    "Cannot cancel a completed booking");
         }
 
         String previousStatus = booking.getStatus() != null ? booking.getStatus().toUpperCase(Locale.ROOT) : "";
 
-        // Cho phép học viên rút yêu cầu PENDING bất cứ lúc nào; chỉ giới hạn hủy trước giờ với lịch đã CONFIRMED
+        // Allow members to withdraw PENDING requests at any time; only enforce advance cancellation limit for CONFIRMED bookings
         if (!isStaff && "CONFIRMED".equals(previousStatus) && booking.getBookingDateTime() != null) {
             int limitHours = systemSettingRepository.findBySettingKey("cancel_hours_limit")
                     .map(SystemSetting::getSettingValue)
@@ -338,7 +337,7 @@ public class BookingService {
             if (limitHours > 0 && booking.getBookingDateTime().isBefore(LocalDateTime.now().plusHours(limitHours))) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Chỉ được hủy lịch hẹn đã xác nhận trước giờ tập tối thiểu " + limitHours + " giờ");
+                        "Confirmed bookings can only be cancelled at least " + limitHours + " hours before the session");
             }
         }
 
@@ -348,21 +347,21 @@ public class BookingService {
         if ("CONFIRMED".equals(previousStatus)
                 && saved.getTrainer() != null
                 && saved.getTrainer().getUser() != null) {
-            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Học viên";
+            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Member";
             String slotInfo = saved.getTimeSlot() != null ? " (" + saved.getTimeSlot() + ")" : "";
             notificationRepository.save(Notification.builder()
                     .user(saved.getTrainer().getUser())
                     .type("BOOKING")
                     .severity("WARNING")
-                    .title("Học viên đã hủy lớp PT #" + saved.getId())
-                    .message(clientName + " đã hủy lịch khóa tập #" + saved.getId() + slotInfo + ".")
+                    .title("Member cancelled PT class #" + saved.getId())
+                    .message(clientName + " cancelled training course #" + saved.getId() + slotInfo + ".")
                     .link("/trainer/sessions")
                     .build());
         }
         return BookingResponse.fromEntity(saved);
     }
 
-    // Admin xem và lọc toàn bộ lịch đặt PT
+    // Admin views and filters all PT bookings
     @Transactional(readOnly = true)
     public List<BookingResponse> getAdminBookings(
             String status,
@@ -374,13 +373,13 @@ public class BookingService {
         if (currentUserEmail == null || currentUserEmail.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Người dùng chưa đăng nhập");
+                    "User is not logged in");
         }
 
         User authUser = userRepository.findByLoginId(currentUserEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy thông tin người dùng"));
+                        "User information not found"));
 
         boolean isStaff = authUser.getRole() != null &&
                 (authUser.getRole().toUpperCase(Locale.ROOT).contains("ADMIN")
@@ -389,7 +388,7 @@ public class BookingService {
         if (!isStaff) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Chỉ Admin hoặc Staff mới có quyền truy cập");
+                    "Only Admin or Staff have access");
         }
 
         String filterStatus = (status != null && !status.isBlank())
@@ -421,7 +420,7 @@ public class BookingService {
                 .toList();
     }
 
-    // Xác định người đặt lịch
+    // Resolve the user making the booking
     private User resolveUser(
             BookPtRequest request,
             String currentUserEmail) {
@@ -429,19 +428,19 @@ public class BookingService {
         if (currentUserEmail == null || currentUserEmail.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
-                    "Người dùng chưa đăng nhập");
+                    "User is not logged in");
         }
 
         User authUser = userRepository.findByLoginId(currentUserEmail)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy thông tin người dùng"));
+                        "User information not found"));
 
         if (request.userId() != null) {
             User requestedUser = userRepository.findById(request.userId())
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND,
-                            "Không tìm thấy người dùng có ID: "
+                            "User not found with ID: "
                                     + request.userId()));
 
             boolean isStaff = authUser.getRole() != null &&
@@ -451,7 +450,7 @@ public class BookingService {
             if (!isStaff && !authUser.getId().equals(requestedUser.getId())) {
                 throw new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
-                        "Bạn chỉ có thể đặt lịch cho chính mình");
+                        "You can only book sessions for yourself");
             }
 
             return requestedUser;

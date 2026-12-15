@@ -28,8 +28,8 @@ public class LeadService {
                 .fullName(request.getFullName().trim())
                 .email(request.getEmail() != null ? request.getEmail().trim() : null)
                 .phone(request.getPhone().trim())
-                .topic(request.getTopic() != null ? request.getTopic().trim() : "Tư vấn chung")
-                .message(request.getMessage() != null ? request.getMessage().trim() : "Khách hàng để lại thông tin tư vấn")
+                .topic(request.getTopic() != null ? request.getTopic().trim() : "General consultation")
+                .message(request.getMessage() != null ? request.getMessage().trim() : "Customer left contact information for consultation")
                 .status("NEW")
                 .build();
 
@@ -44,7 +44,7 @@ public class LeadService {
                 .message(saved.getMessage())
                 .status(saved.getStatus())
                 .createdAt(saved.getCreatedAt())
-                .responseMessage("Gửi yêu cầu tư vấn thành công! Nhân viên chăm sóc khách hàng sẽ liên hệ với bạn trong vòng 24h.")
+                .responseMessage("Consultation request submitted successfully! Our customer service staff will contact you within 24 hours.")
                 .build();
     }
 
@@ -58,11 +58,11 @@ public class LeadService {
         String normalized = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_STATUSES.contains(normalized)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Trạng thái không hợp lệ (chỉ nhận NEW, CONTACTED, CLOSED)");
+                    "Invalid status (only NEW, CONTACTED, CLOSED are accepted)");
         }
         ContactLead lead = leadRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy yêu cầu tư vấn #" + id));
+                        "Consultation request not found #" + id));
         lead.setStatus(normalized);
         return leadRepository.save(lead);
     }

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 
 public record UpdateBookingStatusRequest(
         @NotBlank @Pattern(regexp = "(?i)CONFIRMED|CANCELLED|REJECTED|PENDING") String status,
-        @Size(max = 500, message = "Lý do từ chối tối đa 500 ký tự") String rejectReason
+        @Size(max = 500, message = "Rejection reason must not exceed 500 characters") String rejectReason
 ) {
     public UpdateBookingStatusRequest(String status) {
         this(status, null);

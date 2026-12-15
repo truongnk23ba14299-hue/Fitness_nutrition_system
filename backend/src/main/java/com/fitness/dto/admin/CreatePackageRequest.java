@@ -9,17 +9,17 @@ import java.math.BigDecimal;
 
 @Data
 public class CreatePackageRequest {
-    @NotBlank(message = "Tên gói tập không được để trống")
+    @NotBlank(message = "Package title cannot be blank")
     private String title;
 
     private String description;
 
-    @NotNull(message = "Giá gói tập không được để trống")
-    @PositiveOrZero(message = "Giá gói tập không hợp lệ")
+    @NotNull(message = "Package price cannot be null")
+    @PositiveOrZero(message = "Invalid package price")
     private BigDecimal price;
 
-    @NotNull(message = "Thời hạn gói tập không được để trống")
-    @Min(value = 0, message = "Thời hạn gói tập không hợp lệ")
+    @NotNull(message = "Package duration cannot be null")
+    @Min(value = 0, message = "Invalid package duration")
     private Integer durationMonths;
 
     private Integer durationDays;

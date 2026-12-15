@@ -37,7 +37,7 @@ public class TrainerBookingService {
 
     @Transactional(readOnly = true)
     public List<ReviewResponse> getTrainerReviews(Long trainerId) {
-        if (!trainers.existsById(trainerId)) throw notFound("Không tìm thấy HLV");
+        if (!trainers.existsById(trainerId)) throw notFound("Trainer not found");
         return reviews.findByTrainer_IdOrderByCreatedAtDesc(trainerId).stream()
                 .map(ReviewResponse::fromEntity).toList();
     }
@@ -46,18 +46,18 @@ public class TrainerBookingService {
     public ReviewResponse getBookingReview(Long bookingId, String email) {
         User user = currentUser(email);
         Booking booking = booking(bookingId);
-        if (!booking.getUser().getId().equals(user.getId())) throw forbidden("Bạn không có quyền xem đánh giá của buổi tập này");
+        if (!booking.getUser().getId().equals(user.getId())) throw forbidden("You do not have permission to view the review for this session");
         return reviews.findByBooking_Id(bookingId).map(ReviewResponse::fromEntity)
-                .orElseThrow(() -> notFound("Buổi tập này chưa có đánh giá"));
+                .orElseThrow(() -> notFound("This session has not been reviewed yet"));
     }
 
     @Transactional
     public ReviewResponse createReview(Long bookingId, ReviewRequest request, String email) {
         User user = currentUser(email);
         Booking booking = booking(bookingId);
-        if (!booking.getUser().getId().equals(user.getId())) throw forbidden("Bạn chỉ có thể đánh giá buổi tập của mình");
-        if (!"COMPLETED".equalsIgnoreCase(booking.getStatus())) throw badRequest("Chỉ có thể đánh giá buổi tập đã hoàn thành");
-        if (reviews.existsByBooking_Id(bookingId)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Buổi tập này đã được đánh giá");
+        if (!booking.getUser().getId().equals(user.getId())) throw forbidden("You can only review your own training session");
+        if (!"COMPLETED".equalsIgnoreCase(booking.getStatus())) throw badRequest("Only completed training sessions can be reviewed");
+        if (reviews.existsByBooking_Id(bookingId)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This session has already been reviewed");
         TrainerReview review = TrainerReview.builder().booking(booking).trainer(booking.getTrainer())
                 .user(user).rating(request.rating()).comment(request.comment()).build();
         TrainerReview saved = reviews.save(review);
@@ -70,13 +70,13 @@ public class TrainerBookingService {
         User user = currentUser(email);
         Booking booking = booking(bookingId);
         if (!booking.getUser().getId().equals(user.getId())) {
-            throw forbidden("Bạn chỉ có thể chỉnh sửa đánh giá buổi tập của mình");
+            throw forbidden("You can only edit the review for your own training session");
         }
         if (!"COMPLETED".equalsIgnoreCase(booking.getStatus())) {
-            throw badRequest("Chỉ có thể chỉnh sửa đánh giá cho buổi tập đã hoàn thành");
+            throw badRequest("Reviews can only be edited for completed training sessions");
         }
         TrainerReview review = reviews.findByBooking_Id(bookingId)
-                .orElseThrow(() -> notFound("Buổi tập này chưa có đánh giá để cập nhật"));
+                .orElseThrow(() -> notFound("This session does not have a review to update yet"));
         review.setRating(request.rating());
         review.setComment(request.comment());
         review.setUpdatedAt(LocalDateTime.now());
@@ -103,14 +103,14 @@ public class TrainerBookingService {
     public BookingResponse updateStatusByTrainer(Long id, UpdateBookingStatusRequest request, String email) {
         User actor = currentUser(email);
         Trainer trainer = trainers.findByUser_Id(actor.getId())
-                .orElseThrow(() -> forbidden("Tài khoản chưa được liên kết với hồ sơ HLV"));
+                .orElseThrow(() -> forbidden("Account is not linked to a trainer profile"));
         Booking b = booking(id);
         if (!b.getTrainer().getId().equals(trainer.getId())) {
-            throw forbidden("Bạn không có quyền duyệt lịch của HLV khác");
+            throw forbidden("You do not have permission to manage another trainer's schedule");
         }
         String targetStatus = request.status().toUpperCase(Locale.ROOT);
         if (!"CONFIRMED".equals(targetStatus) && !"REJECTED".equals(targetStatus) && !"CANCELLED".equals(targetStatus)) {
-            throw badRequest("HLV chỉ có thể xác nhận (CONFIRMED), từ chối (REJECTED) hoặc hủy (CANCELLED) lịch tập");
+            throw badRequest("Trainers can only confirm (CONFIRMED), reject (REJECTED), or cancel (CANCELLED) sessions");
         }
         return applyStatusTransition(b, request, actor);
     }
@@ -118,7 +118,7 @@ public class TrainerBookingService {
     private BookingResponse applyStatusTransition(Booking b, UpdateBookingStatusRequest request, User actor) {
         String status = request.status().toUpperCase(Locale.ROOT);
         if ("COMPLETED".equalsIgnoreCase(b.getStatus())) {
-            throw badRequest("Không thể đổi trạng thái buổi tập đã hoàn thành");
+            throw badRequest("Cannot change the status of a completed session");
         }
         if ("CONFIRMED".equals(status)) {
             ensureCapacityAndNoOverlapForConfirm(b);
@@ -126,7 +126,7 @@ public class TrainerBookingService {
             b.setApprovedBy(actor);
         } else if ("REJECTED".equals(status)) {
             b.setRejectReason(request.rejectReason() == null || request.rejectReason().isBlank()
-                    ? "Huấn luyện viên / Lễ tân không thể sắp xếp vào khung giờ này"
+                    ? "Trainer / Receptionist cannot accommodate this time slot"
                     : request.rejectReason().trim());
             b.setApprovedBy(actor);
         }
@@ -145,7 +145,7 @@ public class TrainerBookingService {
                 .toList();
         if (active.size() >= maxClasses) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "HLV " + trainer.getFullName() + " đã đủ " + maxClasses + "/" + maxClasses + " lớp đang hoạt động");
+                    "Trainer " + trainer.getFullName() + " has reached the maximum of " + maxClasses + "/" + maxClasses + " active classes");
         }
         String targetSlot = resolveSlotCode(target);
         if (targetSlot == null) return;
@@ -158,7 +158,7 @@ public class TrainerBookingService {
                 boolean dateOverlaps = other.getEndDate() == null || !other.getEndDate().isBefore(targetStart);
                 if (dateOverlaps && PtScheduleSlots.daysOverlap(targetDays, otherDays)) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Khung giờ " + targetSlot + " (" + targetDays + ") đã bị trùng với lớp #" + other.getId());
+                            "Time slot " + targetSlot + " (" + targetDays + ") overlaps with class #" + other.getId());
                 }
             }
         }
@@ -180,10 +180,10 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Lịch tập PT đã được xác nhận")
-                    .message("Lịch tập cùng HLV " + saved.getTrainer().getFullName()
+                    .title("PT schedule confirmed")
+                    .message("Your training schedule with Trainer " + saved.getTrainer().getFullName()
                             + (!slotInfo.isEmpty() ? " (" + daysInfo + " · " + slotInfo + ")" : "")
-                            + " đã được xác nhận.")
+                            + " has been confirmed.")
                     .link("/client/my-bookings")
                     .build());
         } else if ("REJECTED".equals(status)) {
@@ -191,9 +191,9 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("WARNING")
-                    .title("Yêu cầu đăng ký PT bị từ chối")
-                    .message("Yêu cầu #" + saved.getId() + " với HLV " + saved.getTrainer().getFullName()
-                            + " bị từ chối. Lý do: " + (saved.getRejectReason() != null ? saved.getRejectReason() : "Lịch không phù hợp"))
+                    .title("PT booking request rejected")
+                    .message("Request #" + saved.getId() + " with Trainer " + saved.getTrainer().getFullName()
+                            + " was rejected. Reason: " + (saved.getRejectReason() != null ? saved.getRejectReason() : "Schedule conflict"))
                     .link("/client/my-bookings")
                     .build());
         }
@@ -204,20 +204,20 @@ public class TrainerBookingService {
         User actor = currentUser(email); requireStaff(actor);
         Booking b = booking(id);
         if (!ACTIVE.contains(b.getStatus().toUpperCase(Locale.ROOT))) {
-            throw badRequest("Chỉ đổi giờ lịch đang chờ hoặc đã xác nhận");
+            throw badRequest("Only pending or confirmed schedules can be rescheduled");
         }
 
         PtScheduleSlots.SlotDef slotDef = (request.timeSlot() != null && !request.timeSlot().isBlank())
                 ? PtScheduleSlots.findByCode(request.timeSlot())
                 : PtScheduleSlots.matchByStartTime(request.bookingDateTime().toLocalTime());
         if (slotDef == null) {
-            throw badRequest("Khung giờ mới phải thuộc 1 trong 6 khung giờ cố định 90 phút của phòng tập");
+            throw badRequest("The new time slot must belong to 1 of the gym's 6 fixed 90-minute time slots");
         }
 
         LocalDate newStartDate = request.bookingDateTime().toLocalDate();
         LocalDateTime exactSlot = newStartDate.atTime(slotDef.startTime());
         if (!exactSlot.isAfter(LocalDateTime.now())) {
-            throw badRequest("Thời gian mới phải ở tương lai");
+            throw badRequest("The new time must be in the future");
         }
 
         String rawDays = (request.scheduleDays() != null && !request.scheduleDays().isBlank())
@@ -225,10 +225,10 @@ public class TrainerBookingService {
                 : (b.getScheduleDays() != null ? b.getScheduleDays() : "MON,WED,FRI");
         String newScheduleDays = PtScheduleSlots.normalizeScheduleDays(rawDays);
         if (newScheduleDays == null) {
-            throw badRequest("Lịch học theo tuần không hợp lệ");
+            throw badRequest("Invalid weekly schedule");
         }
 
-        // Kiểm tra trùng khung giờ + lịch tuần với các lớp khác của HLV
+        // Check for time slot + weekly schedule overlap with the trainer's other classes
         List<Booking> trainerActive = bookings.findByTrainer_IdAndStatusInOrderByBookingDateTimeAsc(b.getTrainer().getId(), ACTIVE)
                 .stream()
                 .filter(other -> !other.getId().equals(id))
@@ -240,12 +240,12 @@ public class TrainerBookingService {
                 boolean dateOverlaps = other.getEndDate() == null || !other.getEndDate().isBefore(newStartDate);
                 if (dateOverlaps && PtScheduleSlots.daysOverlap(newScheduleDays, otherDays)) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "HLV đã có lớp #" + other.getId() + " vào khung giờ " + slotDef.code() + " (" + otherDays + ")");
+                            "Trainer already has class #" + other.getId() + " at time slot " + slotDef.code() + " (" + otherDays + ")");
                 }
             }
         }
 
-        // Kiểm tra trùng khung giờ + lịch tuần với các lớp khác của chính học viên
+        // Check for time slot + weekly schedule overlap with the member's own other classes
         if (b.getUser() != null) {
             List<Booking> clientActive = bookings.findByUser_IdAndStatusInOrderByBookingDateTimeDesc(b.getUser().getId(), ACTIVE)
                     .stream()
@@ -258,7 +258,7 @@ public class TrainerBookingService {
                     boolean dateOverlaps = other.getEndDate() == null || !other.getEndDate().isBefore(newStartDate);
                     if (dateOverlaps && PtScheduleSlots.daysOverlap(newScheduleDays, otherDays)) {
                         throw new ResponseStatusException(HttpStatus.CONFLICT,
-                                "Học viên đã có lớp #" + other.getId() + " vào khung giờ " + slotDef.code() + " (" + otherDays + ")");
+                                "Member already has class #" + other.getId() + " at time slot " + slotDef.code() + " (" + otherDays + ")");
                     }
                 }
             }
@@ -269,7 +269,7 @@ public class TrainerBookingService {
                 || (!exactSlot.equals(hourSlot)
                     && blockedSlots.findByTrainer_IdAndSlotStart(b.getTrainer().getId(), hourSlot).isPresent());
         if (slotBlocked) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "HLV đã khóa khung giờ này");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The trainer has blocked this time slot");
         }
 
         b.setBookingDateTime(exactSlot);
@@ -285,20 +285,20 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Lịch tập PT #" + saved.getId() + " đã được dời lịch")
-                    .message("Lịch tập với HLV " + saved.getTrainer().getFullName()
-                            + " đã chuyển sang " + newScheduleDays + " · " + slotDef.code() + " từ " + newStartDate + ".")
+                    .title("PT schedule #" + saved.getId() + " has been rescheduled")
+                    .message("Your training schedule with Trainer " + saved.getTrainer().getFullName()
+                            + " has been moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
                     .link("/client/my-bookings")
                     .build());
         }
         if (saved.getTrainer() != null && saved.getTrainer().getUser() != null) {
-            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Học viên";
+            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Member";
             notifications.save(Notification.builder()
                     .user(saved.getTrainer().getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Lớp PT #" + saved.getId() + " đã được lễ tân đổi lịch")
-                    .message("Lớp của " + clientName + " đã chuyển sang " + newScheduleDays + " · " + slotDef.code() + " từ " + newStartDate + ".")
+                    .title("PT class #" + saved.getId() + " was rescheduled by receptionist")
+                    .message(clientName + "'s class has been moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
                     .link("/trainer/sessions")
                     .build());
         }
@@ -315,8 +315,8 @@ public class TrainerBookingService {
     @Transactional
     public BookingResponse completeBooking(Long id, CompleteBookingRequest request, String email) {
         Trainer trainer = currentTrainer(email); Booking b = booking(id);
-        if (!b.getTrainer().getId().equals(trainer.getId())) throw forbidden("Bạn không có quyền cập nhật lịch của HLV khác");
-        if (!"CONFIRMED".equalsIgnoreCase(b.getStatus())) throw badRequest("Chỉ hoàn thành được lịch đã xác nhận");
+        if (!b.getTrainer().getId().equals(trainer.getId())) throw forbidden("You do not have permission to update another trainer's schedule");
+        if (!"CONFIRMED".equalsIgnoreCase(b.getStatus())) throw badRequest("Only confirmed schedules can be completed");
         b.setStatus("COMPLETED"); b.setCompletedAt(LocalDateTime.now());
         b.setTrainerNote(request == null ? null : request.trainerNote());
         deductPtSessionIfAvailable(b);
@@ -326,8 +326,8 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("Buổi tập PT đã hoàn thành")
-                    .message("Buổi tập cùng HLV " + trainer.getFullName() + " đã hoàn thành. Bạn có thể đánh giá chất lượng buổi tập ngay.")
+                    .title("PT session completed")
+                    .message("Your session with Trainer " + trainer.getFullName() + " is complete. You can now rate the session quality.")
                     .link("/client/my-bookings")
                     .build());
         }
@@ -354,32 +354,32 @@ public class TrainerBookingService {
     public String updateBlockedSlot(BlockedSlotRequest request, String email) {
         Trainer trainer = currentTrainer(email);
         LocalDateTime start = request.slotStart();
-        if (!start.isAfter(LocalDateTime.now())) throw badRequest("Khung giờ phải ở tương lai");
+        if (!start.isAfter(LocalDateTime.now())) throw badRequest("Time slot must be in the future");
         if (Boolean.TRUE.equals(request.blocked())) {
             if (bookings.existsByTrainer_IdAndBookingDateTimeAndStatusIn(trainer.getId(), start, ACTIVE))
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể khóa giờ đã có lịch đặt");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot block a time slot that already has a booking");
             TrainerBlockedSlot slot = blockedSlots.findByTrainer_IdAndSlotStart(trainer.getId(), start)
                     .orElseGet(() -> TrainerBlockedSlot.builder().trainer(trainer).slotStart(start).build());
             slot.setReason(request.reason()); blockedSlots.save(slot);
-            return "Đã khóa khung giờ " + start;
+            return "Blocked time slot " + start;
         }
         blockedSlots.findByTrainer_IdAndSlotStart(trainer.getId(), start).ifPresent(blockedSlots::delete);
-        return "Đã mở khung giờ " + start;
+        return "Unblocked time slot " + start;
     }
 
     private User currentUser(String email) {
-        if (email == null || email.isBlank()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn chưa đăng nhập");
-        return users.findByLoginId(email).orElseThrow(() -> notFound("Không tìm thấy tài khoản"));
+        if (email == null || email.isBlank()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You are not logged in");
+        return users.findByLoginId(email).orElseThrow(() -> notFound("Account not found"));
     }
     private Trainer currentTrainer(String email) {
         User u = currentUser(email);
         return trainers.findByUser_Id(u.getId())
-                .orElseThrow(() -> forbidden("Tài khoản chưa được liên kết với hồ sơ HLV"));
+                .orElseThrow(() -> forbidden("Account is not linked to a trainer profile"));
     }
-    private Booking booking(Long id) { return bookings.findByIdWithDetails(id).orElseThrow(() -> notFound("Không tìm thấy lịch đặt ID " + id)); }
+    private Booking booking(Long id) { return bookings.findByIdWithDetails(id).orElseThrow(() -> notFound("Booking not found with ID " + id)); }
     private void requireStaff(User u) {
         String role = u.getRole() == null ? "" : u.getRole().toUpperCase(Locale.ROOT);
-        if (!(role.contains("ADMIN") || role.contains("STAFF") || role.contains("RECEPTIONIST"))) throw forbidden("Chỉ STAFF hoặc ADMIN mới có quyền thực hiện");
+        if (!(role.contains("ADMIN") || role.contains("STAFF") || role.contains("RECEPTIONIST"))) throw forbidden("Only STAFF or ADMIN have permission to perform this action");
     }
     private ResponseStatusException notFound(String m) { return new ResponseStatusException(HttpStatus.NOT_FOUND, m); }
     private ResponseStatusException forbidden(String m) { return new ResponseStatusException(HttpStatus.FORBIDDEN, m); }

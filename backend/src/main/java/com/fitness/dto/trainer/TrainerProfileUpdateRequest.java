@@ -5,14 +5,14 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
 /**
- * Dữ liệu HLV tự cập nhật: Bio cá nhân và số năm kinh nghiệm.
- * Trường nào không gửi (null) thì giữ nguyên giá trị cũ.
+- Data self-updated by Trainer: Personal bio and years of experience.
+- Any field not sent (null) will retain its previous value.
  */
 public record TrainerProfileUpdateRequest(
-        @Size(max = 2000, message = "Bio cá nhân tối đa 2000 ký tự")
+        @Size(max = 2000, message = "Personal bio must not exceed 2000 characters")
         String bio,
 
-        @Min(value = 0, message = "Kinh nghiệm không được âm")
-        @Max(value = 60, message = "Kinh nghiệm tối đa 60 năm")
+        @Min(value = 0, message = "Experience cannot be negative")
+        @Max(value = 60, message = "Maximum experience is 60 years")
         Integer experienceYears
 ) {}

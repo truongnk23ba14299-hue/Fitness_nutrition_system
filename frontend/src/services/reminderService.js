@@ -85,7 +85,7 @@ const belongsToUser = (record, user) => {
 const packageLabel = (e) => {
   const raw = String(e.packageTitle || e.title || '').trim();
   if (!raw) return 'Packages';
-  return /^gói\s/i.test(raw) ? raw : `Package  ${raw}`;
+  return /^package\s/i.test(raw) ? raw : `Package  ${raw}`;
 };
 
 // ---------- builders ----------

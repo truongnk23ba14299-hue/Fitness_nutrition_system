@@ -5,10 +5,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ResolveBankTransactionRequest(
-        @NotBlank(message = "Vui lòng chọn cách xử lý")
-        @Pattern(regexp = "REACTIVATED|REFUNDED", message = "Cách xử lý chỉ nhận REACTIVATED hoặc REFUNDED")
+        @NotBlank(message = "Please select an action")
+        @Pattern(regexp = "REACTIVATED|REFUNDED", message = "Action only accepts REACTIVATED or REFUNDED")
         String action,
 
-        @Size(max = 1000, message = "Ghi chú tối đa 1000 ký tự")
+        @Size(max = 1000, message = "Note must not exceed 1000 characters")
         String note
 ) {}

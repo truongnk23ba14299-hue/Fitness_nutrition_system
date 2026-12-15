@@ -9,40 +9,40 @@ import java.math.BigDecimal;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record PosSaleRequest(
-        // ID gói tập hoặc vé ngày muốn bán (VD: 1 = Daily Pass, 2 = 1 Tháng, 3 = 6 Tháng, 4 = 12 Tháng)
-        @NotNull(message = "ID gói tập không được để trống")
-        @Positive(message = "ID gói tập phải lớn hơn 0")
+        // ID of the workout package or day pass to sell (e.g., 1 = Daily Pass, 2 = 1 Month, 3 = 6 Months, 4 = 12 Months)
+        @NotNull(message = "Workout package ID cannot be null")
+        @Positive(message = "Workout package ID must be greater than 0")
         Long packageId,
 
-        // Họ tên khách hàng mua vé/gói
-        @NotBlank(message = "Tên khách hàng không được để trống")
+        // Full name of the customer purchasing the pass/package
+        @NotBlank(message = "Customer name cannot be blank")
         String customerName,
 
-        // Số điện thoại khách hàng
-        @NotBlank(message = "Số điện thoại không được để trống")
+        // Customer phone number
+        @NotBlank(message = "Customer phone number cannot be blank")
         String customerPhone,
 
-        // Email khách hàng (tùy chọn)
+        // Customer email (optional)
         String customerEmail,
 
-        // Mã thẻ hội viên nếu khách đã có tài khoản (VD: FL-00012 hoặc 12)
+        // Member card code if the customer already has an account (e.g., FL-00012 or 12)
         String memberCode,
 
-        // Hình thức thanh toán: CASH (Tiền mặt), CARD (Quẹt thẻ), VIETQR (Chuyển khoản)
+        // Payment method: CASH, CARD, VIETQR (Bank transfer)
         String paymentMethod,
 
-        // Mã voucher ưu đãi (nếu có)
+        // Promotional voucher code (if any)
         String voucherCode,
 
-        // Số tiền giảm giá
+        // Discount amount
         BigDecimal discountAmount,
 
-        // Tổng tiền thực thu sau giảm giá
+        // Actual total amount collected after discount
         BigDecimal totalPrice,
 
-        // Ghi chú của lễ tân
+        // Receptionist notes
         String notes,
 
-        // Tùy chọn: Tự động check-in ngay sau khi mua (rất tiện cho khách mua vé ngày vào tập luôn)
+        // Optional: Automatically check-in immediately after purchase (very convenient for customers buying a day pass to work out right away)
         Boolean autoCheckIn
 ) {}

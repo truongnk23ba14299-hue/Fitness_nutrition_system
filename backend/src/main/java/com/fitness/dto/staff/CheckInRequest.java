@@ -3,15 +3,15 @@ package com.fitness.dto.staff;
 import jakarta.validation.constraints.NotNull;
 
 public record CheckInRequest(
-        @NotNull(message = "ID học viên (userId) không được để trống")
+        @NotNull(message = "Member ID (userId) cannot be null")
         Long userId,
 
-        // Tùy chọn: nếu null, hệ thống tự động tìm gói tập ACTIVE còn hạn của học viên
+        // Optional: if null, the system automatically finds the member's active non-expired workout package
         Long enrollmentId,
 
-        // Phương thức quét: "QR", "SCANNER", hoặc "MANUAL" (mặc định "QR")
+        // Scan method: "QR", "SCANNER", or "MANUAL" (default "QR")
         String method,
 
-        // Bắt buộc khi method = QR/SCANNER: mã động FL2.<userId>.<exp>.<sig>
+        // Required when method = QR/SCANNER: dynamic token FL2.<userId>.<exp>.<sig>
         String qrToken
 ) {}

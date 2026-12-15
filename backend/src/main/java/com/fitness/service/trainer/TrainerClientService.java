@@ -38,7 +38,7 @@ public class TrainerClientService {
     private final BookingRepository bookingRepository;
     private final TrainerRelationshipService trainerRelationshipService;
 
-    // 1. GET /api/trainer/clients: Danh sách học viên đang theo học gói PT hoặc đã đặt lịch PT được xác nhận
+    // 1. GET /api/trainer/clients: List of clients currently enrolled in a PT package or with confirmed PT bookings
     @Transactional(readOnly = true)
     public List<TrainerClientResponse> getMyClients(String email) {
         Trainer trainer = currentTrainer(email);
@@ -46,7 +46,7 @@ public class TrainerClientService {
         List<PackageEnrollment> enrollments =
                 trainerClientRepository.findByTrainer_IdOrderByCreatedAtDesc(trainer.getId());
 
-        // Mỗi học viên chỉ hiện 1 dòng từ gói tập: lấy đăng ký ACTIVE mới nhất
+        // Show only 1 row per client from workout packages: retrieve the latest ACTIVE enrollment
         Map<Long, PackageEnrollment> latestActiveByUser = new LinkedHashMap<>();
         for (PackageEnrollment enrollment : enrollments) {
             if (enrollment.getStatus() != EnrollmentStatus.ACTIVE || enrollment.getUser() == null) {
@@ -55,7 +55,7 @@ public class TrainerClientService {
             latestActiveByUser.putIfAbsent(enrollment.getUser().getId(), enrollment);
         }
 
-        // Bổ sung học viên đã đặt lịch Book PT với HLV này (CONFIRMED / COMPLETED)
+        // Include clients who have booked PT sessions with this trainer (CONFIRMED / COMPLETED)
         List<Booking> managedBookings = bookingRepository.findByTrainer_IdAndStatusInOrderByBookingDateTimeDesc(
                 trainer.getId(), TrainerRelationshipService.MANAGED_BOOKING_STATUSES);
 
@@ -82,7 +82,7 @@ public class TrainerClientService {
             return List.of();
         }
 
-        // Lấy bản ghi InBody mới nhất của tất cả học viên trong 1 truy vấn
+        // Fetch the latest InBody record for all clients in a single query
         Map<Long, BodyRecord> latestRecordByUser = new LinkedHashMap<>();
         bodyRecordRepository
                 .findByUser_IdInOrderByRecordDateDescIdDesc(orderedUserIds)
@@ -100,22 +100,22 @@ public class TrainerClientService {
                 .toList();
     }
 
-    // 2. GET /api/trainer/clients/{userId}: Chi tiết thể trạng & bệnh sử của học viên kèm riêng
+    // 2. GET /api/trainer/clients/{userId}: Physical condition & medical history details of a private training client
     @Transactional(readOnly = true)
     public TrainerClientDetailResponse getClientDetail(Long userId, String email) {
         Trainer trainer = currentTrainer(email);
 
-        // Chặn tuyệt đối: HLV chỉ được xem hồ sơ học viên do chính mình phụ trách (qua gói tập hoặc Book PT đã duyệt)
+        // Strictly block: Trainers can only view profiles of clients under their own management (via workout package or approved PT booking)
         if (!trainerRelationshipService.isManagedClient(trainer.getId(), userId)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Học viên này không thuộc quyền quản lý của bạn!");
+                    "This client is not under your management!");
         }
 
         User client = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy học viên có ID: " + userId));
+                        "Client not found with ID: " + userId));
 
         List<PackageEnrollment> enrollments = trainerClientRepository
                 .findByTrainer_IdAndUser_IdOrderByCreatedAtDesc(trainer.getId(), userId);
@@ -145,7 +145,7 @@ public class TrainerClientService {
         );
     }
 
-    // Helper: Chuyển 1 đăng ký ACTIVE thành dòng danh sách học viên
+    // Helper: Convert 1 ACTIVE enrollment into a client list summary row
     private TrainerClientResponse toSummary(PackageEnrollment enrollment, BodyRecord latestRecord) {
         User client = enrollment.getUser();
         return new TrainerClientResponse(
@@ -169,7 +169,7 @@ public class TrainerClientService {
         );
     }
 
-    // Helper: Chuyển booking PT đã xác nhận/hoàn thành thành dòng danh sách học viên
+    // Helper: Convert a confirmed/completed PT booking into a client list summary row
     private TrainerClientResponse toSummaryFromBooking(Booking booking, BodyRecord latestRecord) {
         User client = booking.getUser();
         PackageEnrollment enrollment = booking.getEnrollment();
@@ -205,7 +205,7 @@ public class TrainerClientService {
         );
     }
 
-    // Helper: Chuyển 1 đăng ký gói tập thành DTO con
+    // Helper: Convert 1 package enrollment into a child DTO
     private TrainerClientDetailResponse.EnrollmentInfo toEnrollmentInfo(PackageEnrollment enrollment) {
         return new TrainerClientDetailResponse.EnrollmentInfo(
                 enrollment.getId(),
@@ -220,18 +220,18 @@ public class TrainerClientService {
         );
     }
 
-    // Helper: Xác định hồ sơ HLV gắn với tài khoản đang đăng nhập
+    // Helper: Identify the trainer profile linked to the currently logged-in account
     private Trainer currentTrainer(String email) {
         if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn chưa đăng nhập");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You are not logged in");
         }
         User user = userRepository.findByLoginId(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy tài khoản người dùng!"));
+                        "User account not found!"));
         return trainerRepository.findByUser_Id(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
-                        "Tài khoản chưa được liên kết với hồ sơ huấn luyện viên!"));
+                        "Account is not linked to a trainer profile!"));
     }
 }

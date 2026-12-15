@@ -22,16 +22,16 @@ public record CheckInResponse(
     public static CheckInResponse fromEntity(CheckIn c) {
         String pkgTitle = (c.getEnrollment() != null && c.getEnrollment().getWorkoutPackage() != null)
                 ? c.getEnrollment().getWorkoutPackage().getTitle()
-                : "Vé tập ngày / Không gói";
+                : "Day pass / No package";
 
         Long enrollId = (c.getEnrollment() != null) ? c.getEnrollment().getId() : null;
         LocalDate end = (c.getEnrollment() != null) ? c.getEnrollment().getEndDate() : null;
-        String staff = (c.getStaff() != null) ? c.getStaff().getFullName() : "Lễ tân hệ thống";
+        String staff = (c.getStaff() != null) ? c.getStaff().getFullName() : "System Receptionist";
 
         return new CheckInResponse(
                 c.getId(),
                 c.getUser() != null ? c.getUser().getId() : null,
-                c.getUser() != null ? c.getUser().getFullName() : "Hội viên",
+                c.getUser() != null ? c.getUser().getFullName() : "Member",
                 c.getUser() != null ? c.getUser().getEmail() : null,
                 c.getUser() != null ? c.getUser().getPhone() : null,
                 c.getUser() != null ? c.getUser().getAvatarUrl() : null,

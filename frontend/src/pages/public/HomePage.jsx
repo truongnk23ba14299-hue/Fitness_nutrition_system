@@ -117,7 +117,7 @@ export const HomePage = () => {
 
   const cheapestMonthly = useMemo(() => {
     const list = (packages || []).filter(
-      (p) => Number(p.price) > 0 && Number(p.durationMonths) > 0 && !/ngày|daily|trải nghiệm/i.test(p.title || '')
+      (p) => Number(p.price) > 0 && Number(p.durationMonths) > 0 && !/daily|trial|day\s*pass/i.test(p.title || '')
     );
     if (!list.length) return null;
     return Math.min(...list.map((p) => Number(p.price) / Number(p.durationMonths)));

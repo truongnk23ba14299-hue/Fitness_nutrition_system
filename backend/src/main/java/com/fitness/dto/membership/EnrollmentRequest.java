@@ -8,23 +8,23 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-@JsonIgnoreProperties(ignoreUnknown = true) // Bỏ qua mọi trường thừa mà Frontend gửi lên
+@JsonIgnoreProperties(ignoreUnknown = true) // Ignore any extra fields sent by the Frontend
 public record EnrollmentRequest(
 
-        // ID gói tập mà người dùng muốn đăng ký
-        @NotNull(message = "ID gói tập không được để trống")
-        @Positive(message = "ID gói tập phải lớn hơn 0")
+        // ID of the workout package the user wants to enroll in
+        @NotNull(message = "Workout package ID cannot be null")
+        @Positive(message = "Workout package ID must be greater than 0")
         Long packageId,
 
-        // Ngày bắt đầu sử dụng gói tập (mặc định là ngày hiện tại nếu không cung cấp)
+        // Start date of the workout package (defaults to the current date if not provided)
         LocalDate startDate,
 
-        // ID huấn luyện viên cá nhân (không bắt buộc)
-        @Positive(message = "ID huấn luyện viên phải lớn hơn 0")
+        // Personal trainer ID (optional)
+        @Positive(message = "Trainer ID must be greater than 0")
         Long trainerId,
 
-        // Ghi chú bổ sung của người dùng, tối đa 500 ký tự
-        @Size(max = 500, message = "Ghi chú không được vượt quá 500 ký tự")
+        // Additional user notes, maximum 500 characters
+        @Size(max = 500, message = "Notes must not exceed 500 characters")
         String notes,
 
         String paymentMethod,

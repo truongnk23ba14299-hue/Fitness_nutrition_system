@@ -29,7 +29,7 @@ public class PackageDetailService {
                 .map(PackageDetailResponse::fromEntity)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy gói tập với ID: " + id
+                        "Workout package not found with ID: " + id
                 ));
     }
 
@@ -38,20 +38,20 @@ public class PackageDetailService {
         WorkoutPackage pkg = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy gói tập với ID: " + id
+                        "Workout package not found with ID: " + id
                 ));
 
         if (request.getTitle() == null || request.getTitle().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên gói tập không được để trống");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Package title cannot be empty");
         }
         if (request.getPrice() == null || request.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giá gói tập phải lớn hơn 0");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Package price must be greater than 0");
         }
         if (request.getDurationMonths() == null || request.getDurationMonths() < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời hạn gói tập không hợp lệ");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid package duration");
         }
         if (request.getDurationMonths() == 0 && (request.getDurationDays() == null || request.getDurationDays() <= 0)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gói tập theo ngày phải có số ngày lớn hơn 0");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Daily packages must have a duration greater than 0 days");
         }
 
         pkg.setTitle(request.getTitle().trim());
@@ -74,20 +74,20 @@ public class PackageDetailService {
         WorkoutPackage pkg = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy gói tập với ID: " + id
+                        "Workout package not found with ID: " + id
                 ));
 
         long enrollmentCount = enrollmentRepository.countByWorkoutPackageId(id);
         if (enrollmentCount > 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Không thể xóa vĩnh viễn gói tập đã có " + enrollmentCount
-                            + " lượt đăng ký. Hãy chuyển trạng thái sang Inactive để ẩn bán."
+                    "Cannot permanently delete a workout package with " + enrollmentCount
+                            + " existing enrollments. Change its status to Inactive to hide it from sale."
             );
         }
 
         repository.delete(pkg);
-        return new PackageDeleteResponse("Đã xóa gói tập vĩnh viễn thành công", id);
+        return new PackageDeleteResponse("Workout package permanently deleted successfully", id);
     }
 
     @Transactional(readOnly = true)
@@ -95,7 +95,7 @@ public class PackageDetailService {
         WorkoutPackage pkg = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy gói tập với ID: " + id
+                        "Workout package not found with ID: " + id
                 ));
 
         long activeStudents = enrollmentRepository.countByWorkoutPackageIdAndStatus(id, EnrollmentStatus.ACTIVE);

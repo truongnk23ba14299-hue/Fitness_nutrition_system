@@ -37,8 +37,8 @@ public class StaffMemberService {
     private final com.fitness.repository.NotificationRepository notificationRepository;
 
     /**
-     * GET /api/staff/members?keyword=
-     * Tra cứu danh sách hội viên theo Tên, SĐT, Email hoặc Mã thẻ
+- GET /api/staff/members?keyword=
+- Search member list by Name, Phone number, Email, or Card code
      */
     @Transactional(readOnly = true)
     public List<MemberLookupResponse> searchMembers(String keyword) {
@@ -48,7 +48,7 @@ public class StaffMemberService {
             if (normalized != null) cleanKeyword = normalized;
         }
 
-        // Tự động nhận diện nếu nhân viên nhập mã dạng "FL-00007", "FL7", "#7" hoặc "7"
+        // Automatically recognize if staff enters codes like "FL-00007", "FL7", "#7", or "7"
         Long searchId = null;
         if (cleanKeyword.matches("^(?i)(FL[-_#]?)?\\d+$") || cleanKeyword.matches("^#\\d+$")) {
             try {
@@ -65,52 +65,52 @@ public class StaffMemberService {
     }
 
     /**
-     * PUT /api/staff/members/{id}/verify-phone
-     * Lễ tân đã đối chiếu SĐT/CCCD tại quầy -> đánh dấu SĐT đã xác thực.
+- PUT /api/staff/members/{id}/verify-phone
+- Receptionist has verified Phone/ID card at the counter -> mark phone number as verified.
      */
     @Transactional
     public MemberLookupResponse verifyPhone(Long memberId) {
         User user = userRepository.findById(memberId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hội viên với ID: " + memberId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found with ID: " + memberId));
         if (user.getPhone() == null || user.getPhone().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Hội viên chưa có số điện thoại. Hãy dùng chức năng 'Gắn / thu hồi SĐT' để gắn số trước.");
+                    "Member does not have a phone number yet. Please use 'Attach / Reclaim Phone' to attach a number first.");
         }
         if (!user.hasVerifiedPhone()) {
             user.setPhoneVerified(true);
             user.setPhoneVerifiedAt(LocalDateTime.now());
             userRepository.save(user);
-            log.info("[STAFF] Đã xác thực SĐT {} cho hội viên #{}", user.getPhone(), user.getId());
+            log.info("[STAFF] Verified phone {} for member #{}", user.getPhone(), user.getId());
         }
         return buildMemberLookupResponse(user, LocalDate.now());
     }
 
     /**
-     * POST /api/staff/members/{id}/reclaim-phone  body { phone }
-     * Chủ thật của SĐT đến quầy (đã đối chiếu CCCD): gắn SĐT vào tài khoản {id} và đánh dấu đã xác thực.
-     * - SĐT đang thuộc tài khoản khác CHƯA xác thực -> gỡ khỏi tài khoản đó (gửi thông báo).
-     * - SĐT đang thuộc tài khoản khác ĐÃ xác thực -> từ chối (409).
-     * - Tài khoản kia đăng nhập bằng SĐT (không có email) -> từ chối, vì gỡ số sẽ khiến họ mất tên đăng nhập.
+- POST /api/staff/members/{id}/reclaim-phone  body { phone }
+- True owner of the phone number arrives at the counter (ID verified): attach phone to account {id} and mark as verified.
+- - Phone belongs to another UNVERIFIED account -> remove from that account (send notification).
+- - Phone belongs to another VERIFIED account -> reject (409).
+- - The other account logs in using Phone (no email) -> reject, because removing the number would make them lose their login ID.
      */
     @Transactional
     public MemberLookupResponse reclaimPhone(Long memberId, String rawPhone) {
         String phone = PhoneNumbers.requireValid(rawPhone);
         User target = userRepository.findById(memberId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hội viên với ID: " + memberId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found with ID: " + memberId));
 
         Optional<User> holderOpt = userRepository.findByPhone(phone).filter(u -> !u.getId().equals(target.getId()));
         if (holderOpt.isPresent()) {
             User holder = holderOpt.get();
             if (holder.hasVerifiedPhone()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "SĐT " + phone + " đã được xác thực cho hội viên " + holder.getFullName()
-                                + " (FL-" + String.format("%05d", holder.getId()) + "). Không thể thu hồi.");
+                        "Phone number " + phone + " is already verified for member " + holder.getFullName()
+                                + " (FL-" + String.format("%05d", holder.getId()) + "). Cannot reclaim.");
             }
             if (holder.getEmail() == null || holder.getEmail().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "SĐT " + phone + " đang là tên đăng nhập của tài khoản FL-" + String.format("%05d", holder.getId())
-                                + " (chưa xác thực). Hãy xác thực trực tiếp trên tài khoản đó nếu đúng chủ số, "
-                                + "hoặc liên hệ quản trị viên để xử lý.");
+                        "Phone number " + phone + " is currently the login ID of account FL-" + String.format("%05d", holder.getId())
+                                + " (unverified). Please verify directly on that account if they are the true owner, "
+                                + "or contact an administrator for assistance.");
             }
             holder.setPhone(null);
             holder.setPhoneVerified(false);
@@ -120,19 +120,19 @@ public class StaffMemberService {
                     .user(holder)
                     .type("SYSTEM")
                     .severity("WARNING")
-                    .title("Số điện thoại đã bị gỡ khỏi tài khoản")
-                    .message("SĐT " + phone + " đã được chủ sở hữu xác minh tại quầy và chuyển sang tài khoản của họ. "
-                            + "Vui lòng cập nhật số điện thoại của bạn trong hồ sơ.")
+                    .title("Phone number removed from account")
+                    .message("Phone number " + phone + " has been verified by its owner at the counter and transferred to their account. "
+                            + "Please update your phone number in your profile.")
                     .link("/client/profile")
                     .build());
-            log.info("[STAFF] Thu hồi SĐT {} từ hội viên #{} sang #{}", phone, holder.getId(), target.getId());
+            log.info("[STAFF] Reclaimed phone {} from member #{} to #{}", phone, holder.getId(), target.getId());
         }
 
-        // Tài khoản đích đăng nhập bằng SĐT cũ thì không đổi số (sẽ mất tên đăng nhập)
+        // If the target account logs in using its old phone number, do not change it (would lose login ID)
         boolean targetLoginByPhone = target.getEmail() == null || target.getEmail().isBlank();
         if (targetLoginByPhone && target.getPhone() != null && !target.getPhone().equals(phone)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Tài khoản này đăng nhập bằng SĐT " + target.getPhone() + ", không thể đổi sang số khác tại quầy.");
+                    "This account logs in with phone number " + target.getPhone() + ", cannot change to another number at the counter.");
         }
 
         target.setPhone(phone);
@@ -143,22 +143,22 @@ public class StaffMemberService {
     }
 
     /**
-     * POST /api/staff/members/{id}/reset-password
-     * Cấp lại mật khẩu tạm ngẫu nhiên 8 ký tự cho hội viên tại quầy và bật cờ bắt buộc đổi mật khẩu.
+- POST /api/staff/members/{id}/reset-password
+- Issue a random 8-character temporary password for a member at the counter and enable the force-password-change flag.
      */
     @Transactional
     public StaffResetPasswordResponse resetMemberPassword(Long memberId, String staffLoginId) {
         User target = userRepository.findById(memberId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hội viên với ID: " + memberId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found with ID: " + memberId));
 
         if ("ROLE_ADMIN".equalsIgnoreCase(target.getRole())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Không thể cấp lại mật khẩu tài khoản Quản trị viên tại quầy.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot reset Administrator account password at the counter.");
         }
         User actor = staffLoginId == null ? null : userRepository.findByLoginId(staffLoginId).orElse(null);
         boolean isAdmin = actor != null && actor.getRole() != null && actor.getRole().toUpperCase().contains("ADMIN");
         boolean targetIsClient = target.getRole() == null || target.getRole().toUpperCase().contains("CLIENT");
         if (!isAdmin && !targetIsClient) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Lễ tân chỉ được cấp lại mật khẩu cho hội viên!");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Receptionists can only reset passwords for members!");
         }
 
         String tempPassword = TempPasswords.generate();
@@ -170,7 +170,7 @@ public class StaffMemberService {
                 ? target.getPhone()
                 : target.getEmail();
         String memberCode = String.format("FL-%05d", target.getId());
-        log.info("[STAFF] Đã cấp lại mật khẩu tạm cho hội viên {} (#{})", memberCode, target.getId());
+        log.info("[STAFF] Issued temporary password for member {} (#{})", memberCode, target.getId());
 
         return new StaffResetPasswordResponse(
                 target.getId(),
@@ -178,44 +178,44 @@ public class StaffMemberService {
                 target.getFullName(),
                 loginIdentifier,
                 tempPassword,
-                "Đã cấp lại mật khẩu tạm cho hội viên " + target.getFullName() + ". Vui lòng yêu cầu hội viên đổi mật khẩu khi đăng nhập."
+                "Temporary password issued for member " + target.getFullName() + ". Please ask the member to change their password upon login."
         );
     }
 
     /**
-     * GET /api/staff/members/{id}/membership
-     * Kiểm tra chi tiết thẻ hội viên của 1 học viên cụ thể theo ID
+- GET /api/staff/members/{id}/membership
+- Check membership card details of a specific member by ID
      */
     @Transactional(readOnly = true)
     public MemberLookupResponse getMemberMembership(Long memberId) {
         User user = userRepository.findById(memberId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy học viên với ID: " + memberId
+                        "Member not found with ID: " + memberId
                 ));
 
         return buildMemberLookupResponse(user, LocalDate.now());
     }
 
     /**
-     * Bóc tách gói tập, tính số ngày còn lại và trạng thái thẻ
+- Extract workout package details, calculate remaining days, and determine card status
      */
     private MemberLookupResponse buildMemberLookupResponse(User user, LocalDate today) {
         List<PackageEnrollment> enrollments = packageEnrollmentRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
 
-        // 1. Tìm gói tập ACTIVE còn hạn sử dụng (ưu tiên gói có endDate xa nhất)
+        // 1. Find an active, non-expired workout package (prioritizing the package with the furthest endDate)
         PackageEnrollment currentEnrollment = enrollments.stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
                 .filter(e -> e.getEndDate() != null && !e.getEndDate().isBefore(today))
                 .max((e1, e2) -> e1.getEndDate().compareTo(e2.getEndDate()))
                 .orElse(null);
 
-        // 2. Nếu không có gói còn hạn, lấy gói gần nhất đã từng mua để hiện thông tin lịch sử
+        // 2. If no valid package exists, retrieve the most recently purchased package to display historical info
         if (currentEnrollment == null && !enrollments.isEmpty()) {
             currentEnrollment = enrollments.get(0);
         }
 
-        // 3. Phân định trạng thái thẻ & điều kiện check-in vào phòng tập
+        // 3. Determine card status & gym check-in eligibility
         boolean isUserLocked = "LOCKED".equalsIgnoreCase(user.getStatus());
         boolean isPackageValid = currentEnrollment != null &&
                 currentEnrollment.getStatus() == EnrollmentStatus.ACTIVE &&
@@ -228,7 +228,7 @@ public class StaffMemberService {
         Integer remainingDays = null;
         Long enrollmentId = null;
         Long packageId = null;
-        String packageTitle = "Chưa đăng ký gói tập";
+        String packageTitle = "No workout package enrolled";
         Integer durationMonths = null;
         BigDecimal packagePrice = null;
         LocalDate startDate = null;
@@ -274,7 +274,7 @@ public class StaffMemberService {
             }
         }
 
-        // 4. Lấy thời gian điểm danh gần nhất
+        // 4. Retrieve the most recent check-in timestamp
         Optional<CheckIn> lastCheckIn = checkInRepository.findTopByUserIdOrderByCheckedInAtDesc(user.getId());
         LocalDateTime lastCheckInAt = lastCheckIn.map(CheckIn::getCheckedInAt).orElse(null);
         String lastCheckInMethod = lastCheckIn.map(CheckIn::getMethod).orElse(null);

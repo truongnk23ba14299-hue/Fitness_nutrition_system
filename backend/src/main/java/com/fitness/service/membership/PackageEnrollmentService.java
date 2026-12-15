@@ -39,19 +39,19 @@ public class PackageEnrollmentService {
     private final PaymentRepository paymentRepository;
     private final PaymentProperties paymentProperties;
 
-    // 1. Đăng ký mua gói tập (hỗ trợ nối hạn + Voucher + VietQR SePay / CASH chờ quầy)
+    // 1. Enroll in a workout package (supports duration extension + Voucher + VietQR SePay / CASH pending at counter)
     @Transactional
     public EnrollmentResponse enrollPackage(String userEmail, EnrollmentRequest request) {
         return enrollPackage(userEmail, request, null);
     }
 
     /**
-     * Đăng ký có chống trùng: cùng user + cùng Idempotency-Key -> trả lại đúng đăng ký & mã QR cũ.
+- Idempotent enrollment: same user + same Idempotency-Key -> returns the exact same enrollment & old QR code.
      */
     @Transactional
     public EnrollmentResponse enrollPackage(String userEmail, EnrollmentRequest request, String idempotencyKey) {
         User user = userRepository.findByLoginId(userEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User account not found"));
 
         if (idempotencyKey != null) {
             Optional<PackageEnrollment> existing =
@@ -63,24 +63,24 @@ public class PackageEnrollmentService {
 
         WorkoutPackage pkg = packageRepository.findById(request.packageId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy gói tập với ID: " + request.packageId()));
+                        "Workout package not found with ID: " + request.packageId()));
 
         if (!Boolean.TRUE.equals(pkg.getIsActive())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gói tập này hiện đang tạm ngưng mở bán");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This workout package is currently suspended from sale");
         }
         boolean isDayPass = (pkg.getDurationDays() != null && pkg.getDurationDays() > 0)
                 || (pkg.getDurationMonths() != null && pkg.getDurationMonths() == 0);
         if (!isDayPass && (pkg.getDurationMonths() == null || pkg.getDurationMonths() <= 0)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thời hạn gói tập không hợp lệ");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid package duration");
         }
 
         Trainer trainer = null;
         if (request.trainerId() != null) {
             trainer = trainerRepository.findById(request.trainerId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy huấn luyện viên đã chọn"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Selected trainer not found"));
         }
 
-        // Xác định ngày bắt đầu: nếu còn gói ACTIVE thì tự nối ngày end_date_cu + 1
+        // Determine start date: if an ACTIVE package still exists, automatically extend from old_end_date + 1
         LocalDate requestedStart = request.startDate() != null ? request.startDate() : LocalDate.now();
         LocalDate latestActiveEnd = enrollmentRepository.findByUserId(user.getId()).stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE && e.getEndDate() != null)
@@ -101,7 +101,7 @@ public class PackageEnrollmentService {
             end = start.plusMonths(pkg.getDurationMonths());
         }
 
-        // Tính tiền & áp Voucher hoàn toàn tại Server (không tin số tiền FE gửi)
+        // Calculate price & apply Voucher entirely on the Server (do not trust the amount sent by FE)
         BigDecimal subtotal = pkg.getPrice() != null ? pkg.getPrice() : BigDecimal.ZERO;
         BigDecimal discountAmount = BigDecimal.ZERO;
         String appliedVoucherCode = null;
@@ -114,11 +114,11 @@ public class PackageEnrollmentService {
         }
         BigDecimal finalPrice = subtotal.subtract(discountAmount).max(BigDecimal.ZERO);
 
-        // Chuẩn hóa paymentMethod: chỉ dùng VIETQR hoặc CASH (tương thích ngược TRANSFER -> VIETQR)
+        // Normalize paymentMethod: only use VIETQR or CASH (backward compatible TRANSFER -> VIETQR)
         String rawMethod = request.paymentMethod() != null ? request.paymentMethod().trim().toUpperCase(Locale.ROOT) : "VIETQR";
         String paymentMethod = "CASH".equals(rawMethod) ? "CASH" : "VIETQR";
 
-        // Chỉ ACTIVE ngay nếu finalPrice == 0; còn lại đều PENDING_PAYMENT chờ thanh toán
+        // Immediately set to ACTIVE only if finalPrice == 0; otherwise all are PENDING_PAYMENT awaiting payment
         EnrollmentStatus initialStatus = finalPrice.compareTo(BigDecimal.ZERO) == 0
                 ? EnrollmentStatus.ACTIVE
                 : EnrollmentStatus.PENDING_PAYMENT;
@@ -144,7 +144,7 @@ public class PackageEnrollmentService {
 
         PackageEnrollment saved = enrollmentRepository.save(enrollment);
 
-        // Nếu VIETQR và cần trả tiền -> sinh bản ghi Payment(PENDING) + ảnh qr.sepay.vn
+        // If VIETQR and payment is required -> generate Payment(PENDING) record + qr.sepay.vn image
         PaymentInfoResponse paymentInfo = null;
         if ("VIETQR".equals(paymentMethod) && finalPrice.compareTo(BigDecimal.ZERO) > 0) {
             paymentInfo = sePayPaymentService.createVietQrPayment(user, "ENROLLMENT", saved.getId(), finalPrice, null);
@@ -153,11 +153,11 @@ public class PackageEnrollmentService {
         return toResponse(saved, paymentInfo);
     }
 
-    // 2. Lấy danh sách gói tập mà người dùng đã đăng ký
+    // 2. Get the list of workout packages the user has enrolled in
     @Transactional(readOnly = true)
     public List<EnrollmentResponse> getMyEnrollments(String userEmail) {
         User user = userRepository.findByLoginId(userEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User account not found"));
 
         return enrollmentRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()
@@ -165,7 +165,7 @@ public class PackageEnrollmentService {
                 .toList();
     }
 
-    // 3. Admin: Báo cáo doanh thu & tìm kiếm lượt mua (CHỈ tính ACTIVE & EXPIRED, loại PENDING_PAYMENT & CANCELLED)
+    // 3. Admin: Revenue report & enrollment search (ONLY counts ACTIVE & EXPIRED, excludes PENDING_PAYMENT & CANCELLED)
     @Transactional(readOnly = true)
     public AdminEnrollmentReportResponse getEnrollmentReport(String keyword) {
         List<PackageEnrollment> list = enrollmentRepository.searchEnrollments(keyword);
@@ -214,18 +214,18 @@ public class PackageEnrollmentService {
         );
     }
 
-    // 4. Admin / Lễ tân: Cập nhật trạng thái gói tập (hỗ trợ xác nhận thu tiền quầy PENDING_PAYMENT -> ACTIVE)
+    // 4. Admin / Receptionist: Update package enrollment status (supports confirming counter payment PENDING_PAYMENT -> ACTIVE)
     @Transactional
     public EnrollmentResponse updateStatus(Long id, EnrollmentStatus newStatus) {
         PackageEnrollment enrollment = enrollmentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Không tìm thấy lượt đăng ký gói tập với ID: " + id));
+                        "Package enrollment not found with ID: " + id));
 
         EnrollmentStatus oldStatus = enrollment.getStatus();
         enrollment.setStatus(newStatus);
         PackageEnrollment saved = enrollmentRepository.save(enrollment);
 
-        // Khi xác nhận thu tiền tại quầy: PENDING_PAYMENT -> ACTIVE => ghi nhận PAID vào bảng payments
+        // When confirming payment collected at counter: PENDING_PAYMENT -> ACTIVE => record PAID in the payments table
         if (oldStatus == EnrollmentStatus.PENDING_PAYMENT && newStatus == EnrollmentStatus.ACTIVE) {
             var existingOpt = findLatestPaymentEntity(saved.getId());
             if (existingOpt.isPresent()) {
@@ -242,7 +242,7 @@ public class PackageEnrollmentService {
             }
         }
 
-        // Khi hủy hợp đồng đang chờ thanh toán => hủy Payment PENDING & hoàn lượt Voucher
+        // When cancelling an enrollment awaiting payment => cancel PENDING Payment & release Voucher usage
         if (oldStatus == EnrollmentStatus.PENDING_PAYMENT && newStatus == EnrollmentStatus.CANCELLED) {
             findLatestPaymentEntity(saved.getId())
                     .ifPresent(p -> {
@@ -268,7 +268,7 @@ public class PackageEnrollmentService {
                 .orElse(null);
     }
 
-    // Dùng khi 2 request cùng Idempotency-Key đến đồng thời (request sau vấp unique constraint)
+    // Used when 2 requests with the same Idempotency-Key arrive concurrently (the later request hits a unique constraint)
     @Transactional(readOnly = true)
     public Optional<EnrollmentResponse> findByIdempotencyKey(String userEmail, String idempotencyKey) {
         if (idempotencyKey == null) return Optional.empty();

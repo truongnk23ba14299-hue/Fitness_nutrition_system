@@ -36,23 +36,23 @@ public class StaffPosService {
 
     @Transactional
     public PosSaleResponse processPosSale(String staffEmail, PosSaleRequest request) {
-        // 1. Xác định nhân viên lễ tân lập phiếu
+        // 1. Identify the receptionist creating the invoice
         User staff = userRepository.findByLoginId(staffEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thông tin lễ tân!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Receptionist information not found!"));
 
-        // 2. Tìm hoặc tạo mới tài khoản hội viên
+        // 2. Find or create a new member account
         ResolvedCustomer resolved = resolveOrCreateCustomer(request);
         User customer = resolved.user();
 
-        // 3. Tìm gói tập theo ID
+        // 3. Find workout package by ID
         WorkoutPackage pkg = packageRepository.findById(request.packageId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy gói tập với ID: " + request.packageId()));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Workout package not found with ID: " + request.packageId()));
 
         if (!Boolean.TRUE.equals(pkg.getIsActive())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gói tập này hiện đang tạm ngưng mở bán!");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This workout package is currently suspended from sale!");
         }
 
-        // 4. Tính toán thời hạn sử dụng
+        // 4. Calculate validity duration
         LocalDate start = LocalDate.now();
         LocalDate end;
         if (pkg.getDurationDays() != null && pkg.getDurationDays() > 0) {
@@ -64,7 +64,7 @@ public class StaffPosService {
             end = start.plusMonths(months);
         }
 
-        // 5. Tính toán tài chính & áp Voucher tại Server (KHÔNG tin discountAmount/totalPrice từ FE)
+        // 5. Calculate financials & apply Voucher on the Server (DO NOT trust discountAmount/totalPrice from FE)
         BigDecimal subtotal = pkg.getPrice() != null ? pkg.getPrice() : BigDecimal.ZERO;
         BigDecimal discount = BigDecimal.ZERO;
         String appliedVoucherCode = null;
@@ -85,7 +85,7 @@ public class StaffPosService {
         };
         boolean isVietQrPending = "VIETQR".equals(paymentMethod) && total.compareTo(BigDecimal.ZERO) > 0;
 
-        // 6. Lưu hợp đồng gói tập (PackageEnrollment)
+        // 6. Save workout package contract (PackageEnrollment)
         int ptSessions = pkg.getPtSessions() != null ? Math.max(0, pkg.getPtSessions()) : 0;
         PackageEnrollment enrollment = PackageEnrollment.builder()
                 .user(customer)
@@ -100,12 +100,12 @@ public class StaffPosService {
                 .ptSessionsTotal(ptSessions)
                 .ptSessionsRemaining(ptSessions)
                 .status(isVietQrPending ? EnrollmentStatus.PENDING_PAYMENT : EnrollmentStatus.ACTIVE)
-                .notes(request.notes() != null && !request.notes().isBlank() ? request.notes() : "Đăng ký tại quầy lễ tân (POS)")
+                .notes(request.notes() != null && !request.notes().isBlank() ? request.notes() : "Registered at reception counter (POS)")
                 .build();
 
         PackageEnrollment savedEnrollment = packageEnrollmentRepository.save(enrollment);
 
-        // 7. Ghi nhận thanh toán vào bảng payments
+        // 7. Record payment into the payments table
         PaymentInfoResponse paymentInfo = null;
         String invoiceCode;
         if (isVietQrPending) {
@@ -117,7 +117,7 @@ public class StaffPosService {
             invoiceCode = paid.getInvoiceNo();
         }
 
-        // 8. Chỉ tự động check-in khi đã thu tiền ngay (ACTIVE)
+        // 8. Auto check-in only when payment has been collected immediately (ACTIVE)
         boolean isCheckedIn = false;
         if (!isVietQrPending && (Boolean.TRUE.equals(request.autoCheckIn()) || pkg.getId() == 1L)) {
             CheckIn checkIn = CheckIn.builder()
@@ -166,13 +166,13 @@ public class StaffPosService {
     }
 
     /**
-     * Tự động nhận diện khách hàng:
-     * - Tìm theo mã FL-00012
-     * - Tìm theo số điện thoại
-     * - Hoặc tạo User mới cho khách vãng lai (email null nếu không nhập, mật khẩu tạm ngẫu nhiên 8 ký tự, mustChangePassword = true)
+- Automatically identify customer:
+- - Search by code FL-00012
+- - Search by phone number
+- - Or create a new User for walk-in customers (email null if not entered, random 8-character temporary password, mustChangePassword = true)
      */
     private ResolvedCustomer resolveOrCreateCustomer(PosSaleRequest request) {
-        // 1. Thử tìm theo memberCode (FL-00012 hoặc 12)
+        // 1. Try searching by memberCode (FL-00012 or 12)
         if (request.memberCode() != null && !request.memberCode().isBlank()) {
             String raw = request.memberCode().trim().replaceAll("[^0-9]", "");
             if (!raw.isBlank()) {
@@ -188,7 +188,7 @@ public class StaffPosService {
             }
         }
 
-        // 2. Thử tìm theo số điện thoại trong hệ thống (chuẩn hóa 0xxxxxxxxx)
+        // 2. Try searching by phone number in the system (normalized 0xxxxxxxxx)
         String cleanPhone = PhoneNumbers.requireValid(request.customerPhone());
         var byPhone = userRepository.findByPhone(cleanPhone);
         if (byPhone.isPresent()) {
@@ -197,7 +197,7 @@ public class StaffPosService {
             return new ResolvedCustomer(existing, false, null);
         }
 
-        // 3. Nếu chưa có tài khoản: kiểm tra email tùy chọn (không tạo email giả @fitlife.local)
+        // 3. If no account exists: check optional email (do not generate fake @fitlife.local email)
         String email = null;
         if (request.customerEmail() != null && !request.customerEmail().isBlank()) {
             email = request.customerEmail().trim().toLowerCase(Locale.ROOT);
@@ -206,8 +206,8 @@ public class StaffPosService {
                 User other = existingByEmail.get();
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Email " + email + " đã thuộc về hội viên " + other.getFullName()
-                                + " (FL-" + String.format("%05d", other.getId()) + "). Vui lòng nhập mã thẻ hoặc kiểm tra lại."
+                        "Email " + email + " already belongs to member " + other.getFullName()
+                                + " (FL-" + String.format("%05d", other.getId()) + "). Please enter the card code or check again."
                 );
             }
         }
@@ -240,12 +240,12 @@ public class StaffPosService {
     private record ResolvedCustomer(User user, boolean accountCreated, String temporaryPassword) {}
 
     public java.util.Map<String, Object> getTodayPosSummary() {
-        // Thống kê nhanh cho Dashboard Lễ tân
+        // Quick summary for Receptionist Dashboard
         LocalDate today = LocalDate.now();
         long todaySales = packageEnrollmentRepository.countByCreatedAtBetween(
                 today.atStartOfDay(), today.atTime(23, 59, 59));
         return java.util.Map.of(
-            "message", "Thống kê doanh số bán hàng tại quầy POS trong ngày",
+            "message", "Daily POS counter sales statistics",
             "date", today.toString(),
             "todaySalesCount", todaySales,
             "status", "ACTIVE"

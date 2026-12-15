@@ -10,29 +10,29 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record BookPtRequest(
-        @Positive(message = "userId phải lớn hơn 0")
+        @Positive(message = "userId must be greater than 0")
         Long userId,
 
-        @NotNull(message = "trainerId không được để trống")
-        @Positive(message = "trainerId phải lớn hơn 0")
+        @NotNull(message = "trainerId cannot be null")
+        @Positive(message = "trainerId must be greater than 0")
         Long trainerId,
 
-        // Tương thích ngược nếu client gửi bookingDateTime trực tiếp
+        // Backward compatibility if client sends bookingDateTime directly
         LocalDateTime bookingDateTime,
 
-        // Mô hình khóa tập PT: khung giờ cố định (VD: "08:00-09:30"), lịch tuần ("MON,WED,FRI"), số tuần
-        @Size(max = 20, message = "Khung giờ không hợp lệ")
+        // PT course model: fixed time slot (e.g., "08:00-09:30"), weekly schedule ("MON,WED,FRI"), duration in weeks
+        @Size(max = 20, message = "Invalid time slot")
         String timeSlot,
 
-        @Size(max = 40, message = "Lịch tuần không hợp lệ")
+        @Size(max = 40, message = "Invalid weekly schedule")
         String scheduleDays,
 
-        @Min(value = 1, message = "Thời lượng khóa tối thiểu 1 tuần")
-        @Max(value = 52, message = "Thời lượng khóa tối đa 52 tuần")
+        @Min(value = 1, message = "Minimum course duration is 1 week")
+        @Max(value = 52, message = "Maximum course duration is 52 weeks")
         Integer durationWeeks,
 
         LocalDate startDate,
 
-        @Size(max = 1000, message = "Ghi chú tối đa 1000 ký tự")
+        @Size(max = 1000, message = "Note must not exceed 1000 characters")
         String note
 ) {}

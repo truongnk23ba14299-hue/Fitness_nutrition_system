@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public record UpdateStockRequest(
-        @NotNull(message = "Số lượng nhập thêm không được để trống")
-        @Positive(message = "Số lượng nhập thêm phải lớn hơn 0")
+        @NotNull(message = "Additional stock quantity cannot be null")
+        @Positive(message = "Additional stock quantity must be greater than 0")
         Integer additionalStock
 ){
 }

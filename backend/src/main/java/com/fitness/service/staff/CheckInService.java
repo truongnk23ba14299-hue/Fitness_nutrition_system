@@ -37,31 +37,31 @@ public class CheckInService {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy");
 
     /**
-     * POST /api/checkins
-     * Điểm danh học viên qua QR. Kiểm tra chống quét trùng < 2 giờ trả 409 CONFLICT.
+- POST /api/checkins
+- Check in a member via QR. Prevents duplicate scans within 2 hours by returning 409 CONFLICT.
      */
     @Transactional
     public CheckInResponse recordCheckIn(CheckInRequest request, User staff) {
 
-        // Chuẩn hóa phương thức quét (dùng chung cho bước xác thực token và khi lưu)
+        // Normalize scan method (used across both token verification and saving)
         String method = (request.method() != null && !request.method().isBlank())
                 ? request.method().trim().toUpperCase()
                 : "QR";
 
-        // QR/SCANNER bắt buộc mã động có chữ ký; MANUAL = lễ tân tra cứu & đối chiếu trực tiếp
+        // QR/SCANNER requires a signed dynamic token; MANUAL = receptionist looks up & verifies directly
         if (!"MANUAL".equals(method)) {
             Long tokenUserId = checkInTokenService.verify(request.qrToken());
             if (!tokenUserId.equals(request.userId())) {
                 throw new com.fitness.exception.CodedResponseException(
                         HttpStatus.BAD_REQUEST, "QR_INVALID",
-                        "Mã QR không khớp với hội viên được chọn.");
+                        "QR code does not match the selected member.");
             }
         }
 
         User member = userRepository.findById(request.userId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy học viên với ID: " + request.userId()
+                        "Member not found with ID: " + request.userId()
                 ));
 
 
@@ -70,22 +70,22 @@ public class CheckInService {
                 || "INACTIVE".equalsIgnoreCase(member.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Tài khoản học viên (" + member.getFullName() + ") đang bị khóa hoặc ngưng hoạt động!"
+                    "Member account (" + member.getFullName() + ") is locked or inactive!"
             );
         }
 
-        // SĐT chưa được lễ tân xác thực -> chưa cho vào tập (lễ tân đối chiếu CCCD, bấm "Xác thực & check-in")
+        // Phone number not verified by receptionist -> deny gym entry (receptionist checks ID card and clicks "Verify & check-in")
         if (!member.hasVerifiedPhone()) {
             throw new com.fitness.exception.CodedResponseException(
                     HttpStatus.CONFLICT,
                     "PHONE_NOT_VERIFIED",
-                    "Hội viên " + member.getFullName() + " chưa xác thực số điện thoại"
-                            + (member.getPhone() != null ? " (" + member.getPhone() + ")" : " (chưa có SĐT)")
-                            + ". Vui lòng đối chiếu SĐT/CCCD rồi xác thực trước khi check-in."
+                    "Member " + member.getFullName() + " has not verified their phone number"
+                            + (member.getPhone() != null ? " (" + member.getPhone() + ")" : " (no phone number)")
+                            + ". Please verify their phone number/ID before checking in."
             );
         }
 
-        // . QUY TẮC CHỐNG QUÉT TRÙNG TRONG VÒNG 2 GIỜ -> TRẢ HTTP 409 CONFLICT
+        // DUPLICATE SCAN PREVENTION RULE WITHIN 2 HOURS -> RETURN HTTP 409 CONFLICT
         LocalDateTime twoHoursAgo = LocalDateTime.now().minusHours(2);
         Optional<CheckIn> recentCheckIn = checkInRepository
                 .findTopByUserIdAndCheckedInAtAfterOrderByCheckedInAtDesc(member.getId(), twoHoursAgo);
@@ -93,11 +93,11 @@ public class CheckInService {
         if (recentCheckIn.isPresent()) {
             CheckIn prev = recentCheckIn.get();
             String checkInTimeStr = prev.getCheckedInAt().format(TIME_FORMATTER);
-            log.warn(">>> [CHECKIN 409] Học viên {} ({}) quét trùng lặp lúc {}",
+            log.warn(">>> [CHECKIN 409] Member {} ({}) duplicate scan at {}",
                     member.getFullName(), member.getId(), checkInTimeStr);
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Học viên " + member.getFullName() + " vừa quét thẻ lúc " + checkInTimeStr + " (Chưa quá 2 giờ)!"
+                    "Member " + member.getFullName() + " just scanned their card at " + checkInTimeStr + " (Less than 2 hours ago)!"
             );
         }
 
@@ -123,7 +123,7 @@ public class CheckInService {
         if (enrollment == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Hội viên " + member.getFullName() + " hiện không có gói tập đang hoạt động hoặc gói tập đã hết hạn!"
+                    "Member " + member.getFullName() + " currently has no active workout package or the package has expired!"
             );
         }
 
@@ -136,16 +136,16 @@ public class CheckInService {
                 .build();
 
         CheckIn saved = checkInRepository.save(checkIn);
-        log.info(">>> [CHECKIN THÀNH CÔNG] Học viên {} (ID: {}) check-in qua {} bởi nhân viên {}",
-                member.getFullName(), member.getId(), method, staff != null ? staff.getFullName() : "Hệ thống");
+        log.info(">>> [CHECKIN SUCCESS] Member {} (ID: {}) checked in via {} by staff {}",
+                member.getFullName(), member.getId(), method, staff != null ? staff.getFullName() : "System");
 
         return CheckInResponse.fromEntity(saved);
     }
 
      /**
-     * GET /api/checkins?date=YYYY-MM-DD&limit=N
-     * 1. Nếu có date: Lấy danh sách điểm danh của ngày đó (phục vụ đếm tổng khách hôm nay)
-     * 2. Nếu không có date: Lấy N lượt check-in gần nhất (phục vụ Dashboard)
+- GET /api/checkins?date=YYYY-MM-DD&limit=N
+- 1. If date is provided: Retrieve the check-in list for that date (used for counting total visitors today)
+- 2. If date is not provided: Retrieve the N most recent check-ins (used for Dashboard)
      */
     @Transactional(readOnly = true)
     public List<CheckInResponse> getCheckIns(LocalDate date, Integer limit) {
@@ -154,7 +154,7 @@ public class CheckInService {
             LocalDateTime end = date.atTime(LocalTime.MAX);
             List<CheckIn> list = checkInRepository.findByCheckedInAtBetween(start, end);
 
-            // Nếu người dùng có truyền thêm limit thì cắt theo limit, ngược lại trả về toàn bộ khách trong ngày
+            // If a limit is also passed by the user, slice according to limit; otherwise return all visitors for the day
             if (limit != null && limit > 0 && list.size() > limit) {
                 list = list.subList(0, limit);
             }
@@ -164,7 +164,7 @@ public class CheckInService {
                     .toList();
         }
 
-        // Mặc định nếu không truyền gì thì lấy 10 lượt gần nhất
+        // By default, if nothing is passed, retrieve the 10 most recent check-ins
         int pageSize = (limit != null && limit > 0) ? limit : 10;
         return checkInRepository.findRecentCheckIns(PageRequest.of(0, pageSize))
                 .stream()

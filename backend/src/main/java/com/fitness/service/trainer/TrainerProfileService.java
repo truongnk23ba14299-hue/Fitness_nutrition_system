@@ -19,14 +19,14 @@ public class TrainerProfileService {
     private final TrainerRepository trainerRepository;
     private final UserRepository userRepository;
 
-    // 1. GET /api/trainer/profile: Lấy thông tin Bio cá nhân khi đăng nhập
+    // 1. GET /api/trainer/profile: Retrieve personal Bio information upon login
     @Transactional(readOnly = true)
     public TrainerProfileResponse getMyProfile(String email) {
         Trainer trainer = currentTrainer(email);
         return TrainerProfileResponse.fromEntity(trainer);
     }
 
-    // 2. PUT /api/trainer/profile: HLV tự cập nhật Bio và kinh nghiệm cá nhân
+    // 2. PUT /api/trainer/profile: Trainer updates their own Bio and personal experience
     @Transactional
     public TrainerProfileResponse updateMyProfile(String email, TrainerProfileUpdateRequest request) {
         Trainer trainer = currentTrainer(email);
@@ -43,18 +43,18 @@ public class TrainerProfileService {
         return TrainerProfileResponse.fromEntity(updated);
     }
 
-    // Helper: Xác định hồ sơ HLV gắn với tài khoản đang đăng nhập
+    // Helper: Identify the trainer profile linked to the currently logged-in account
     private Trainer currentTrainer(String email) {
         if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn chưa đăng nhập");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You are not logged in");
         }
         User user = userRepository.findByLoginId(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy tài khoản người dùng!"));
+                        "User account not found!"));
         return trainerRepository.findByUser_Id(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN,
-                        "Tài khoản chưa được liên kết với hồ sơ huấn luyện viên!"));
+                        "Account is not linked to a trainer profile!"));
     }
 }
