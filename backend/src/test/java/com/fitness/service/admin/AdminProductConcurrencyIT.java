@@ -31,11 +31,11 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * APR-05 🐞: admin nhập kho chạy song song với khách đặt hàng trên CÙNG một sản phẩm.
- * Tồn kho cuối phải = đầu + nhập − mua (không mất cập nhật).
+ * APR-05: admin restocking running concurrently with customer orders on the SAME product.
+ * Final stock must equal initial + restocked - purchased (no lost updates).
  *
- * Chạy trên PostgreSQL thật. KHÔNG đặt @Transactional ở class.
- * Container bị hủy sau test nên không cần dọn dữ liệu.
+ * Runs on real PostgreSQL. Do NOT annotate the class with @Transactional.
+ * Container is destroyed after the test so no cleanup is needed.
  */
 @SpringBootTest
 @Testcontainers
@@ -56,7 +56,7 @@ class AdminProductConcurrencyIT {
                 .fullName("Client " + suffix)
                 .email("it-" + suffix + "@test.local")
                 .role("CLIENT")
-                .phoneVerified(true) // đặt COD được, không cần QR
+                .phoneVerified(true) // allows COD without QR
                 .build());
     }
 
@@ -74,7 +74,7 @@ class AdminProductConcurrencyIT {
         return productRepository.findById(productId).orElseThrow().getStockQuantity();
     }
 
-    /** Chạy tất cả task cùng lúc (2 latch), trả về danh sách lỗi. */
+    /** Runs all tasks simultaneously (2 latches) and returns any thrown errors. */
     private List<Throwable> runConcurrently(List<Callable<Void>> tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch ready = new CountDownLatch(tasks.size());
@@ -100,7 +100,7 @@ class AdminProductConcurrencyIT {
     }
 
     @Test
-    @DisplayName("APR-05: 10 lần nhập kho (+5) + 10 đơn mua (−1) song song → stock = 100 + 50 − 10")
+    @DisplayName("APR-05: 10 restocks (+5) + 10 orders (-1) concurrently -> stock = 100 + 50 - 10")
     void addStock_concurrentWithOrder_noLostUpdate() throws Exception {
         final int rounds = 10;
         Product product = saveProduct(100);
@@ -114,19 +114,19 @@ class AdminProductConcurrencyIT {
             tasks.add(() -> {
                 orderService.createOrder(new OrderRequest(
                         List.of(new OrderItemRequest(product.getId(), 1)),
-                        "Khách IT", "0912345678", "Hà Nội", null, "COD", null), buyer);
+                        "IT Guest", "0912345678", "Hanoi", null, "COD", null), buyer);
                 return null;
             });
         }
 
         List<Throwable> errors = runConcurrently(tasks);
 
-        assertThat(errors).as("mọi lệnh nhập kho và đặt hàng đều phải thành công").isEmpty();
-        assertThat(stockOf(product.getId())).as("tồn kho cuối (mất cập nhật nếu ≠ 140)").isEqualTo(140);
+        assertThat(errors).as("all restocks and orders must succeed").isEmpty();
+        assertThat(stockOf(product.getId())).as("final stock (lost update if != 140)").isEqualTo(140);
     }
 
     @Test
-    @DisplayName("APR-05b: 10 lần nhập kho (+3) song song từ OUT_OF_STOCK → stock = 30, ACTIVE")
+    @DisplayName("APR-05b: 10 concurrent restocks (+3) from OUT_OF_STOCK -> stock = 30, ACTIVE")
     void addStock_concurrentAdds_allCounted() throws Exception {
         Product product = saveProduct(0);
 

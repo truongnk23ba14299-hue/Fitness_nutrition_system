@@ -42,22 +42,21 @@ export const PortalLayout = () => {
     };
   }, [mobileSidebarOpen]);
 
-  // Client: dùng Navbar + User Dropdown Menu, không dùng Sidebar
   if (isClientArea) {
-    return (
-      <div className="min-h-screen flex flex-col bg-zinc-50 text-zinc-800">
-        <Navbar />
-        <main id="noi-dung" className="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 min-w-0">
-          <Suspense fallback={<PageSkeleton />}>
-            <Outlet />
-          </Suspense>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  return (
+    <div className="min-h-screen flex flex-col bg-zinc-50 text-zinc-800 pb-16 lg:pb-0">
+      <Navbar />
+      <main id="noi-dung" className="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 min-w-0">
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Footer />
+      <MobileBottomNav />
+    </div>
+  );
+}
 
-  // Trainer / Staff / Admin: giữ nguyên Sidebar + Topbar + MobileBottomNav
   const headerInfo = getPageHeader(location.pathname);
 
   return (

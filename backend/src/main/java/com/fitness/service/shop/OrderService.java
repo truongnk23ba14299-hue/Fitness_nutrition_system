@@ -39,15 +39,15 @@ public class OrderService {
     private final PaymentProperties paymentProperties;
 
     /**
-     * GET /api/orders/my-orders — trả đầy đủ OrderResponse (items, trạng thái thanh toán, thông tin QR)
-     * để frontend không phải gọi thêm /my-orders/{id} cho từng đơn.
+     * GET /api/orders/my-orders — returns full OrderResponse (items, payment status, QR info)
+     * so the frontend does not have to call /my-orders/{id} per order.
      */
     @Transactional(readOnly = true)
     public List<OrderResponse> getMyOrders(User user) {
         List<Order> orders = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
         if (orders.isEmpty()) return List.of();
 
-        // Payment mới nhất của mỗi đơn, lấy trong 1 truy vấn
+        // Latest payment per order, fetched in a single query
         String bankName = paymentProperties.getSepay().getBankName();
         Map<Long, Payment> latestPaymentByOrder = new HashMap<>();
         List<Long> orderIds = orders.stream().map(Order::getId).toList();
@@ -89,7 +89,7 @@ public class OrderService {
     }
 
     /**
-     * Tạo đơn có chống trùng: cùng user + cùng Idempotency-Key -> trả lại đúng đơn & mã QR cũ.
+     * Creates an idempotent order: same user + same Idempotency-Key returns the existing order & QR code.
      */
     @Transactional
     public OrderResponse createOrder(OrderRequest req, User user, String idempotencyKey) {
@@ -100,7 +100,7 @@ public class OrderService {
             }
         }
 
-        // COD (nhận hàng trả tiền) chỉ cho tài khoản đã được lễ tân xác thực SĐT tại quầy
+        // COD is only allowed for accounts whose phone number was verified at the front desk
         String requestedMethod = (req.paymentMethod() == null || req.paymentMethod().isBlank())
                 ? "COD" : req.paymentMethod().trim().toUpperCase(Locale.ROOT);
         boolean wantsCod = !"VIETQR".equals(requestedMethod) && !"TRANSFER".equals(requestedMethod);
@@ -108,8 +108,8 @@ public class OrderService {
             throw new com.fitness.exception.CodedResponseException(
                     HttpStatus.FORBIDDEN,
                     "PHONE_NOT_VERIFIED",
-                    "Thanh toán khi nhận hàng (COD) cần xác thực số điện thoại tại quầy lễ tân. "
-                            + "Vui lòng chọn chuyển khoản VietQR để đặt hàng ngay."
+                    "Cash on delivery (COD) requires phone number verification at the front desk. "
+                            + "Please choose VietQR bank transfer to place your order immediately."
             );
         }
 
@@ -154,7 +154,7 @@ public class OrderService {
             product.decreaseStock(quantity);
         }
 
-        // Tính giảm giá & trừ lượt Voucher tại Server (không tin số tiền từ Client)
+        // Calculate discount and consume voucher on the server (never trust client amounts)
         BigDecimal discountAmount = BigDecimal.ZERO;
         String appliedVoucherCode = null;
         ValidateVoucherResponse voucherRes = voucherService.applyAndConsumeVoucher(
@@ -254,8 +254,8 @@ public class OrderService {
     }
 
     /**
-     * Dùng khi 2 request cùng Idempotency-Key đến đồng thời: request sau vấp unique constraint,
-     * controller gọi hàm này để trả lại đơn mà request trước đã tạo.
+     * Used when two concurrent requests share the same Idempotency-Key: the second hits a unique constraint,
+     * and the controller calls this to return the order created by the first request.
      */
     @Transactional(readOnly = true)
     public Optional<OrderResponse> findByIdempotencyKey(User user, String idempotencyKey) {

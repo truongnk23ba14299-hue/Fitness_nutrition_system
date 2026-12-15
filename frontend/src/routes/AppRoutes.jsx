@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 // Layouts
 import MainLayout from '../components/layout/MainLayout';
@@ -20,7 +20,6 @@ import TrainersPage from '../pages/public/TrainersPage';
 import TrainerDetailPage from '../pages/public/TrainerDetailPage';
 import ProductsPage from '../pages/public/ProductsPage';
 import ProductDetailPage from '../pages/public/ProductDetailPage';
-import ContactPage from '../pages/public/ContactPage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
@@ -101,7 +100,6 @@ export const AppRoutes = () => {
         <Route path="/trainers/:id" element={<TrainerDetailPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/products/:id" element={<ProductDetailPage />} />
-        <Route path="/contact" element={<ContactPage />} />
         <Route path="/cart" element={<CartPage />} />
 
         {/* Auth */}
@@ -127,26 +125,26 @@ export const AppRoutes = () => {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/client/profile" replace />} />
+        <Route index element={<Navigate to="/client/dashboard" replace />} />
         <Route path="dashboard" element={<ClientDashboard />} />
         <Route path="profile" element={<ClientProfilePage />} />
         <Route path="training" element={<ClientTrainingPage />} />
         <Route path="nutrition" element={<ClientNutritionPage />} />
         <Route path="account" element={<ClientAccountPage />} />
-        <Route path="my-packages" element={<MyPackagesPage />} />
+        <Route path="my-packages" element={<TabRedirect to="/client/account" tab="packages" />} />
         <Route path="checkout" element={<PackageCheckoutPage />} />
-        <Route path="book-pt" element={<BookPtPage />} />
-        <Route path="my-bookings" element={<MyBookingsPage />} />
-        <Route path="my-orders" element={<MyOrdersPage />} />
+        <Route path="book-pt" element={<TabRedirect to="/client/training"  tab="book-pt" />} />
+        <Route path="my-bookings" element={<TabRedirect to="/client/training" tab="my-bookings" />} />
+        <Route path="my-orders" element={<TabRedirect to="/client/account"  tab="orders" />} />
         <Route path="workout-plan" element={<WorkoutPlanPage />} />
         <Route path="nutrition-plan" element={<NutritionPlanPage />} />
-        <Route path="meals" element={<MealLibraryPage />} />
+        <Route path="meals" element={<TabRedirect to="/client/nutrition" tab="meals" />} />
         <Route path="consultation" element={<ClientConsultationPage />} />
         <Route path="consultations" element={<Navigate to="/client/consultation" replace />} />
-        <Route path="diary" element={<DiaryLogPage />} />
-        <Route path="progress" element={<ProgressTrackingPage />} />
+        <Route path="diary" element={<TabRedirect to="/client/nutrition" tab="diary" />} />
+        <Route path="progress" element={<TabRedirect to="/client/training"  tab="progress" />} />
+        <Route path="payment-history" element={<TabRedirect to="/client/account"   tab="payments" />} />
         <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="payment-history" element={<PaymentHistoryPage />} />
         <Route path="settings" element={<ChangePasswordPage />} />
       </Route>
 
@@ -228,5 +226,14 @@ export const AppRoutes = () => {
     </Suspense>
   );
 };
+
+const TabRedirect =({to, tab}) =>{
+  const {search} = useLocation();
+  const params = new URLSearchParams(search);
+  params.set('tab', tab);
+  return <Navigate to ={`${to}?${params}`} replace />;
+
+
+}
 
 export default AppRoutes;

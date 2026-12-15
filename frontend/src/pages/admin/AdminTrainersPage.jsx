@@ -80,7 +80,7 @@ const IconActionButton = ({
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
+        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
           tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
         }`}
       >
@@ -455,7 +455,7 @@ export const AdminTrainersPage = () => {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-zinc-100 text-zinc-500 uppercase font-semibold">
-                    <th className="pb-3">HLV</th>
+                    <th className="pb-3">Trainer</th>
                     <th className="pb-3">Experience</th>
                     <th className="pb-3">Specialty</th>
                     <th className="pb-3">Rating</th>
@@ -647,7 +647,7 @@ export const AdminTrainersPage = () => {
                 />
                 {formData.avatarUrl && (
                   <div className="flex items-center gap-3 pt-1">
-                    <Avatar name={formData.fullName || 'HLV'} src={formData.avatarUrl} size="md" />
+                    <Avatar name={formData.fullName || 'Trainer'} src={formData.avatarUrl} size="md" />
                     <span className="text-xs text-zinc-500">
                       URL length: {formData.avatarUrl.length}/255 characters
                     </span>
@@ -742,7 +742,7 @@ export const AdminTrainersPage = () => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                    <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                    <span className="text-xs font-semibold text-zinc-500 uppercase block">
                       Experience
                     </span>
                     <span className="text-sm font-bold text-zinc-900 mt-1 block">
@@ -750,7 +750,7 @@ export const AdminTrainersPage = () => {
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                    <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                    <span className="text-xs font-semibold text-zinc-500 uppercase block">
                       Rating
                     </span>
                     <span className="text-sm font-bold text-amber-700 mt-1 flex items-center gap-1">

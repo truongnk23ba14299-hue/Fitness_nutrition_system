@@ -299,7 +299,7 @@ export const StaffMemberLookupPage = () => {
                             className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200/80 bg-white text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 transition-colors cursor-pointer"
                           >
                             <Eye className="w-4 h-4" />
-                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
                               View card
                             </span>
                           </button>
@@ -312,7 +312,7 @@ export const StaffMemberLookupPage = () => {
                             className="group relative inline-flex items-center justify-center p-2 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-100 hover:text-rose-700 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
-                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                            <span className="pointer-events-none absolute -top-8 right-0 z-10 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
                               Remove
                             </span>
                           </button>

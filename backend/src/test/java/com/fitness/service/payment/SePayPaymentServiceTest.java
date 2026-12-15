@@ -74,7 +74,7 @@ class SePayPaymentServiceTest {
     }
 
     // ---------------------------------------------------------------
-    // Helper tạo dữ liệu mẫu dùng chung cho các test sau
+    // Shared test fixture helpers
     // ---------------------------------------------------------------
     private static User clientUser() {
         return User.builder()
@@ -151,14 +151,14 @@ class SePayPaymentServiceTest {
     }
 
     // ===============================================================
-    // 1. Tạo giao dịch thanh toán (PAY-01 -> PAY-03)
+    // 1. Payment creation (PAY-01 -> PAY-03)
     // ===============================================================
     @Nested
-    @DisplayName("Tạo thanh toán VietQR & tiền mặt")
+    @DisplayName("Create VietQR & cash payments")
     class CreatePaymentTests {
 
         @Test
-        @DisplayName("PAY-01: tạo VietQR cho ENROLLMENT -> PENDING, có paymentCode và hạn qr-expire-minutes")
+        @DisplayName("PAY-01: create VietQR for ENROLLMENT -> PENDING, with paymentCode and qr-expire-minutes")
         void createVietQrPayment_enrollment_createsPending() {
             // GIVEN
             stubSaveReturnsPassedPayment();
@@ -193,20 +193,20 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-02: refType không hợp lệ -> ném IllegalArgumentException, không lưu DB")
+        @DisplayName("PAY-02: invalid refType -> throws IllegalArgumentException, does not save")
         void createVietQrPayment_invalidRefType_throws() {
             // WHEN & THEN
             assertThatThrownBy(() -> sePayPaymentService.createVietQrPayment(
                     clientUser(), "ABC", 1L, new BigDecimal("500000"), null
             ))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("Loại tham chiếu không hợp lệ");
+                    .hasMessageContaining("Invalid reference type");
 
             verify(paymentRepository, never()).save(any());
         }
 
         @Test
-        @DisplayName("PAY-03: tạo thanh toán tiền mặt tại quầy POS -> PAID ngay lập tức")
+        @DisplayName("PAY-03: create immediate POS cash payment -> PAID immediately")
         void createImmediatePaidPayment_cash_createsPaid() {
             // GIVEN
             stubSaveReturnsPassedPayment();
@@ -235,14 +235,14 @@ class SePayPaymentServiceTest {
     }
 
     // ===============================================================
-    // 2. Xác thực & kiểm tra đầu vào Webhook (PAY-04 -> PAY-09)
+    // 2. Webhook auth & input validation (PAY-04 -> PAY-09)
     // ===============================================================
     @Nested
     @DisplayName("Webhook auth & validation")
     class WebhookAuthAndValidationTests {
 
         @Test
-        @DisplayName("PAY-04: chưa cấu hình webhook API key -> 500")
+        @DisplayName("PAY-04: missing webhook API key config -> 500")
         void webhook_missingApiKeyConfig_returns500() {
             paymentProperties.getSepay().setWebhookApiKey("  ");
 
@@ -252,11 +252,11 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR))
-                    .hasMessageContaining("Chưa cấu hình SePay Webhook API Key");
+                    .hasMessageContaining("SePay Webhook API Key is not configured");
         }
 
         @Test
-        @DisplayName("PAY-05: thiếu header Authorization -> 401")
+        @DisplayName("PAY-05: missing Authorization header -> 401")
         void webhook_missingAuthHeader_returns401() {
             assertThatThrownBy(() -> sePayPaymentService.handleSePayWebhook(
                     null, webhookPayload(1L, "in", "500000", "FLPKG42")
@@ -264,23 +264,23 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.UNAUTHORIZED))
-                    .hasMessageContaining("Thiếu Header Authorization Apikey");
+                    .hasMessageContaining("Missing Authorization Apikey header");
         }
 
         @Test
-        @DisplayName("PAY-06: sai webhook API key -> 401")
+        @DisplayName("PAY-06: wrong webhook API key -> 401")
         void webhook_wrongApiKey_returns401() {
             assertThatThrownBy(() -> sePayPaymentService.handleSePayWebhook(
-                    "Apikey sai-key", webhookPayload(1L, "in", "500000", "FLPKG42")
+                    "Apikey wrong-key", webhookPayload(1L, "in", "500000", "FLPKG42")
             ))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.UNAUTHORIZED))
-                    .hasMessageContaining("SePay Webhook API Key không hợp lệ");
+                    .hasMessageContaining("Invalid SePay Webhook API Key");
         }
 
         @Test
-        @DisplayName("PAY-07: prefix APIKEY viết hoa vẫn được chấp nhận")
+        @DisplayName("PAY-07: uppercase APIKEY prefix is accepted")
         void webhook_apiKeyCaseInsensitivePrefix_accepted() {
             assertThatCode(() -> sePayPaymentService.handleSePayWebhook(
                     "APIKEY secret-test-key", webhookPayload(1L, "out", "500000", "FLPKG42")
@@ -288,17 +288,17 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-08: payload null -> 400")
+        @DisplayName("PAY-08: null payload -> 400")
         void webhook_nullPayload_returns400() {
             assertThatThrownBy(() -> sePayPaymentService.handleSePayWebhook("Apikey secret-test-key", null))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.BAD_REQUEST))
-                    .hasMessageContaining("Webhook payload rỗng");
+                    .hasMessageContaining("Webhook payload is empty");
         }
 
         @Test
-        @DisplayName("PAY-09: giao dịch tiền ra (transferType=out) -> bỏ qua, không ghi DB")
+        @DisplayName("PAY-09: outgoing transfer (transferType=out) -> ignored, nothing saved")
         void webhook_transferTypeOut_ignored() {
             sePayPaymentService.handleSePayWebhook(
                     "Apikey secret-test-key", webhookPayload(1L, "out", "500000", "FLPKG42")
@@ -309,14 +309,14 @@ class SePayPaymentServiceTest {
     }
 
     // ===============================================================
-    // 3. Xử lý giao dịch tiền vào từ Webhook (PAY-10 -> PAY-17)
+    // 3. Incoming webhook transfer processing (PAY-10 -> PAY-17)
     // ===============================================================
     @Nested
     @DisplayName("Webhook incoming transfer processing")
     class WebhookProcessingTests {
 
         @Test
-        @DisplayName("PAY-10: chuyển đúng tiền cho ENROLLMENT -> Payment PAID, gói tập ACTIVE")
+        @DisplayName("PAY-10: exact amount for ENROLLMENT -> Payment PAID, enrollment ACTIVE")
         void webhook_exactAmount_marksPaidAndActivatesEnrollment() {
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
             PackageEnrollment enrollment = PackageEnrollment.builder()
@@ -342,7 +342,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-11: chuyển đúng tiền cho ORDER -> Payment PAID, Order PAID & CONFIRMED")
+        @DisplayName("PAY-11: exact amount for ORDER -> Payment PAID, Order PAID & CONFIRMED")
         void webhook_exactAmount_order_marksOrderPaid() {
             Payment payment = pendingPayment("ORDER", 105L, "FLORD105", "250000", clientUser());
             Order order = new Order();
@@ -364,7 +364,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-12: chuyển thiếu tiền -> giữ PENDING, ghi BankTransaction UNDERPAID")
+        @DisplayName("PAY-12: underpaid transfer -> keeps PENDING, records BankTransaction UNDERPAID")
         void webhook_underpaid_notActivated() {
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
 
@@ -385,7 +385,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-13: chuyển dư tiền -> kích hoạt PAID và ghi nhận OVERPAID phần tiền dư để đối soát")
+        @DisplayName("PAY-13: overpaid transfer -> activates PAID and records OVERPAID excess for reconciliation")
         void webhook_overpaid_recordedForReconciliation() {
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
             PackageEnrollment enrollment = PackageEnrollment.builder()
@@ -411,7 +411,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-14: nội dung không có mã FitLife -> ghi UNMATCHED, không ném lỗi")
+        @DisplayName("PAY-14: content without FitLife code -> records UNMATCHED, does not throw")
         void webhook_noMatchingCode_recordedUnmatched() {
             when(bankTransactionRepository.findByGatewayTransactionId("1005")).thenReturn(Optional.empty());
 
@@ -428,7 +428,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-15: mã thanh toán viết thường trong nội dung -> chuẩn hóa chữ hoa và khớp đúng")
+        @DisplayName("PAY-15: lowercase payment code in content -> normalized to uppercase and matched")
         void webhook_codeInContentLowercase_matched() {
             Payment payment = pendingPayment("ENROLLMENT", 123L, "FLPKG123", "500000", clientUser());
 
@@ -444,7 +444,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-16: trùng gatewayTransactionId -> bỏ qua lần 2")
+        @DisplayName("PAY-16: duplicate gatewayTransactionId -> ignored on second delivery")
         void webhook_duplicateTransactionId_ignored() {
             when(bankTransactionRepository.findByGatewayTransactionId("9999"))
                     .thenReturn(Optional.of(BankTransaction.builder().id(1L).gatewayTransactionId("9999").build()));
@@ -458,7 +458,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-17: tiền về khi Payment đã EXPIRED -> ghi BankTransaction LATE, không kích hoạt")
+        @DisplayName("PAY-17: transfer received after Payment EXPIRED -> records BankTransaction LATE, does not activate")
         void webhook_paymentAlreadyExpired_markedLate() {
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
             payment.setStatus("EXPIRED");
@@ -480,7 +480,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("Khách tắt popup & bấm Cancel rồi mới chuyển tiền -> ghi BankTransaction LATE, báo Admin/Staff, không tự kích hoạt")
+        @DisplayName("Customer closes popup & clicks Cancel before transferring -> records BankTransaction LATE, alerts Admin/Staff, does not auto-activate")
         void webhook_paymentAlreadyCancelled_markedLate() {
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
             payment.setStatus("CANCELLED");
@@ -506,14 +506,14 @@ class SePayPaymentServiceTest {
     }
 
     // ===============================================================
-    // 4. Hủy giao dịch & tra cứu trạng thái (PAY-18 -> PAY-21)
+    // 4. Cancel transaction & status lookup (PAY-18 -> PAY-21)
     // ===============================================================
     @Nested
     @DisplayName("Cancel & status lookup")
     class CancelAndStatusTests {
 
         @Test
-        @DisplayName("PAY-18: hủy payment PENDING của ORDER -> CANCELLED, hủy đơn, hoàn kho & voucher")
+        @DisplayName("PAY-18: cancel PENDING payment for ORDER -> CANCELLED, cancels order, restores stock & voucher")
         void cancelPayment_pending_cancelsAndRestoresVoucher() {
             User owner = clientUser();
             Product product = new Product();
@@ -539,7 +539,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-19: hủy payment không ở trạng thái PENDING -> 400")
+        @DisplayName("PAY-19: cancel non-PENDING payment -> 400")
         void cancelPayment_notPending_throws() {
             User owner = clientUser();
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", owner);
@@ -551,11 +551,11 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.BAD_REQUEST))
-                    .hasMessageContaining("Chỉ có thể hủy giao dịch đang chờ thanh toán");
+                    .hasMessageContaining("Only pending payments can be cancelled");
         }
 
         @Test
-        @DisplayName("PAY-20: user khác hủy giao dịch của chủ sở hữu -> 403")
+        @DisplayName("PAY-20: another user cancels owner's transaction -> 403")
         void cancelPayment_otherUser_forbidden() {
             User owner = clientUser();
             User other = User.builder().id(99L).role("ROLE_CLIENT").build();
@@ -567,11 +567,11 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.FORBIDDEN))
-                    .hasMessageContaining("Bạn không có quyền thao tác trên giao dịch này!");
+                    .hasMessageContaining("You do not have permission to access this transaction!");
         }
 
         @Test
-        @DisplayName("PAY-21: tra cứu mã thanh toán không tồn tại -> 404")
+        @DisplayName("PAY-21: lookup non-existent payment code -> 404")
         void getPaymentStatus_notFound_404() {
             when(paymentRepository.findByPaymentCode("KHONGCO")).thenReturn(Optional.empty());
 
@@ -579,19 +579,19 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.NOT_FOUND))
-                    .hasMessageContaining("Không tìm thấy giao dịch");
+                    .hasMessageContaining("Payment transaction not found");
         }
     }
 
     // ===============================================================
-    // 5. Hết hạn QR & giả lập Dev (PAY-22 -> PAY-25)
+    // 5. QR expiration & dev simulation (PAY-22 -> PAY-25)
     // ===============================================================
     @Nested
     @DisplayName("Expire & dev simulation")
     class ExpireAndDevSimulateTests {
 
         @Test
-        @DisplayName("PAY-22: hết hạn payment PENDING -> EXPIRED, hủy đơn, hoàn kho & hoàn voucher")
+        @DisplayName("PAY-22: expire PENDING payment -> EXPIRED, cancels order, restores stock & voucher")
         void expireSinglePayment_pending_expiresAndCancelsSource() {
             Product product = new Product();
             product.setId(5L);
@@ -617,7 +617,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("PAY-23: hết hạn khi payment đã PAID -> giữ nguyên, không đổi gì")
+        @DisplayName("PAY-23: expire already PAID payment -> unchanged")
         void expireSinglePayment_alreadyPaid_noChange() {
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
             payment.setStatus("PAID");
@@ -641,11 +641,11 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.FORBIDDEN))
-                    .hasMessageContaining("Chế độ giả lập thanh toán đang tắt!");
+                    .hasMessageContaining("Payment simulation mode is disabled!");
         }
 
         @Test
-        @DisplayName("PAY-25: dev-simulate-enabled=true & PENDING -> chuyển PAID và kích hoạt gói")
+        @DisplayName("PAY-25: dev-simulate-enabled=true & PENDING -> marks PAID and activates package")
         void simulatePaidForDev_enabled_marksPaid() {
             paymentProperties.setDevSimulateEnabled(true);
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", clientUser());
@@ -667,14 +667,14 @@ class SePayPaymentServiceTest {
     }
 
     // ===============================================================
-    // 6. Kích hoạt lại khoản chuyển trễ LATE (PAY-26 -> PAY-27)
+    // 6. Reactivate LATE transfers (PAY-26 -> PAY-27)
     // ===============================================================
     @Nested
     @DisplayName("Reactivate late payment")
     class ReactivateLatePaymentTests {
 
         @Test
-        @DisplayName("PAY-26: kích hoạt lại cho ORDER -> 400 (đơn hàng đã hoàn kho)")
+        @DisplayName("PAY-26: reactivate ORDER -> 400 (order already restored stock)")
         void reactivateLatePayment_order_rejected() {
             Payment payment = pendingPayment("ORDER", 105L, "FLORD105", "500000", clientUser());
             payment.setStatus("EXPIRED");
@@ -691,11 +691,11 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.BAD_REQUEST))
-                    .hasMessageContaining("Chỉ kích hoạt lại được gói tập");
+                    .hasMessageContaining("Only membership packages can be reactivated");
         }
 
         @Test
-        @DisplayName("PAY-27: kích hoạt lại cho ENROLLMENT trễ -> Payment PAID, Enrollment ACTIVE")
+        @DisplayName("PAY-27: reactivate late ENROLLMENT -> Payment PAID, Enrollment ACTIVE")
         void reactivateLatePayment_enrollment_activates() {
             User owner = clientUser();
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "500000", owner);
@@ -727,7 +727,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("Kích hoạt lại ENROLLMENT đã CANCELLED có voucher -> trừ lại 1 lượt voucher")
+        @DisplayName("Reactivate CANCELLED ENROLLMENT with voucher -> re-consumes 1 voucher slot")
         void reactivateLatePayment_cancelledEnrollmentWithVoucher_reconsumesVoucher() {
             User owner = clientUser();
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "450000", owner);
@@ -759,7 +759,7 @@ class SePayPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("Kích hoạt lại ENROLLMENT nhưng voucher đã hết lượt sau khi hủy -> 409 Conflict")
+        @DisplayName("Reactivate ENROLLMENT when voucher ran out after cancellation -> 409 Conflict")
         void reactivateLatePayment_voucherOutOfSlots_throws409() {
             User owner = clientUser();
             Payment payment = pendingPayment("ENROLLMENT", 42L, "FLPKG42", "450000", owner);
@@ -787,7 +787,7 @@ class SePayPaymentServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.CONFLICT))
-                    .hasMessageContaining("đã hết lượt sử dụng");
+                    .hasMessageContaining("has reached its usage limit");
         }
     }
 }

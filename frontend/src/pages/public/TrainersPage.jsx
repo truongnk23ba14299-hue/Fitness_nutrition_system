@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Search, Sparkles } from 'lucide-react';
+import { Star, Search, Award, CalendarCheck, ClipboardList } from 'lucide-react';
 import { trainerService } from '../../services/trainerService';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
 import Avatar from '../../components/common/Avatar';
+import PublicPageHeader from '../../components/common/PublicPageHeader';
 
 export const TrainersPage = () => {
   const [trainers, setTrainers] = useState([]);
@@ -52,23 +53,18 @@ export const TrainersPage = () => {
     <div className="bg-zinc-50/90 py-8 md:py-12 min-h-screen border-b border-zinc-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Hero Header Banner */}
-        <div className="relative rounded-3xl overflow-hidden bg-ink text-white p-6 sm:p-10 shadow-elevated">
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-
-          <div className="relative max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
-              <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-              <span>1-ON-1 PERSONAL TRAINERS</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-              Our coaches &amp;{' '}
-              <span className="text-amber-200">personal trainers</span>
-            </h1>
-            <p className="text-white/85 text-sm sm:text-base leading-relaxed">
-              Experienced coaches ready to support you, correct every rep and design a personalized training plan.
-            </p>
-          </div>
-        </div>
+        <PublicPageHeader
+          eyebrow="1-on-1 personal trainers"
+          title={<>Our coaches & <span className="text-brand-600">personal trainers</span></>}
+          description="Experienced coaches ready to support you, correct every rep and design a personalized training plan."
+          image="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1200&auto=format&fit=crop&q=75"
+          badge={{ value: '1-on-1', label: 'Every session focused only on you' }}
+          highlights={[
+            { icon: Award, label: 'Certified', sub: 'Form & injury safety' },
+            { icon: CalendarCheck, label: 'Book online', sub: 'Pick your own slot' },
+            { icon: ClipboardList, label: 'Personal plan', sub: 'Built for your goal' },
+          ]}
+        />
 
         {/* Elevated Filter Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/95 shadow-card">

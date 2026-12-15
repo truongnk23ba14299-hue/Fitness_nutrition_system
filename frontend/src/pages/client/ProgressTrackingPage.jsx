@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { TrendingUp, Plus, Calendar, Activity, Sparkles, Scale, Trash2 } from 'lucide-react';
+import { TrendingUp, Plus, Calendar, Activity, Scale, Trash2 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAuth } from '../../context/AuthContext';
@@ -148,23 +148,13 @@ export const ProgressTrackingPage = () => {
   const currentBmiCat = bmiCategory(last?.bmi);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="space-y-6">
 
       {/* Hero Banner Block: Theme Xanh Ngọc/Teal & Thể Hình */}
       <div className="mb-1">
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-brand-700" />
-              <span>Body changes &amp; InBody 770</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-              Track your <span className="text-brand-700">fat loss &amp; muscle gain</span>
-            </h2>
-            <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Record how your body changes week by week to see how well your training and personalized nutrition work.
-            </p>
 
             {last && (
               <div className="flex flex-wrap items-center gap-3 pt-1">

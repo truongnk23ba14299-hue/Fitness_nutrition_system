@@ -166,7 +166,7 @@ export const AdminSettingsPage = () => {
           <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-900">
             Settings &amp; <span className="text-brand-700">system parameters</span>
           </h2>
-          <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-700 text-[11px] font-bold">
+          <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-700 text-xs font-bold">
             {vouchers.length} vouchers
           </span>
         </div>
@@ -200,7 +200,7 @@ export const AdminSettingsPage = () => {
             <label className="p-2.5 bg-zinc-50 rounded-xl border border-zinc-200/80 flex items-center justify-between gap-2 cursor-pointer">
               <div>
                 <span className="text-xs font-bold text-zinc-800 block">Auto-approve PT bookings</span>
-                <span className="text-[11px] text-zinc-500">Off = requests start PENDING for PT/staff review</span>
+                <span className="text-xs text-zinc-500">Off = requests start PENDING for PT/staff review</span>
               </div>
               <input
                 type="checkbox"
@@ -225,7 +225,7 @@ export const AdminSettingsPage = () => {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-zinc-900">Vouchers</h3>
-                <p className="text-[11px] text-zinc-500">Checkout, cart &amp; desk POS codes</p>
+                <p className="text-xs text-zinc-500">Checkout, cart &amp; desk POS codes</p>
               </div>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 text-xs font-bold">
@@ -255,19 +255,19 @@ export const AdminSettingsPage = () => {
                       <tr key={v.id} className="hover:bg-zinc-50/70">
                         <td className="py-2 pr-2">
                           <span className="font-extrabold text-zinc-900 block">{v.code}</span>
-                          <span className="text-[11px] text-zinc-500 max-w-[140px] truncate block" title={v.title}>{v.title}</span>
+                          <span className="text-xs text-zinc-500 max-w-[140px] truncate block" title={v.title}>{v.title}</span>
                         </td>
                         <td className="py-2 pr-2 font-bold text-zinc-900 whitespace-nowrap">
                           {v.discountType === 'PERCENT' ? `${v.discountValue}%` : formatPrice(v.discountValue)}
                         </td>
                         <td className="py-2 pr-2 whitespace-nowrap">{v.usedCount ?? 0}/{v.quantity ?? '—'}</td>
                         <td className="py-2 pr-2 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-[11px] font-semibold">
+                          <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 text-xs font-semibold">
                             {v.scope === 'PACKAGE' ? 'Packages' : v.scope === 'PRODUCT' ? 'Products' : 'All'}
                           </span>
                         </td>
                         <td className="py-2 pr-2 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${active ? 'bg-green-50 text-green-700 border-green-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-bold border ${active ? 'bg-green-50 text-green-700 border-green-200' : 'bg-zinc-100 text-zinc-600 border-zinc-200'}`}>
                             {active ? 'Active' : 'Inactive'}
                           </span>
                         </td>

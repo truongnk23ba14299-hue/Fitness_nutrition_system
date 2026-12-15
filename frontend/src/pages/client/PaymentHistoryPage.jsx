@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Printer,
   Calendar,
-  Sparkles,
   Receipt,
   QrCode,
 } from 'lucide-react';
@@ -60,7 +59,7 @@ export const PaymentHistoryPage = () => {
       paymentMethod: p.paymentMethod,
       paymentStatus: payStatus,
       isPaid,
-      statusLabel: isPaid ? 'ĐÃ THANH TOÁN' : payStatus,
+      statusLabel: isPaid ? 'PAID' : payStatus,
       period: p.refType === 'ENROLLMENT' || p.refType === 'POS' ? formatDate(p.date) : null,
       items: (p.items || []).map((it) => ({
         name: it.name,
@@ -98,28 +97,7 @@ export const PaymentHistoryPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Top Header Banner */}
-      <div className="mb-1">
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-brand-700" />
-              <span>Transaction history & e-statements</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
-              Invoices &{' '}
-              <span className="text-brand-700">
-                receipts
-              </span>
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-              Look up statements, pay pending VietQR transactions and print official PDF receipts.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-6">
 
       {/* Transactions Card */}
       <div className="bg-white rounded-3xl p-6 border border-zinc-200/90 shadow-card">
@@ -253,7 +231,7 @@ export const PaymentHistoryPage = () => {
                             onClick={() => setActiveDoc(buildDoc(p))}
                             className="text-green-700 border-green-200 bg-green-50/50 hover:bg-green-100 font-bold"
                           >
-                            <Printer className="w-3.5 h-3.5" /> In PDF
+                            <Printer className="w-3.5 h-3.5" /> Print PDF
                           </Button>
                         </td>
                       </tr>

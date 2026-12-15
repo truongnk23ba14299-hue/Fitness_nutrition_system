@@ -50,7 +50,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT) // stub save() dùng chung ở @BeforeEach
+@MockitoSettings(strictness = Strictness.LENIENT) // shared save() stub in @BeforeEach
 class OrderServiceTest {
 
     @Mock private OrderRepository orderRepository;
@@ -58,7 +58,7 @@ class OrderServiceTest {
     @Mock private VoucherService voucherService;
     @Mock private SePayPaymentService sePayPaymentService;
     @Mock private PaymentRepository paymentRepository;
-    @Spy  private PaymentProperties paymentProperties = new PaymentProperties(); // object thật, chỉ cần bankName
+    @Spy  private PaymentProperties paymentProperties = new PaymentProperties(); // real object, only bankName needed
 
     @InjectMocks
     private OrderService orderService;
@@ -68,10 +68,10 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        userA = User.builder().id(1L).fullName("Nguyễn Văn A").phoneVerified(false).build();
-        userB = User.builder().id(2L).fullName("Trần Thị B").phoneVerified(false).build();
+        userA = User.builder().id(1L).fullName("Nguyen Van A").phoneVerified(false).build();
+        userB = User.builder().id(2L).fullName("Tran Thi B").phoneVerified(false).build();
 
-        // save() trả lại chính order, gán id giả như DB
+        // save() returns the passed order and assigns a mock DB id
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
             Order o = inv.getArgument(0);
             if (o.getId() == null) o.setId(100L);
@@ -96,7 +96,7 @@ class OrderServiceTest {
 
     private static OrderRequest request(String method, String voucher, OrderItemRequest... items) {
         return new OrderRequest(new ArrayList<>(List.of(items)),
-                "Nguyễn Văn A", "0912345678", "1 Đại Cồ Việt, Hà Nội", null, method, voucher);
+                "Nguyen Van A", "0912345678", "1 Dai Co Viet, Hanoi", null, method, voucher);
     }
 
     private static OrderItemRequest item(long productId, int qty) {
@@ -124,14 +124,14 @@ class OrderServiceTest {
     }
 
     // ===============================================================
-    // createOrder — dữ liệu đầu vào không hợp lệ
+    // createOrder — invalid input
     // ===============================================================
     @Nested
-    @DisplayName("createOrder: đầu vào không hợp lệ")
+    @DisplayName("createOrder: invalid input")
     class InvalidInput {
 
         @Test
-        @DisplayName("ORD-01: items rỗng → 400")
+        @DisplayName("ORD-01: empty items -> 400")
         void createOrder_emptyItems_400() {
             OrderRequest req = request("VIETQR", null);
 
@@ -142,7 +142,7 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-02: quantity = 0 → 400")
+        @DisplayName("ORD-02: quantity = 0 -> 400")
         void createOrder_quantityZero_400() {
             OrderRequest req = request("VIETQR", null, item(1L, 0));
 
@@ -153,9 +153,9 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-03: sản phẩm không tồn tại → 400 (code trả 400, không phải 404)")
+        @DisplayName("ORD-03: product not found -> 400")
         void createOrder_productNotFound_404() {
-            givenProducts(); // DB không có sản phẩm nào
+            givenProducts(); // no products in DB
             OrderRequest req = request("VIETQR", null, item(999L, 1));
 
             assertThatThrownBy(() -> orderService.createOrder(req, userA))
@@ -165,7 +165,7 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-04: stock=2, mua 3 → 409, stock không đổi")
+        @DisplayName("ORD-04: stock=2, buy 3 -> 409, stock unchanged")
         void createOrder_insufficientStock_409() {
             Product p = product(1L, 2, "100000");
             givenProducts(p);
@@ -179,7 +179,7 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-06: COD khi chưa xác thực SĐT → 403 PHONE_NOT_VERIFIED")
+        @DisplayName("ORD-06: COD without phone verification -> 403 PHONE_NOT_VERIFIED")
         void createOrder_nonVietQrMethod_400() {
             OrderRequest req = request("COD", null, item(1L, 1));
 
@@ -188,12 +188,12 @@ class OrderServiceTest {
                     .satisfies(ex -> assertStatus(ex, HttpStatus.FORBIDDEN))
                     .satisfies(ex -> assertThat(((CodedResponseException) ex).getCode())
                             .isEqualTo("PHONE_NOT_VERIFIED"))
-                    .hasMessageContaining("Vui lòng chọn chuyển khoản VietQR");
+                    .hasMessageContaining("Please choose VietQR bank transfer");
             verifyNoInteractions(productRepository);
         }
 
         @Test
-        @DisplayName("ORD-06b: không truyền paymentMethod → mặc định COD → cũng bị chặn")
+        @DisplayName("ORD-06b: missing paymentMethod -> defaults to COD -> also blocked")
         void createOrder_nullMethodDefaultsToCod_403() {
             OrderRequest req = request(null, null, item(1L, 1));
 
@@ -203,14 +203,14 @@ class OrderServiceTest {
     }
 
     // ===============================================================
-    // createOrder — luồng thành công
+    // createOrder — success flow
     // ===============================================================
     @Nested
-    @DisplayName("createOrder: thành công")
+    @DisplayName("createOrder: success")
     class ValidOrder {
 
         @Test
-        @DisplayName("ORD-05: stock=10, mua 2 qua VietQR → stock=8, PENDING, có QR")
+        @DisplayName("ORD-05: stock=10, buy 2 via VietQR -> stock=8, PENDING, QR created")
         void createOrder_valid_decreasesStockAndCreatesQr() {
             Product p = product(1L, 10, "150000");
             givenProducts(p);
@@ -228,7 +228,7 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-06c: COD khi đã xác thực SĐT → PENDING/UNPAID, không tạo QR")
+        @DisplayName("ORD-06c: COD with verified phone -> PENDING/UNPAID, no QR created")
         void createOrder_codVerifiedPhone_unpaidNoQr() {
             userA.setPhoneVerified(true);
             givenProducts(product(1L, 10, "150000"));
@@ -242,10 +242,10 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-07: voucher 10%, tổng 1tr → total = 900k, voucher bị trừ lượt")
+        @DisplayName("ORD-07: 10% voucher on 1M order -> total = 900k, voucher consumed")
         void createOrder_withVoucher_totalDiscounted() {
             givenProducts(product(1L, 10, "500000"));
-            VoucherResponse voucher = new VoucherResponse(5L, "SALE10", "Giảm 10%",
+            VoucherResponse voucher = new VoucherResponse(5L, "SALE10", "10% off",
                     null, null, null, null, null, null, null, null, null, null);
             when(voucherService.applyAndConsumeVoucher(eq("SALE10"), any(BigDecimal.class), eq("PRODUCT")))
                     .thenReturn(ValidateVoucherResponse.success("OK",
@@ -253,7 +253,7 @@ class OrderServiceTest {
 
             OrderResponse res = orderService.createOrder(request("VIETQR", "SALE10", item(1L, 2)), userA);
 
-            // Server tự tính subtotal rồi mới gửi sang VoucherService (không tin số từ client)
+            // Server computes subtotal before passing to VoucherService (never trust client amounts)
             ArgumentCaptor<BigDecimal> subtotal = ArgumentCaptor.forClass(BigDecimal.class);
             verify(voucherService).applyAndConsumeVoucher(eq("SALE10"), subtotal.capture(), eq("PRODUCT"));
             assertThat(subtotal.getValue()).isEqualByComparingTo("1000000");
@@ -265,7 +265,7 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-08: cùng Idempotency-Key → trả đơn cũ, không trừ kho / voucher lần 2")
+        @DisplayName("ORD-08: same Idempotency-Key -> returns existing order, no duplicate stock/voucher deduction")
         void createOrder_sameIdempotencyKey_returnsExisting() {
             Order existing = existingOrder(55L, userA);
             when(orderRepository.findByUserIdAndIdempotencyKey(1L, "key-abc-123"))
@@ -281,7 +281,7 @@ class OrderServiceTest {
         }
 
         @Test
-        @DisplayName("ORD-09: items [P1×1, P1×2] → gộp thành 1 dòng P1×3")
+        @DisplayName("ORD-09: items [P1x1, P1x2] -> merged into single line P1x3")
         @SuppressWarnings("unchecked")
         void createOrder_duplicateProductLines_merged() {
             Product p = product(1L, 10, "100000");
@@ -301,25 +301,25 @@ class OrderServiceTest {
     }
 
     // ===============================================================
-    // Xem đơn hàng
+    // View orders
     // ===============================================================
     @Nested
-    @DisplayName("Xem đơn hàng")
+    @DisplayName("View orders")
     class ViewOrders {
 
         @Test
-        @DisplayName("ORD-11: User B xem đơn của A → 404, query luôn kèm userId của người gọi")
+        @DisplayName("ORD-11: User B views A's order -> 404, query scoped by caller userId")
         void getMyOrderById_otherUser_404or403() {
             when(orderRepository.findByIdAndUserId(10L, 2L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> orderService.getMyOrderById(10L, userB))
                     .satisfies(ex -> assertStatus(ex, HttpStatus.NOT_FOUND));
             verify(orderRepository).findByIdAndUserId(10L, 2L);
-            verify(orderRepository, never()).findById(anyLong()); // không được tra theo id trần
+            verify(orderRepository, never()).findById(anyLong()); // must not query by raw id alone
         }
 
         @Test
-        @DisplayName("ORD-12: A có 2 đơn → thấy đúng 2, chỉ query theo userId của A")
+        @DisplayName("ORD-12: A has 2 orders -> sees 2, queried strictly by A's userId")
         void getMyOrders_returnsOnlyOwn() {
             when(orderRepository.findByUserIdOrderByCreatedAtDesc(1L))
                     .thenReturn(List.of(existingOrder(11L, userA), existingOrder(12L, userA)));

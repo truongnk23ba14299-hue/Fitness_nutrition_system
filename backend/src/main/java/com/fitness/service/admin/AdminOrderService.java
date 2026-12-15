@@ -53,7 +53,7 @@ public class AdminOrderService {
             Order.OrderStatus.CANCELLED, Set.of()
     );
 
-    // Xem toàn bộ đơn hàng trong phòng gym (lọc theo PENDING, COMPLETED,...)
+    // View all gym orders (optionally filtered by status such as PENDING, COMPLETED, ...)
     @Transactional(readOnly = true)
     public List<AdminOrderResponse> getAllOrders(Order.OrderStatus status) {
         List<Order> orders = (status == null)
@@ -70,21 +70,21 @@ public class AdminOrderService {
         return AdminOrderResponse.fromEntity(findOrThrow(id));
     }
 
-    // Duyệt đơn hàng: tiến từng bước hoặc lùi 1 bước về trạng thái trước đó
+    // Update order status: advance step by step or step back one stage
     @Transactional
     public AdminOrderResponse updateOrderStatus(Long id, Order.OrderStatus target) {
         Order order = orderRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
 
         Order.OrderStatus oldStatus = order.getOrderStatus();
         if (oldStatus == target) {
-            throw new IllegalArgumentException("Đơn hàng đã ở trạng thái " + target);
+            throw new IllegalArgumentException("Order is already in status " + target);
         }
 
         Set<Order.OrderStatus> allowed = ALLOWED_TRANSITIONS.getOrDefault(oldStatus, Set.of());
         if (!allowed.contains(target)) {
             throw new IllegalArgumentException(
-                    "Không thể chuyển đơn hàng về " + target + " từ trạng thái " + oldStatus
+                    "Cannot transition order to " + target + " from status " + oldStatus
             );
         }
 
@@ -135,6 +135,6 @@ public class AdminOrderService {
 
     private Order findOrThrow(Long id) {
         return orderRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + id));
     }
 }

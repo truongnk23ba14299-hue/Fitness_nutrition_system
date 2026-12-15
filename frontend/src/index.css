@@ -51,6 +51,14 @@
   }
 }
 
+/* Trên nền tối, chữ xám phụ phải sáng lên (ngược với nền sáng) để đủ tương phản.
+   Dùng :where() để độ ưu tiên chỉ bằng 1 class, nên hover:text-white… vẫn thắng. */
+:where([class~="bg-ink"], [class~="bg-ink-800"], [class~="bg-zinc-900"], [class~="bg-zinc-950"]) [class~="text-zinc-400"] { color: #b9b9c1; }
+:where([class~="bg-ink"], [class~="bg-ink-800"], [class~="bg-zinc-900"], [class~="bg-zinc-950"]) [class~="text-zinc-500"] { color: #a1a1aa; }
+/* Thẻ nền sáng lồng trong vùng tối thì giữ màu của nền sáng */
+:where([class~="bg-ink"], [class~="bg-ink-800"], [class~="bg-zinc-900"], [class~="bg-zinc-950"]) :where([class~="bg-white"], [class~="bg-zinc-50"], [class~="bg-zinc-100"]) [class~="text-zinc-400"] { color: #82828c; }
+:where([class~="bg-ink"], [class~="bg-ink-800"], [class~="bg-zinc-900"], [class~="bg-zinc-950"]) :where([class~="bg-white"], [class~="bg-zinc-50"], [class~="bg-zinc-100"]) [class~="text-zinc-500"] { color: #5a5a63; }
+
 @layer utilities {
   /* Nhấc nhẹ thẻ khi rê chuột (chỉ transform & shadow) */
   .hover-lift {

@@ -28,7 +28,7 @@ class PaymentExpirationSchedulerTest {
     private PaymentExpirationScheduler scheduler;
 
     @Test
-    @DisplayName("PAY-33: chỉ hết hạn các giao dịch PENDING quá hạn do repository trả về")
+    @DisplayName("PAY-33: expires only overdue PENDING transactions returned by repository")
     void expireOverduePayments_expiresOnlyOverdue() {
         Payment p1 = Payment.builder().id(1L).paymentCode("FLPKG1").status("PENDING").build();
         Payment p2 = Payment.builder().id(2L).paymentCode("FLORD2").status("PENDING").build();
@@ -44,7 +44,7 @@ class PaymentExpirationSchedulerTest {
     }
 
     @Test
-    @DisplayName("PAY-34: một giao dịch ném lỗi -> các giao dịch còn lại vẫn được xử lý")
+    @DisplayName("PAY-34: when one transaction throws, remaining transactions are still processed")
     void expireOverduePayments_oneFails_othersContinue() {
         Payment p1 = Payment.builder().id(1L).paymentCode("FLPKG1").status("PENDING").build();
         Payment p2 = Payment.builder().id(2L).paymentCode("FLORD2").status("PENDING").build();
@@ -60,7 +60,7 @@ class PaymentExpirationSchedulerTest {
     }
 
     @Test
-    @DisplayName("PAY-35: không có giao dịch quá hạn -> không gọi expireSinglePayment")
+    @DisplayName("PAY-35: no overdue transactions -> does not call expireSinglePayment")
     void expireOverduePayments_none_noop() {
         when(paymentRepository.findByStatusAndExpiresAtBefore(eq("PENDING"), any(LocalDateTime.class)))
                 .thenReturn(List.of());

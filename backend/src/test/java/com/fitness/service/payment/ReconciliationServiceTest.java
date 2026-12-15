@@ -37,7 +37,7 @@ class ReconciliationServiceTest {
     }
 
     @Test
-    @DisplayName("PAY-36: txId không tồn tại -> 404")
+    @DisplayName("PAY-36: txId not found -> 404")
     void resolve_notFound_404() {
         when(bankTransactionRepository.findById(999L)).thenReturn(Optional.empty());
 
@@ -47,11 +47,11 @@ class ReconciliationServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.NOT_FOUND))
-                .hasMessageContaining("Không tìm thấy giao dịch #999");
+                .hasMessageContaining("Bank transaction not found #999");
     }
 
     @Test
-    @DisplayName("PAY-37: giao dịch đã được xử lý trước đó -> 409")
+    @DisplayName("PAY-37: already resolved transaction -> 409")
     void resolve_alreadyResolved_throws() {
         BankTransaction tx = BankTransaction.builder()
                 .id(1L)
@@ -67,11 +67,11 @@ class ReconciliationServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.CONFLICT))
-                .hasMessageContaining("Giao dịch đã được xử lý");
+                .hasMessageContaining("Transaction has already been resolved");
     }
 
     @Test
-    @DisplayName("PAY-38: action không hợp lệ -> 400")
+    @DisplayName("PAY-38: invalid action -> 400")
     void resolve_invalidAction_400() {
         BankTransaction tx = BankTransaction.builder()
                 .id(1L)
@@ -87,11 +87,11 @@ class ReconciliationServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Cách xử lý không hợp lệ");
+                .hasMessageContaining("Invalid resolution action");
     }
 
     @Test
-    @DisplayName("PAY-39: kích hoạt lại (REACTIVATED) cho giao dịch không phải LATE -> 400")
+    @DisplayName("PAY-39: REACTIVATED on non-LATE transaction -> 400")
     void resolve_reactivateNonLate_rejected() {
         BankTransaction tx = BankTransaction.builder()
                 .id(1L)
@@ -102,18 +102,18 @@ class ReconciliationServiceTest {
         when(bankTransactionRepository.findById(1L)).thenReturn(Optional.of(tx));
 
         assertThatThrownBy(() -> reconciliationService.resolve(
-                1L, new ResolveBankTransactionRequest("REACTIVATED", "kích hoạt"), adminUser()
+                1L, new ResolveBankTransactionRequest("REACTIVATED", "reactivate"), adminUser()
         ))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.BAD_REQUEST))
-                .hasMessageContaining("Chỉ kích hoạt lại được khoản chuyển trễ (LATE)");
+                .hasMessageContaining("Only late transfers (LATE) can be reactivated");
 
         verifyNoInteractions(sePayPaymentService);
     }
 
     @Test
-    @DisplayName("PAY-40: summary trả về số lượng giao dịch cần đối soát theo ACTION_STATUSES")
+    @DisplayName("PAY-40: summary returns count of transactions needing reconciliation by ACTION_STATUSES")
     void summary_countsByStatus() {
         when(bankTransactionRepository.countByStatusIn(ReconciliationService.ACTION_STATUSES)).thenReturn(7L);
 
@@ -130,7 +130,7 @@ class ReconciliationServiceTest {
     }
 
     @Test
-    @DisplayName("resolve REFUNDED -> cập nhật REFUNDED, lưu người xử lý và ghi chú")
+    @DisplayName("resolve REFUNDED -> updates status to REFUNDED, saves resolver and note")
     void resolve_refunded_marksRefunded() {
         BankTransaction tx = BankTransaction.builder()
                 .id(2L)
@@ -142,18 +142,18 @@ class ReconciliationServiceTest {
         when(bankTransactionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         BankTransactionResponse res = reconciliationService.resolve(
-                2L, new ResolveBankTransactionRequest("REFUNDED", "  Đã CK hoàn tiền  "), adminUser()
+                2L, new ResolveBankTransactionRequest("REFUNDED", "  Refund transferred  "), adminUser()
         );
 
         assertThat(res.status()).isEqualTo(BankTransaction.REFUNDED);
         assertThat(res.refundAmount()).isEqualByComparingTo("200000");
-        assertThat(res.note()).isEqualTo("Đã CK hoàn tiền");
+        assertThat(res.note()).isEqualTo("Refund transferred");
         assertThat(res.resolvedByName()).isEqualTo("Admin");
         assertThat(res.resolvedAt()).isNotNull();
     }
 
     @Test
-    @DisplayName("resolve REACTIVATED trên LATE -> gọi reactivateLatePayment và xóa refundAmount")
+    @DisplayName("resolve REACTIVATED on LATE -> calls reactivateLatePayment and clears refundAmount")
     void resolve_reactivateLate_callsSePayAndMarksReactivated() {
         BankTransaction tx = BankTransaction.builder()
                 .id(3L)
@@ -166,7 +166,7 @@ class ReconciliationServiceTest {
         when(bankTransactionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         BankTransactionResponse res = reconciliationService.resolve(
-                3L, new ResolveBankTransactionRequest("REACTIVATED", "Kích hoạt cho khách"), adminUser()
+                3L, new ResolveBankTransactionRequest("REACTIVATED", "Reactivated for customer"), adminUser()
         );
 
         verify(sePayPaymentService).reactivateLatePayment(tx);

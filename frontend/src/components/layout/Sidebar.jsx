@@ -100,7 +100,7 @@ export const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
           {sections.map((section) => (
             <div key={section.group} className="mb-3 last:mb-0">
               {!isCollapsed && (
-                <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400">
+                <p className="px-3 pt-2 pb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400">
                   {section.group}
                 </p>
               )}
@@ -132,7 +132,7 @@ export const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
                             {count > 0 && (
                               <span
                                 className={`min-w-[20px] h-5 px-1.5 rounded-full bg-brand-500 text-ink text-xs font-bold leading-5 text-center ${
-                                  isCollapsed ? 'absolute top-1 right-1 min-w-[16px] h-4 leading-4 text-[11px] px-1' : ''
+                                  isCollapsed ? 'absolute top-1 right-1 min-w-[16px] h-4 leading-4 text-xs px-1' : ''
                                 }`}
                               >
                                 {count > 99 ? '99+' : count}

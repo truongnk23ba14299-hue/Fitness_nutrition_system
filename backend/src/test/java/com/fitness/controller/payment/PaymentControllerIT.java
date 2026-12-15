@@ -28,8 +28,8 @@ import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * PAY-30: Integration test gửi 2 webhook SePay trùng gatewayTransactionId song song
- * trên PostgreSQL thật (Testcontainers).
+ * PAY-30: Integration test sending 2 concurrent SePay webhooks with the same gatewayTransactionId
+ * on real PostgreSQL (Testcontainers).
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -82,7 +82,7 @@ class PaymentControllerIT {
     }
 
     @Test
-    @DisplayName("PAY-30: 2 request webhook cùng transactionId gửi song song -> cả 2 trả 200, chỉ lưu 1 bank_transaction")
+    @DisplayName("PAY-30: 2 concurrent webhook requests with same transactionId -> both return 200, only 1 bank_transaction saved")
     void webhook_concurrentDuplicate_bothReturn200() throws Exception {
         User owner = saveClient();
         WorkoutPackage pkg = savePackage();

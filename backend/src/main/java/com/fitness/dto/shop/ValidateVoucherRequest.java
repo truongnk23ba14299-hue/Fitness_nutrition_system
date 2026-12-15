@@ -7,14 +7,14 @@ import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigDecimal;
 
 /**
- * DTO nhận dữ liệu kiểm tra mã giảm giá từ Frontend
+ * DTO receiving voucher validation input from Frontend
  */
 public record ValidateVoucherRequest(
-        @NotBlank(message = "Mã giảm giá không được để trống")
+        @NotBlank(message = "Voucher code is required")
         String code,
 
-        @NotNull(message = "Tổng tiền đơn hàng không được để trống")
-        @PositiveOrZero(message = "Tổng tiền đơn hàng phải lớn hơn hoặc bằng 0")
+        @NotNull(message = "Order subtotal is required")
+        @PositiveOrZero(message = "Order subtotal must be >= 0")
         BigDecimal subtotal,
 
         String scope // PACKAGE, PRODUCT, ALL

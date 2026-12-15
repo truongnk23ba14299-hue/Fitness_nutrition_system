@@ -11,10 +11,10 @@ server.port=8080
 # backend/application-local.properties (không commit, xem application-local.properties.example).
 # File đó ghi đè các giá trị bên dưới; không có file thì dùng mặc định gym_db / postgres.
 spring.config.import=optional:file:./application-local.properties,optional:file:./backend/application-local.properties
-spring.datasource.url=${DB_URL:jdbc:postgresql://localhost:5432/gym_db}
-spring.datasource.username=${DB_USERNAME:postgres}
+spring.datasource.url=jdbc:postgresql://aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+spring.datasource.username=postgres.hzmhbvkrghvujecnaict
 # Đặt biến môi trường DB_PASSWORD = mật khẩu PostgreSQL của bạn
-spring.datasource.password=${DB_PASSWORD:}
+spring.datasource.password=vitconbaby5
 spring.datasource.driver-class-name=org.postgresql.Driver
 
 # ===================================================================
@@ -61,7 +61,7 @@ app.payment.dev-simulate-enabled=${PAYMENT_DEV_SIMULATE:true}
 # ===================================================================
 # 6. CẤU HÌNH GOOGLE OAUTH 2.0
 # ===================================================================
-app.google.client-id=
+app.google.client-id=388351289264-dtvilh14iksvbvb6p2gor6pp84isnbcr.apps.googleusercontent.com
 
 # ===================================================================
 # 7. CẤU HÌNH GỬI EMAIL (GMAIL SMTP) & OTP

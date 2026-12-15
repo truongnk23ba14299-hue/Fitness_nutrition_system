@@ -209,7 +209,7 @@ export const StaffPosPage = () => {
       {/* Compact Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-[11px] font-bold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3 h-3 text-brand-700" />
             <span>Till &amp; on-the-spot invoicing</span>
           </div>
@@ -263,7 +263,7 @@ export const StaffPosPage = () => {
                       >
                         <div className="min-w-0">
                           <span className="font-bold text-xs block truncate">{p.title}</span>
-                          <span className="text-[11px] text-zinc-500">{formatDurationLabel(p)}</span>
+                          <span className="text-xs text-zinc-500">{formatDurationLabel(p)}</span>
                         </div>
                         <span className="text-xs sm:text-sm font-extrabold text-zinc-900 shrink-0">
                           {formatPrice(p.price)}
@@ -451,7 +451,7 @@ export const StaffPosPage = () => {
                       </Button>
                     </div>
                     {pendingSale.accountCreated && pendingSale.temporaryPassword && (
-                      <p className="text-[11px] text-zinc-800 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200">
+                      <p className="text-xs text-zinc-800 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200">
                         ID: <strong className="font-mono">{pendingSale.loginIdentifier}</strong> • Pass:{' '}
                         <strong className="font-mono text-rose-700">{pendingSale.temporaryPassword}</strong>
                       </p>

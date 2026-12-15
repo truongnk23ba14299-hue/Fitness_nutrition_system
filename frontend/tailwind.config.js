@@ -30,8 +30,31 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Barlow', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', 'Barlow', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['"Barlow Condensed"', 'Barlow', 'system-ui', 'sans-serif'],
+      },
+      // Thang cỡ chữ toàn app (sửa ở đây là áp dụng cho mọi màn hình).
+      // Mặc định Tailwind: xs 12 · sm 14 · base 16 · lg 18 · xl 20 · 2xl 24px
+      // Be Vietnam Pro vốn to & rộng, nên chỉ nhích nhẹ chữ nhỏ; từ base trở lên giữ mặc định.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],  // 13px
+        sm: ['0.9375rem', { lineHeight: '1.375rem' }],  // 15px
+      },
+      // Chữ xám phụ đậm hơn cho dễ đọc trên nền sáng (chỉ áp dụng cho màu chữ, không đổi viền/nền).
+      // Mặc định: zinc-400 #a1a1aa, zinc-500 #71717a. Vùng nền tối được xử lý riêng trong index.css.
+      textColor: {
+        zinc: {
+          400: '#82828c',
+          500: '#5a5a63',
+        },
+      },
+      // Nền xám nhạt ngả ấm cho hợp màu cam thương hiệu (chỉ áp dụng cho màu nền).
+      // Mặc định: zinc-50 #fafafa, zinc-100 #f4f4f5.
+      backgroundColor: {
+        zinc: {
+          50: '#F7F5F2',
+          100: '#EFECE8',
+        },
       },
       borderWidth: {
         3: '3px',
@@ -50,9 +73,15 @@ export default {
           '0%': { backgroundPosition: '-400px 0' },
           '100%': { backgroundPosition: '400px 0' },
         },
+        // Zoom chậm cho ảnh hero (Ken Burns)
+        'slow-zoom': {
+          '0%': { transform: 'scale(1)' },
+          '100%': { transform: 'scale(1.08)' },
+        },
       },
       animation: {
         shimmer: 'shimmer 1.4s linear infinite',
+        'slow-zoom': 'slow-zoom 20s ease-in-out infinite alternate',
       },
     },
   },

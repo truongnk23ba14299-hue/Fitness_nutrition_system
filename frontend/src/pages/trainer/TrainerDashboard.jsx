@@ -159,7 +159,7 @@ export const TrainerDashboard = () => {
               <h2 className="text-base sm:text-lg font-bold text-zinc-900 truncate">
                 Coach {trainerProfile?.fullName || user?.fullName || 'FitLife'}
               </h2>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                 {trainerProfile?.specialty || 'Personal trainer'}
               </span>
@@ -197,7 +197,7 @@ export const TrainerDashboard = () => {
           className="p-3.5 rounded-2xl bg-white border border-zinc-200/90 hover:border-sky-300 shadow-2xs transition-colors flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-sky-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">
               Sessions this week
             </span>
             <div className="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
@@ -209,7 +209,7 @@ export const TrainerDashboard = () => {
               {stats.weekTotal}{' '}
               <span className="text-xs font-normal text-zinc-500">sessions</span>
             </span>
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-bold">
+            <span className="text-xs px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-bold">
               {stats.weekCompleted} done ({stats.weekPct}%)
             </span>
           </div>
@@ -220,7 +220,7 @@ export const TrainerDashboard = () => {
           className="p-3.5 rounded-2xl bg-white border border-zinc-200/90 hover:border-zinc-400 shadow-2xs transition-colors flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-zinc-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
               Private clients
             </span>
             <div className="w-6 h-6 rounded-lg bg-ink text-white flex items-center justify-center shrink-0">
@@ -232,7 +232,7 @@ export const TrainerDashboard = () => {
               {clients.length}{' '}
               <span className="text-xs font-normal text-zinc-500">clients</span>
             </span>
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 font-bold">
+            <span className="text-xs px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 font-bold">
               {stats.activeClients} active
             </span>
           </div>
@@ -243,7 +243,7 @@ export const TrainerDashboard = () => {
           className="p-3.5 rounded-2xl bg-white border border-zinc-200/90 hover:border-brand-300 shadow-2xs transition-colors flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-brand-700 uppercase tracking-wider">
+            <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">
               Completed sessions
             </span>
             <div className="w-6 h-6 rounded-lg bg-brand-500 text-ink flex items-center justify-center shrink-0">
@@ -255,7 +255,7 @@ export const TrainerDashboard = () => {
               {stats.completedTotal}{' '}
               <span className="text-xs font-normal text-zinc-500">total</span>
             </span>
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 font-bold">
+            <span className="text-xs px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 font-bold">
               {stats.confirmedUpcoming} upcoming · {stats.pendingCount} pending
             </span>
           </div>
@@ -266,7 +266,7 @@ export const TrainerDashboard = () => {
           className="p-3.5 rounded-2xl bg-white border border-zinc-200/90 hover:border-amber-300 shadow-2xs transition-colors flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
               Rating &amp; experience
             </span>
             <div className="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
@@ -280,7 +280,7 @@ export const TrainerDashboard = () => {
             </span>
             <div className="flex flex-col items-end">
               <StarRating value={stats.ratingVal} size="xs" />
-              <span className="text-[11px] text-zinc-500 font-semibold">
+              <span className="text-xs text-zinc-500 font-semibold">
                 {trainerProfile?.experienceYears ?? 0} yrs exp.
               </span>
             </div>
@@ -350,12 +350,12 @@ export const TrainerDashboard = () => {
                         </span>
                         <Badge size="sm" status={b.status}>{b.status}</Badge>
                       </div>
-                      <p className="text-[11px] text-zinc-500 flex items-center gap-1 mt-0.5">
+                      <p className="text-xs text-zinc-500 flex items-center gap-1 mt-0.5">
                         <Clock className="w-3 h-3 text-zinc-400 shrink-0" />
                         <span>{formatDateTime(b.bookingDateTime)}</span>
                       </p>
                       {b.note && (
-                        <p className="text-[11px] text-zinc-500 italic truncate max-w-[230px]">
+                        <p className="text-xs text-zinc-500 italic truncate max-w-[230px]">
                           Goal: {b.note}
                         </p>
                       )}
@@ -379,7 +379,7 @@ export const TrainerDashboard = () => {
               <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider">
                 Clients watchlist ({stats.activeClientsList.length})
               </h3>
-              <p className="text-[11px] text-zinc-500">Remaining PT sessions &amp; latest weight</p>
+              <p className="text-xs text-zinc-500">Remaining PT sessions &amp; latest weight</p>
             </div>
             <Link
               to="/trainer/clients"
@@ -414,7 +414,7 @@ export const TrainerDashboard = () => {
                           </span>
                           <Badge size="sm" status={c.status}>{c.status}</Badge>
                         </div>
-                        <p className="text-[11px] text-zinc-500 truncate">
+                        <p className="text-xs text-zinc-500 truncate">
                           {c.packageName || 'PT Package'}
                           {c.latestWeightKg ? ` · ${c.latestWeightKg}kg` : ''}
                           {c.latestBodyFatPct ? ` (${c.latestBodyFatPct}% fat)` : ''}
@@ -424,7 +424,7 @@ export const TrainerDashboard = () => {
 
                     <div className="text-right shrink-0">
                       <span
-                        className={`inline-block px-2 py-0.5 rounded-lg text-[11px] font-bold border ${
+                        className={`inline-block px-2 py-0.5 rounded-lg text-xs font-bold border ${
                           lowSessions
                             ? 'bg-amber-50 text-amber-800 border-amber-200'
                             : 'bg-zinc-50 text-zinc-700 border-zinc-200'
@@ -451,7 +451,7 @@ export const TrainerDashboard = () => {
                 {trainerProfile?.trainerId && (
                   <Link
                     to={`/trainers/${trainerProfile.trainerId}`}
-                    className="text-[11px] font-semibold text-brand-700 hover:underline"
+                    className="text-xs font-semibold text-brand-700 hover:underline"
                   >
                     Public profile
                   </Link>
@@ -512,13 +512,13 @@ export const TrainerDashboard = () => {
 
           <div className="shrink-0 p-3.5 rounded-2xl bg-ink text-white space-y-1.5 border border-white/10">
             <div className="flex items-center justify-between">
-              <h4 className="text-[11px] font-bold text-brand-400 uppercase tracking-wider flex items-center gap-1.5">
+              <h4 className="text-xs font-bold text-brand-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Coaching note</span>
               </h4>
-              <span className="text-[11px] text-zinc-400">Joint safety</span>
+              <span className="text-xs text-zinc-400">Joint safety</span>
             </div>
-            <p className="text-[11px] text-zinc-300 leading-relaxed italic">
+            <p className="text-xs text-zinc-300 leading-relaxed italic">
               &quot;Check each client’s injury history in their profile before every heavy session.&quot;
             </p>
           </div>

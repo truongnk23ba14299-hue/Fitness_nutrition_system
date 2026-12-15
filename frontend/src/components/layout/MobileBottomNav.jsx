@@ -5,7 +5,7 @@ import { BOTTOM_TABS, getArea } from './navConfig';
 import MemberQrSheet from '../common/MemberQrSheet';
 
 const tabClass = (isActive) =>
-  `flex flex-col items-center justify-center gap-1 min-h-[48px] text-[11px] transition-colors ${
+  `flex flex-col items-center justify-center gap-1 min-h-[48px] text-xs transition-colors ${
     isActive ? 'text-brand-700 font-semibold' : 'text-zinc-500 hover:text-zinc-900'
   }`;
 
@@ -49,10 +49,12 @@ export const MobileBottomNav = ({ onOpenMenu }) => {
             );
           })}
 
+          {onOpenMenu && (
           <button type="button" onClick={onOpenMenu} className={`${tabClass(false)} cursor-pointer`}>
             <Menu className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
             <span className="leading-none">Menu</span>
           </button>
+        )}
         </div>
       </nav>
       <MemberQrSheet isOpen={qrOpen} onClose={() => setQrOpen(false)} />
