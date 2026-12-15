@@ -30,7 +30,7 @@ class PaymentControllerTest {
     private PaymentController paymentController;
 
     @Test
-    @DisplayName("PAY-30 (unit): đụng unique constraint gatewayTransactionId -> vẫn trả 200 kèm duplicate=true")
+    @DisplayName("PAY-30 (unit): unique constraint violation on gatewayTransactionId -> still returns 200 with duplicate=true")
     void handleSePayWebhook_dataIntegrityViolation_returns200DuplicateTrue() {
         doThrow(new DataIntegrityViolationException("uk_bank_tx_gw_id"))
                 .when(sePayPaymentService).handleSePayWebhook(eq("Apikey secret"), any());

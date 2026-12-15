@@ -44,7 +44,7 @@ class AdminVoucherServiceTest {
     // ---------------------------------------------------------------
     private static CreateVoucherRequest createRequest(String code) {
         return new CreateVoucherRequest(
-                code, "  Giảm 10%  ",
+                code, "  10% off  ",
                 Voucher.DiscountType.PERCENT, new BigDecimal("10"),
                 new BigDecimal("100000"), BigDecimal.ZERO,
                 50, "PRODUCT", null, START, EXPIRY);
@@ -52,13 +52,13 @@ class AdminVoucherServiceTest {
 
     private static UpdateVoucherRequest updateRequest(int quantity) {
         return new UpdateVoucherRequest(
-                "Giảm 10%", Voucher.DiscountType.PERCENT, new BigDecimal("10"),
+                "10% off", Voucher.DiscountType.PERCENT, new BigDecimal("10"),
                 null, BigDecimal.ZERO, quantity, "ALL", true, START, EXPIRY);
     }
 
     private static Voucher existingVoucher(int quantity, int usedCount) {
         return Voucher.builder()
-                .id(1L).code("SALE10").title("Giảm 10%")
+                .id(1L).code("SALE10").title("10% off")
                 .discountType(Voucher.DiscountType.PERCENT).discountValue(new BigDecimal("10"))
                 .minOrderValue(BigDecimal.ZERO)
                 .quantity(quantity).usedCount(usedCount)
@@ -80,7 +80,7 @@ class AdminVoucherServiceTest {
     class CreateVoucher {
 
         @Test
-        @DisplayName("AVO-01: Mã đã tồn tại → 409, không lưu")
+        @DisplayName("AVO-01: Duplicate code -> 409, not saved")
         void createVoucher_duplicateCode_409() {
             when(voucherRepository.existsByCode("SALE10")).thenReturn(true);
 
@@ -91,7 +91,7 @@ class AdminVoucherServiceTest {
         }
 
         @Test
-        @DisplayName("AVO-01b: Mã chữ thường + khoảng trắng vẫn được chuẩn hóa trước khi check trùng")
+        @DisplayName("AVO-01b: Lowercase/whitespace code is normalized before duplicate check")
         void createVoucher_duplicateCodeLowercase_409() {
             when(voucherRepository.existsByCode("SALE10")).thenReturn(true);
 
@@ -101,7 +101,7 @@ class AdminVoucherServiceTest {
         }
 
         @Test
-        @DisplayName("AVO-02: Request hợp lệ → lưu với usedCount=0, code upper-case, title trim")
+        @DisplayName("AVO-02: Valid request -> saved with usedCount=0, upper-case code, trimmed title")
         void createVoucher_valid_saved() {
             when(voucherRepository.existsByCode("NEWYEAR")).thenReturn(false);
             when(voucherRepository.save(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -114,17 +114,17 @@ class AdminVoucherServiceTest {
 
             assertThat(saved.getUsedCount()).isZero();
             assertThat(saved.getCode()).isEqualTo("NEWYEAR");
-            assertThat(saved.getTitle()).isEqualTo("Giảm 10%");
+            assertThat(saved.getTitle()).isEqualTo("10% off");
             assertThat(saved.getQuantity()).isEqualTo(50);
             assertThat(saved.getScope()).isEqualTo("PRODUCT");
-            assertThat(saved.getIsActive()).isTrue();            // isActive=null → mặc định true
+            assertThat(saved.getIsActive()).isTrue();            // isActive=null -> defaults to true
             assertThat(saved.getMaxDiscount()).isEqualByComparingTo("100000");
             assertThat(res.code()).isEqualTo("NEWYEAR");
             assertThat(res.usedCount()).isZero();
         }
 
         @Test
-        @DisplayName("Ngày hết hạn trước ngày bắt đầu → 400")
+        @DisplayName("Expiry date before start date -> 400")
         void createVoucher_expiryBeforeStart_400() {
             CreateVoucherRequest req = new CreateVoucherRequest(
                     "BADDATE", "x", Voucher.DiscountType.FIXED, new BigDecimal("50000"),
@@ -137,7 +137,7 @@ class AdminVoucherServiceTest {
         }
 
         @Test
-        @DisplayName("Giảm theo % vượt 100 → 400")
+        @DisplayName("Percentage discount over 100 -> 400")
         void createVoucher_percentOver100_400() {
             CreateVoucherRequest req = new CreateVoucherRequest(
                     "TOOMUCH", "x", Voucher.DiscountType.PERCENT, new BigDecimal("150"),
@@ -157,7 +157,7 @@ class AdminVoucherServiceTest {
     class UpdateVoucher {
 
         @Test
-        @DisplayName("AVO-03: quantity=3 < usedCount=5 → 400, không lưu")
+        @DisplayName("AVO-03: quantity=3 < usedCount=5 -> 400, not saved")
         void updateVoucher_quantityBelowUsed_400() {
             when(voucherRepository.findById(1L)).thenReturn(Optional.of(existingVoucher(10, 5)));
 
@@ -168,7 +168,7 @@ class AdminVoucherServiceTest {
         }
 
         @Test
-        @DisplayName("Biên: quantity = usedCount → cho phép")
+        @DisplayName("Boundary: quantity = usedCount -> allowed")
         void updateVoucher_quantityEqualsUsed_ok() {
             when(voucherRepository.findById(1L)).thenReturn(Optional.of(existingVoucher(10, 5)));
             when(voucherRepository.save(any(Voucher.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -180,7 +180,7 @@ class AdminVoucherServiceTest {
         }
 
         @Test
-        @DisplayName("Voucher không tồn tại → 404")
+        @DisplayName("Voucher not found -> 404")
         void updateVoucher_notFound_404() {
             when(voucherRepository.findById(99L)).thenReturn(Optional.empty());
 
@@ -197,7 +197,7 @@ class AdminVoucherServiceTest {
     class DeleteVoucher {
 
         @Test
-        @DisplayName("AVO-04: Đã có người dùng → KHÔNG xóa, chỉ vô hiệu hóa (isActive=false)")
+        @DisplayName("AVO-04: Already used -> NOT deleted, deactivated (isActive=false)")
         void deleteVoucher_alreadyUsed_rejected() {
             Voucher used = existingVoucher(10, 3);
             when(voucherRepository.findById(1L)).thenReturn(Optional.of(used));
@@ -206,11 +206,11 @@ class AdminVoucherServiceTest {
 
             verify(voucherRepository, never()).delete(any());
             assertThat(used.getIsActive()).isFalse();
-            assertThat(used.getUsedCount()).isEqualTo(3); // lịch sử sử dụng giữ nguyên
+            assertThat(used.getUsedCount()).isEqualTo(3); // usage history preserved
         }
 
         @Test
-        @DisplayName("AVO-05: Chưa ai dùng → xóa hẳn")
+        @DisplayName("AVO-05: Unused -> permanently deleted")
         void deleteVoucher_unused_deleted() {
             Voucher unused = existingVoucher(10, 0);
             when(voucherRepository.findById(1L)).thenReturn(Optional.of(unused));
@@ -221,7 +221,7 @@ class AdminVoucherServiceTest {
         }
 
         @Test
-        @DisplayName("Voucher không tồn tại → 404")
+        @DisplayName("Voucher not found -> 404")
         void deleteVoucher_notFound_404() {
             when(voucherRepository.findById(99L)).thenReturn(Optional.empty());
 

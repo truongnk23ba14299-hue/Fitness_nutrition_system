@@ -90,20 +90,20 @@ class NutritionPlanServiceTest {
     // createPlan
     // ===============================================================
     @Test
-    @DisplayName("NPL-01 createPlan_valid_itemsSortedSaved: plan + 3 item → lưu đủ, đúng sort_order")
+    @DisplayName("NPL-01 createPlan_valid_itemsSortedSaved: plan + 3 items → all saved, correct sort_order")
     void createPlan_valid_itemsSortedSaved() {
         User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
         Trainer trainer = trainer(5L, trainerUser);
-        User client = user(1L, "ROLE_CLIENT", "Học viên A");
+        User client = user(1L, "ROLE_CLIENT", "Client A");
 
         NutritionPlanRequest request = new NutritionPlanRequest();
         request.setClientId(1L);
-        request.setTitle("  Thực đơn tăng cơ  ");
+        request.setTitle("  Muscle gain plan  ");
         request.setGoal("  muscle  ");
         request.setItems(List.of(
-                item("Sáng", "  Yến mạch  ", 300, 2),
-                item("Trưa", "Ức gà", 500, 0),
-                item("Tối", "Cá hồi", 700, 1)));
+                item("Breakfast", "  Oatmeal  ", 300, 2),
+                item("Lunch", "Chicken breast", 500, 0),
+                item("Dinner", "Salmon", 700, 1)));
 
         when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
         when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.of(trainer));
@@ -124,11 +124,11 @@ class NutritionPlanServiceTest {
         assertThat(saved.getItems())
                 .extracting(NutritionPlanItem::getSortOrder)
                 .containsExactly(2, 0, 1);
-        assertThat(saved.getTitle()).isEqualTo("Thực đơn tăng cơ");
+        assertThat(saved.getTitle()).isEqualTo("Muscle gain plan");
         assertThat(saved.getGoal()).isEqualTo("MUSCLE");
         assertThat(saved.getStatus()).isEqualTo("ACTIVE");
 
-        // Response sắp xếp item theo sort_order tăng dần
+        // Response sorts items by sort_order ascending
         assertThat(response.getItems())
                 .extracting(NutritionPlanItemResponse::getSortOrder)
                 .containsExactly(0, 1, 2);
@@ -139,16 +139,16 @@ class NutritionPlanServiceTest {
     }
 
     @Test
-    @DisplayName("NPL-02 createPlan_notManagedClient_403: HLV tạo cho học viên không phụ trách → 403")
+    @DisplayName("NPL-02 createPlan_notManagedClient_403: trainer creates for an unassigned client → 403")
     void createPlan_notManagedClient_403() {
         User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
         Trainer trainer = trainer(5L, trainerUser);
-        User client = user(2L, "ROLE_CLIENT", "Học viên B");
+        User client = user(2L, "ROLE_CLIENT", "Client B");
 
         NutritionPlanRequest request = new NutritionPlanRequest();
         request.setClientId(2L);
-        request.setTitle("Thực đơn");
-        request.setItems(List.of(item("Sáng", "Yến mạch", 300, 0)));
+        request.setTitle("Meal plan");
+        request.setItems(List.of(item("Breakfast", "Oatmeal", 300, 0)));
 
         when(userRepository.findByLoginId("hlv@fit.vn")).thenReturn(Optional.of(trainerUser));
         when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.of(trainer));
@@ -159,7 +159,7 @@ class NutritionPlanServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.FORBIDDEN))
-                .hasMessageContaining("Học viên này không thuộc danh sách bạn phụ trách");
+                .hasMessageContaining("This client is not assigned to you");
 
         verify(nutritionPlanRepository, never()).saveAndFlush(any());
     }
@@ -168,9 +168,9 @@ class NutritionPlanServiceTest {
     // getMyPlans
     // ===============================================================
     @Test
-    @DisplayName("NPL-03 getMyPlans_onlyOwn: A có 2 plan → chỉ trả 2 plan của A")
+    @DisplayName("NPL-03 getMyPlans_onlyOwn: A has 2 plans → returns only A's 2 plans")
     void getMyPlans_onlyOwn() {
-        User clientA = user(1L, "ROLE_CLIENT", "Học viên A");
+        User clientA = user(1L, "ROLE_CLIENT", "Client A");
         NutritionPlan plan1 = plan(101L, clientA, "Plan A1");
         NutritionPlan plan2 = plan(102L, clientA, "Plan A2");
 

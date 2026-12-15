@@ -85,7 +85,7 @@ class ProgressServiceTest {
                 new BigDecimal("175.0"),
                 new BigDecimal("18.5"),
                 new BigDecimal("32.1"),
-                "  đo buổi sáng  ");
+                "  morning measurement  ");
 
         when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
         when(bodyRecordRepository.save(any(BodyRecord.class))).thenAnswer(inv -> {
@@ -104,28 +104,28 @@ class ProgressServiceTest {
         assertThat(saved.getUser().getId()).isEqualTo(1L);
         assertThat(saved.getRecordDate()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(saved.getWeightKg()).isEqualByComparingTo("70.0");
-        // chiều cao nhập trong lần đo được ưu tiên hơn chiều cao hồ sơ (170)
+        // height entered for this measurement takes precedence over profile height (170)
         assertThat(saved.getHeightCm()).isEqualByComparingTo("175.0");
         assertThat(saved.getBodyFatPct()).isEqualByComparingTo("18.5");
         assertThat(saved.getMuscleKg()).isEqualByComparingTo("32.1");
-        // BMI = 70 / (1.75^2) = 22.857... -> làm tròn 1 chữ số = 22.9
+        // BMI = 70 / (1.75^2) = 22.857... -> rounded to 1 decimal = 22.9
         assertThat(saved.getBmi()).isEqualByComparingTo("22.9");
-        assertThat(saved.getNote()).isEqualTo("đo buổi sáng");
+        assertThat(saved.getNote()).isEqualTo("morning measurement");
 
         assertThat(res.id()).isEqualTo(10L);
         assertThat(res.recordDate()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(res.weightKg()).isEqualByComparingTo("70.0");
         assertThat(res.heightCm()).isEqualByComparingTo("175.0");
         assertThat(res.bmi()).isEqualByComparingTo("22.9");
-        assertThat(res.note()).isEqualTo("đo buổi sáng");
+        assertThat(res.note()).isEqualTo("morning measurement");
         assertThat(res.createdAt()).isNotNull();
     }
 
     @Test
     @DisplayName("PRG-02 createMyRecord_invalidWeight_400")
     void createMyRecord_invalidWeight_400() {
-        // Không có guard cân nặng trong ProgressService; ràng buộc @DecimalMin nằm trên BodyRecordRequest
-        // và được kiểm tra ở tầng controller -> 400. Kiểm tra đúng ràng buộc đã sinh ra lỗi đó.
+        // There is no weight guard in ProgressService; the @DecimalMin constraint lives on BodyRecordRequest
+        // and is validated at the controller layer -> 400. Verify that this constraint produces the error.
         BodyRecordRequest tooLight = new BodyRecordRequest(
                 LocalDate.of(2026, 12, 1),
                 new BigDecimal("0.5"),
@@ -135,11 +135,11 @@ class ProgressServiceTest {
         Set<ConstraintViolation<BodyRecordRequest>> violations = VALIDATOR.validate(tooLight);
 
         assertThat(violations)
-                .anySatisfy(v -> assertThat(v.getMessage()).contains("Cân nặng phải lớn hơn 1 kg"));
+                .anySatisfy(v -> assertThat(v.getMessage()).contains("Weight must be greater than 1 kg"));
         assertThat(violations).extracting(v -> v.getPropertyPath().toString())
                 .contains("weightKg");
 
-        // Thực tế service KHÔNG tự chặn: nếu bỏ qua tầng validate, bản ghi vẫn được lưu.
+        // The service itself does NOT block it: if validation is bypassed, the record is still saved.
         User owner = user(1L, 170.0);
         when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(owner));
         when(bodyRecordRepository.save(any(BodyRecord.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -158,14 +158,14 @@ class ProgressServiceTest {
     void deleteMyRecord_otherUser_rejected() {
         User currentUser = user(1L, 170.0);
         when(userRepository.findByLoginId(EMAIL)).thenReturn(Optional.of(currentUser));
-        // truy vấn có điều kiện user_id -> bản ghi của người khác không tìm thấy
+        // query is scoped by user_id -> another user's record is not found
         when(bodyRecordRepository.findByIdAndUser_Id(99L, 1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> progressService.deleteMyRecord(99L, EMAIL))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                         .isEqualTo(HttpStatus.NOT_FOUND))
-                .hasMessageContaining("Không tìm thấy bản ghi chỉ số InBody hoặc bạn không có quyền xóa!");
+                .hasMessageContaining("InBody record not found or you do not have permission to delete it!");
 
         verify(bodyRecordRepository, never()).delete(any(BodyRecord.class));
         verify(bodyRecordRepository, never()).deleteById(any(Long.class));
@@ -178,7 +178,7 @@ class ProgressServiceTest {
     @DisplayName("PRG-04 getMyRecords_sortedByDate")
     void getMyRecords_sortedByDate() {
         User owner = user(1L, 170.0);
-        // repository đã sắp xếp recordDate giảm dần, id giảm dần; service giữ nguyên thứ tự
+        // repository sorts by recordDate desc, id desc; service preserves the order
         List<BodyRecord> records = List.of(
                 record(3L, LocalDate.of(2026, 12, 3), "70.5"),
                 record(2L, LocalDate.of(2026, 12, 2), "71.0"),

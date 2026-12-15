@@ -23,7 +23,7 @@ public class ProgressService {
     private final BodyRecordRepository bodyRecordRepository;
     private final UserRepository userRepository;
 
-    // 1. GET /api/progress/my-records: Lấy lịch sử chỉ số InBody của học viên hiện tại
+    // 1. GET /api/progress/my-records: Get the current client's InBody record history
     @Transactional(readOnly = true)
     public List<BodyRecordResponse> getMyRecords(String email) {
         User user = getUserByEmail(email);
@@ -33,12 +33,12 @@ public class ProgressService {
                 .toList();
     }
 
-    // 2. POST /api/progress/my-records: Học viên ghi nhận chỉ số cơ thể mới
+    // 2. POST /api/progress/my-records: Client logs a new body metrics record
     @Transactional
     public BodyRecordResponse createMyRecord(String email, BodyRecordRequest request) {
         User user = getUserByEmail(email);
 
-        // Ưu tiên chiều cao nhập trong lần đo, nếu không có thì lấy từ hồ sơ cá nhân
+        // Prefer the height entered for this measurement; otherwise fall back to the profile height
         BigDecimal heightCm = request.heightCm() != null
                 ? request.heightCm()
                 : (user.getHeightCm() != null ? BigDecimal.valueOf(user.getHeightCm()) : null);
@@ -58,19 +58,19 @@ public class ProgressService {
         return BodyRecordResponse.fromEntity(saved);
     }
 
-    // 3. DELETE /api/progress/my-records/{id}: Xóa 1 bản ghi InBody bị nhập nhầm
+    // 3. DELETE /api/progress/my-records/{id}: Delete an InBody record entered by mistake
     @Transactional
     public void deleteMyRecord(Long id, String email) {
         User user = getUserByEmail(email);
         BodyRecord record = bodyRecordRepository.findByIdAndUser_Id(id, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy bản ghi chỉ số InBody hoặc bạn không có quyền xóa!"));
+                        "InBody record not found or you do not have permission to delete it!"));
 
         bodyRecordRepository.delete(record);
     }
 
-    // Helper: Tính BMI từ cân nặng (kg) và chiều cao (cm), làm tròn 1 chữ số thập phân
+    // Helper: Compute BMI from weight (kg) and height (cm), rounded to 1 decimal place
     private BigDecimal calculateBmi(BigDecimal weightKg, BigDecimal heightCm) {
         if (heightCm == null || heightCm.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
@@ -79,11 +79,11 @@ public class ProgressService {
         return weightKg.divide(heightM.multiply(heightM), 1, RoundingMode.HALF_UP);
     }
 
-    // Helper: Tìm User theo Email từ JWT
+    // Helper: Find User by email from the JWT
     private User getUserByEmail(String email) {
         return userRepository.findByLoginId(email)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy tài khoản người dùng!"));
+                        "User account not found!"));
     }
 }

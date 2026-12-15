@@ -12,8 +12,10 @@ import PublicPageHeader from '../../components/common/PublicPageHeader';
 const FALLBACK_PRODUCT_IMG =
   'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=640&auto=format&fit=crop&q=75';
 
+
 const getCategoryBadgeStyle = (cat = '') => {
   const upper = cat.toUpperCase();
+
   if (upper.includes('GEAR') || upper.includes('DỤNG CỤ')) {
     return {
       label: 'Training gear',
@@ -21,6 +23,7 @@ const getCategoryBadgeStyle = (cat = '') => {
       strip: 'from-sky-500 via-blue-500 to-zinc-500',
     };
   }
+
   if (upper.includes('ACCESSOR') || upper.includes('PHỤ KIỆN')) {
     return {
       label: 'Gym accessories',
@@ -28,6 +31,7 @@ const getCategoryBadgeStyle = (cat = '') => {
       strip: 'from-zinc-500 via-zinc-500 to-zinc-500',
     };
   }
+
   return {
     label: 'Supplements',
     badge: 'bg-brand-500 text-ink border-brand-500',
@@ -89,11 +93,13 @@ export const ProductsPage = () => {
   };
 
   const filtered = products.filter((p) => {
+    const upperCat = (p.category || '').toUpperCase();
     const matchCat =
       category === 'ALL' ||
       (p.category &&
-        (p.category.toUpperCase().includes(category) ||
-          category.includes(p.category.toUpperCase())));
+        (upperCat.includes(category) ||
+          category.includes(upperCat) ||
+          (category === 'SUPPLEMENTS' && upperCat.includes('VITAMIN'))));
     const matchSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       (p.brand && p.brand.toLowerCase().includes(search.toLowerCase()));

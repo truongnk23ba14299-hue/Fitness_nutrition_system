@@ -50,6 +50,7 @@ public class BookingService {
             SystemSettingRepository systemSettingRepository,
             NotificationRepository notificationRepository,
             PackageEnrollmentRepository packageEnrollmentRepository) {
+                
         this.bookingRepository = bookingRepository;
         this.trainerRepository = trainerRepository;
         this.userRepository = userRepository;
@@ -218,9 +219,12 @@ public class BookingService {
 
     private void notifyApproversOnNewRequest(Booking booking, User client, Trainer trainer) {
         String title = "New PT booking request (#" + booking.getId() + ")";
-        String message = "Member " + client.getFullName() + " requested a "
+
+
+        String message = "Client " + client.getFullName() + " requested a "
                 + booking.getDurationWeeks() + "-week course (" + booking.getScheduleDays() + " · " + booking.getTimeSlot()
-                + ") with Trainer " + trainer.getFullName() + ". Awaiting confirmation.";
+                + ") with trainer " + trainer.getFullName() + ". Awaiting confirmation.";
+
         if (trainer.getUser() != null) {
             notificationRepository.save(Notification.builder()
                     .user(trainer.getUser())
@@ -347,14 +351,17 @@ public class BookingService {
         if ("CONFIRMED".equals(previousStatus)
                 && saved.getTrainer() != null
                 && saved.getTrainer().getUser() != null) {
-            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Member";
+
+       String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Client";
+
             String slotInfo = saved.getTimeSlot() != null ? " (" + saved.getTimeSlot() + ")" : "";
             notificationRepository.save(Notification.builder()
                     .user(saved.getTrainer().getUser())
                     .type("BOOKING")
                     .severity("WARNING")
-                    .title("Member cancelled PT class #" + saved.getId())
-                    .message(clientName + " cancelled training course #" + saved.getId() + slotInfo + ".")
+
+                    .title("Client cancelled PT class #" + saved.getId())
+                    .message(clientName + " cancelled training schedule #" + saved.getId() + slotInfo + ".")
                     .link("/trainer/sessions")
                     .build());
         }

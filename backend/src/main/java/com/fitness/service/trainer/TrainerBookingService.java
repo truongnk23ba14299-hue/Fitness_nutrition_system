@@ -181,7 +181,7 @@ public class TrainerBookingService {
                     .type("BOOKING")
                     .severity("INFO")
                     .title("PT schedule confirmed")
-                    .message("Your training schedule with Trainer " + saved.getTrainer().getFullName()
+                    .message("Your training schedule with trainer " + saved.getTrainer().getFullName()
                             + (!slotInfo.isEmpty() ? " (" + daysInfo + " · " + slotInfo + ")" : "")
                             + " has been confirmed.")
                     .link("/client/my-bookings")
@@ -192,8 +192,8 @@ public class TrainerBookingService {
                     .type("BOOKING")
                     .severity("WARNING")
                     .title("PT booking request rejected")
-                    .message("Request #" + saved.getId() + " with Trainer " + saved.getTrainer().getFullName()
-                            + " was rejected. Reason: " + (saved.getRejectReason() != null ? saved.getRejectReason() : "Schedule conflict"))
+                    .message("Request #" + saved.getId() + " with trainer " + saved.getTrainer().getFullName()
+                            + " was rejected. Reason: " + (saved.getRejectReason() != null ? saved.getRejectReason() : "Schedule not suitable"))
                     .link("/client/my-bookings")
                     .build());
         }
@@ -285,20 +285,20 @@ public class TrainerBookingService {
                     .user(saved.getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("PT schedule #" + saved.getId() + " has been rescheduled")
-                    .message("Your training schedule with Trainer " + saved.getTrainer().getFullName()
-                            + " has been moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
+                    .title("PT booking #" + saved.getId() + " has been rescheduled")
+                    .message("Your training schedule with trainer " + saved.getTrainer().getFullName()
+                            + " has moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
                     .link("/client/my-bookings")
                     .build());
         }
         if (saved.getTrainer() != null && saved.getTrainer().getUser() != null) {
-            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Member";
+            String clientName = saved.getUser() != null ? saved.getUser().getFullName() : "Client";
             notifications.save(Notification.builder()
                     .user(saved.getTrainer().getUser())
                     .type("BOOKING")
                     .severity("INFO")
-                    .title("PT class #" + saved.getId() + " was rescheduled by receptionist")
-                    .message(clientName + "'s class has been moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
+                    .title("PT class #" + saved.getId() + " was rescheduled by reception")
+                    .message(clientName + "'s class has moved to " + newScheduleDays + " · " + slotDef.code() + " starting " + newStartDate + ".")
                     .link("/trainer/sessions")
                     .build());
         }
@@ -327,7 +327,8 @@ public class TrainerBookingService {
                     .type("BOOKING")
                     .severity("INFO")
                     .title("PT session completed")
-                    .message("Your session with Trainer " + trainer.getFullName() + " is complete. You can now rate the session quality.")
+
+                    .message("Your session with trainer " + trainer.getFullName() + " is complete. You can rate the session now.")
                     .link("/client/my-bookings")
                     .build());
         }

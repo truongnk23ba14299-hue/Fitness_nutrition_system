@@ -24,10 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Kênh tư vấn dinh dưỡng 2 chiều giữa HỌC VIÊN và HLV phụ trách.
- * Một cuộc hội thoại được xác định bởi cặp (clientId, trainerId).
- */
+
 @Service
 @RequiredArgsConstructor
 public class ConsultationService {
@@ -41,11 +38,11 @@ public class ConsultationService {
     private final TrainerRelationshipService trainerRelationshipService;
     private final NotificationRepository notificationRepository;
 
-    // GET /api/consultations/my-trainers — danh sách HLV mà học viên có thể nhắn tin tư vấn
+    // GET /api/consultations/my-trainers — trainers the client can message for consultation
     @Transactional(readOnly = true)
     public List<ConsultationTrainerResponse> getMyTrainers(String email) {
         User currentUser = userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the current user"));
         return trainerRelationshipService.findAssignedTrainersForClient(currentUser.getId())
                 .stream()
                 .map(assigned -> new ConsultationTrainerResponse(
@@ -58,17 +55,17 @@ public class ConsultationService {
                 .toList();
     }
 
-    // GET /api/consultations/unread-summary — thống kê tin chưa đọc & tin cuối từng cuộc hội thoại
+    // GET /api/consultations/unread-summary — unread counts & last message per conversation
     @Transactional(readOnly = true)
     public List<ConsultationSummaryResponse> getUnreadSummary(String email) {
         User currentUser = userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the current user"));
         String role = normalizeRole(currentUser.getRole());
 
         if ("ROLE_TRAINER".equals(role)) {
             Trainer trainer = trainerRepository.findByUser_Id(currentUser.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "Tài khoản chưa có hồ sơ huấn luyện viên"));
+                            "This account has no trainer profile"));
             List<ConsultationMessage> messages =
                     messageRepository.findByTrainer_IdOrderByCreatedAtDescIdDesc(trainer.getId());
             return buildSummaryList(messages, true);
@@ -129,7 +126,7 @@ public class ConsultationService {
         }
     }
 
-    // GET /api/consultations/{clientId}/messages — đọc hội thoại & đánh dấu đã đọc tin của phía bên kia
+    // GET /api/consultations/{clientId}/messages — read the conversation & mark the other side's messages as read
     @Transactional
     public List<ConsultationMessageResponse> getMessages(String email, Long clientId, Long trainerId) {
         Conversation conv = resolveConversation(email, clientId, trainerId);
@@ -144,7 +141,7 @@ public class ConsultationService {
                 .toList();
     }
 
-    // POST /api/consultations/{clientId}/messages — gửi tin nhắn tư vấn
+    // POST /api/consultations/{clientId}/messages — send a consultation message
     @Transactional
     public ConsultationMessageResponse sendMessage(String email, Long clientId, ConsultationMessageRequest request) {
         Conversation conv = resolveConversation(email, clientId, request.getTrainerId());
@@ -178,7 +175,7 @@ public class ConsultationService {
 
         if (recipient == null) return;
 
-        // Tránh spam thông báo nếu người nhận đã có thông báo CONSULTATION chưa đọc cho đúng cuộc hội thoại này
+        // Avoid notification spam if the recipient already has an unread CONSULTATION notification for this conversation
         if (notificationRepository.existsByUserIdAndTypeAndLinkAndIsReadFalse(recipient.getId(), "CONSULTATION", link)) {
             return;
         }
@@ -191,7 +188,7 @@ public class ConsultationService {
                 .user(recipient)
                 .type("CONSULTATION")
                 .severity("INFO")
-                .title("Tin nhắn tư vấn mới từ " + senderName)
+                .title("New consultation message from " + senderName)
                 .message(preview)
                 .link(link)
                 .build());
@@ -199,27 +196,27 @@ public class ConsultationService {
 
     private Conversation resolveConversation(String email, Long clientId, Long trainerId) {
         User currentUser = userRepository.findByLoginId(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không xác định được người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unable to identify the current user"));
         String role = normalizeRole(currentUser.getRole());
 
         if ("ROLE_CLIENT".equals(role)) {
             if (!currentUser.getId().equals(clientId)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn chỉ được xem hội thoại tư vấn của chính mình");
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view your own consultation conversations");
             }
             Trainer trainer;
             if (trainerId != null) {
                 trainer = trainerRepository.findById(trainerId)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Không tìm thấy HLV với id = " + trainerId));
+                                "Trainer not found with id = " + trainerId));
                 if (!trainerRelationshipService.isManagedClient(trainer.getId(), clientId)) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "HLV này không phụ trách bạn");
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This trainer is not assigned to you");
                 }
             } else {
                 trainer = trainerRelationshipService.findDefaultTrainerForClient(clientId)
                         .orElseThrow(() -> {
                             String msg = trainerRelationshipService.hasPendingPtBooking(clientId)
-                                    ? "Yêu cầu đặt PT của bạn đang chờ xác nhận. Sau khi PT hoặc lễ tân duyệt, bạn có thể nhắn tin tư vấn tại đây."
-                                    : "Bạn chưa có HLV phụ trách để nhận tư vấn dinh dưỡng";
+                                    ? "Your PT booking request is pending confirmation. Once the PT or receptionist approves it, you can send consultation messages here."
+                                    : "You do not have an assigned trainer for nutrition consultation yet";
                             return new ResponseStatusException(HttpStatus.NOT_FOUND, msg);
                         });
             }
@@ -229,12 +226,12 @@ public class ConsultationService {
         if ("ROLE_TRAINER".equals(role)) {
             Trainer trainer = trainerRepository.findByUser_Id(currentUser.getId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "Tài khoản chưa có hồ sơ huấn luyện viên"));
+                            "This account has no trainer profile"));
             User client = userRepository.findById(clientId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Không tìm thấy học viên với id = " + clientId));
+                            "Client not found with id = " + clientId));
             if (!trainerRelationshipService.isManagedClient(trainer.getId(), clientId)) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Học viên này không thuộc danh sách bạn phụ trách");
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This client is not assigned to you");
             }
             return new Conversation(client, trainer, TRAINER);
         }
@@ -242,21 +239,21 @@ public class ConsultationService {
         if ("ROLE_ADMIN".equals(role)) {
             User client = userRepository.findById(clientId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Không tìm thấy học viên với id = " + clientId));
+                            "Client not found with id = " + clientId));
             Trainer trainer;
             if (trainerId != null) {
                 trainer = trainerRepository.findById(trainerId)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Không tìm thấy HLV với id = " + trainerId));
+                                "Trainer not found with id = " + trainerId));
             } else {
                 trainer = trainerRelationshipService.findDefaultTrainerForClient(clientId)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Chưa có HLV phụ trách để xem/gửi tư vấn dinh dưỡng"));
+                                "No assigned trainer to view/send nutrition consultation"));
             }
             return new Conversation(client, trainer, CLIENT);
         }
 
-        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ học viên và HLV được dùng kênh tư vấn");
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only clients and trainers can use the consultation channel");
     }
 
     private ConsultationMessageResponse toResponse(ConsultationMessage m, String viewerRole) {

@@ -17,12 +17,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
-- Periodic lifecycle maintenance for workout packages & PT courses:
-- - Transition overdue workout packages past endDate from ACTIVE -> EXPIRED
-- - Complete CONFIRMED PT courses past endDate to free up class capacity for trainers
-- - Auto-cancel PENDING requests past their start time without approval
- */
+
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -84,15 +80,19 @@ public class LifecycleMaintenanceScheduler {
         }
         for (Booking booking : stale) {
             booking.setStatus("CANCELLED");
-            booking.setRejectReason("Automatically cancelled because the start time passed without confirmation");
+
+
+            booking.setRejectReason("Automatically cancelled: the start time passed without confirmation");
             if (booking.getUser() != null) {
                 notificationRepository.save(Notification.builder()
                         .user(booking.getUser())
                         .type("BOOKING")
                         .severity("WARNING")
-                        .title("PT booking request automatically cancelled")
+
+                        .title("PT booking request auto-cancelled")
                         .message("Request #" + booking.getId()
-                                + " was automatically cancelled because the start date/time passed without confirmation.")
+                                + " was automatically cancelled because its start date/time passed without confirmation.")
+
                         .link("/client/my-bookings")
                         .build());
             }

@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class IdempotencyKeysTest {
 
     @Test
-    @DisplayName("PAY-41: normalize xử lý null, blank, key hợp lệ và ném 400 với key sai định dạng/độ dài")
+    @DisplayName("PAY-41: normalize handles null, blank, valid keys and throws 400 for invalid format/length")
     void normalize_nullBlankValidInvalid() {
         assertThat(IdempotencyKeys.normalize(null)).isNull();
         assertThat(IdempotencyKeys.normalize("   ")).isNull();
@@ -26,7 +26,7 @@ class IdempotencyKeysTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.BAD_REQUEST))
-                    .hasMessageContaining("Idempotency-Key không hợp lệ");
+                    .hasMessageContaining("Invalid Idempotency-Key");
         }
     }
 }

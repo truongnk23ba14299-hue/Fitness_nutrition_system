@@ -32,11 +32,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * ORD-10: 2 user đặt món hàng cuối cùng cùng lúc.
- * OrderService khóa dòng sản phẩm bằng findAllByIdForUpdate (SELECT ... FOR UPDATE),
- * nên chỉ 1 đơn được tạo. Bắt buộc chạy trên PostgreSQL thật.
- * KHÔNG đặt @Transactional ở class: các luồng phải thấy dữ liệu đã commit.
- * Container bị hủy sau test nên không cần dọn dữ liệu.
+ * ORD-10: 2 users order the last item concurrently.
+ * OrderService locks product rows with findAllByIdForUpdate (SELECT ... FOR UPDATE),
+ * so only 1 order succeeds. Must run on real PostgreSQL.
+ * Do NOT annotate the class with @Transactional: threads must observe committed data.
+ * Container is destroyed after the test so no cleanup is needed.
  */
 @SpringBootTest
 @Testcontainers
@@ -57,7 +57,7 @@ class OrderConcurrencyIT {
                 .fullName(name)
                 .email("it-" + suffix + "@test.local")
                 .role("CLIENT")
-                .phoneVerified(true) // để đặt COD, không cần tạo QR thanh toán
+                .phoneVerified(true) // allows COD without generating QR
                 .build());
     }
 
@@ -72,7 +72,7 @@ class OrderConcurrencyIT {
     }
 
     @Test
-    @DisplayName("ORD-10: stock=1, 2 user đặt song song → 1 thành công, 1 nhận 409, stock=0")
+    @DisplayName("ORD-10: stock=1, 2 concurrent buyers -> 1 succeeds, 1 gets 409, stock=0")
     void createOrder_concurrentLastItem_onlyOneSucceeds() throws Exception {
         Product product = saveProduct(1);
         List<User> buyers = List.of(saveClient("Buyer A"), saveClient("Buyer B"));
@@ -93,7 +93,7 @@ class OrderConcurrencyIT {
                     start.await();
                     orderService.createOrder(new OrderRequest(
                             List.of(new OrderItemRequest(product.getId(), 1)),
-                            buyer.getFullName(), "0912345678", "Hà Nội", null, "COD", null), buyer);
+                            buyer.getFullName(), "0912345678", "Hanoi", null, "COD", null), buyer);
                     success.incrementAndGet();
                 } catch (ResponseStatusException e) {
                     failStatuses.add(e.getStatusCode().value());
@@ -109,7 +109,7 @@ class OrderConcurrencyIT {
         }
         pool.shutdown();
 
-        assertThat(unexpected).as("không được có lỗi lạ (deadlock, SQL...)").isEmpty();
+        assertThat(unexpected).as("no unexpected errors (deadlock, SQL...)").isEmpty();
         assertThat(success.get()).isEqualTo(1);
         assertThat(failStatuses).containsExactly(409);
 

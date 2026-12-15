@@ -308,7 +308,7 @@ export const AdminProductsPage = () => {
                           (p.stockQuantity || 0) > 10 ? 'bg-green-50 text-green-700' : 'bg-rose-50 text-rose-700'
                         }`}
                       >
-                        Kho: {p.stockQuantity || 0}
+                        Stock: {p.stockQuantity || 0}
                       </span>
                     </div>
                   </div>

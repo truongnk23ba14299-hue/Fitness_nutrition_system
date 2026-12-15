@@ -41,7 +41,7 @@ public class NotificationController {
         String email = authentication.getName();
         int updatedCount = notificationService.markAllAsRead(email);
         return ResponseEntity.ok(Map.of(
-                "message", "Đã đánh dấu tất cả thông báo là đã đọc",
+                "message", "All notifications marked as read",
                 "updatedCount", updatedCount
         ));
     }
@@ -54,6 +54,6 @@ public class NotificationController {
     ) {
         String email = authentication.getName();
         notificationService.deleteNotification(id, email);
-        return ResponseEntity.ok(Map.of("message", "Đã xóa thông báo thành công"));
+        return ResponseEntity.ok(Map.of("message", "Notification deleted successfully"));
     }
 }

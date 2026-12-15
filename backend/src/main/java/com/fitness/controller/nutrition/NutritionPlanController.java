@@ -17,7 +17,7 @@ public class NutritionPlanController {
 
     private final NutritionPlanService nutritionPlanService;
 
-    // GET /api/nutrition-plans/my — học viên xem thực đơn dinh dưỡng do HLV thiết kế riêng
+    // GET /api/nutrition-plans/my — client views nutrition plans custom-designed by their trainer
     @GetMapping("/my")
     public ResponseEntity<List<NutritionPlanResponse>> getMyPlans(Authentication authentication) {
         return ResponseEntity.ok(nutritionPlanService.getMyPlans(authentication.getName()));

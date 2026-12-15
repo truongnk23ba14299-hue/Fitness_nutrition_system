@@ -120,9 +120,9 @@ public class StaffMemberService {
                     .user(holder)
                     .type("SYSTEM")
                     .severity("WARNING")
-                    .title("Phone number removed from account")
-                    .message("Phone number " + phone + " has been verified by its owner at the counter and transferred to their account. "
-                            + "Please update your phone number in your profile.")
+                    .title("Phone number removed from your account")
+                    .message("Phone number " + phone + " was verified by its owner at the front desk and moved to their account. "
+                            + "Please update the phone number in your profile.")
                     .link("/client/profile")
                     .build());
             log.info("[STAFF] Reclaimed phone {} from member #{} to #{}", phone, holder.getId(), target.getId());

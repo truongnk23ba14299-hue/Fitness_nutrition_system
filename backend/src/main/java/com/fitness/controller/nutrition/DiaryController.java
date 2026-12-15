@@ -50,7 +50,7 @@ public class DiaryController {
     ) {
         diaryService.deleteDiaryEntry(authentication.getName(), id);
         return ResponseEntity.ok(
-                Map.of("message", "Xóa nhật ký thành công")
+                Map.of("message", "Diary entry deleted successfully")
         );
     }
 }

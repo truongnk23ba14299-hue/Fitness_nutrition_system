@@ -30,20 +30,19 @@ import static org.mockito.Mockito.when;
 class VoucherServiceTest {
 
     @Mock
-    private VoucherRepository voucherRepository;   // giả lập, không chạm DB
+    private VoucherRepository voucherRepository;   // mocked, no DB access
 
     @InjectMocks
-    private VoucherService voucherService;          // object thật đang được test
+    private VoucherService voucherService;          // system under test
 
     // ---------------------------------------------------------------
-    // Helper: tạo voucher "hợp lệ" mặc định, mỗi test chỉ sửa đúng 1 điểm
-    // -> người đọc thấy ngay test đang kiểm tra điều kiện gì.
+    // Helper: default valid voucher; each test overrides only one field
     // ---------------------------------------------------------------
     private static Voucher validVoucher() {
         return Voucher.builder()
                 .id(1L)
                 .code("SALE10")
-                .title("Giảm 10%")
+                .title("10% off")
                 .discountType(Voucher.DiscountType.PERCENT)
                 .discountValue(new BigDecimal("10"))
                 .maxDiscount(null)
@@ -67,36 +66,36 @@ class VoucherServiceTest {
 
     
     @Nested
-    @DisplayName("validateVoucher - mã không hợp lệ")
+    @DisplayName("validateVoucher - invalid codes")
     class InvalidCases {
 
         @Test
-        @DisplayName("VOU-01: mã rỗng -> invalid, không truy vấn DB")
+        @DisplayName("VOU-01: blank code -> invalid, no DB query")
         void validateVoucher_emptyCode_invalid() {
             // WHEN
             ValidateVoucherResponse res = voucherService.validateVoucher(request("   ", "500000", "ALL"));
 
             // THEN
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).isEqualTo("Vui lòng nhập mã giảm giá.");
+            assertThat(res.message()).isEqualTo("Please enter a voucher code.");
             assertThat(res.discountAmount()).isEqualByComparingTo("0");
             assertThat(res.finalAmount()).isEqualByComparingTo("500000");
             verify(voucherRepository, never()).findByCodeIgnoreCase(org.mockito.ArgumentMatchers.anyString());
         }
 
         @Test
-        @DisplayName("VOU-02: mã không tồn tại -> invalid")
+        @DisplayName("VOU-02: non-existent code -> invalid")
         void validateVoucher_notExist_invalid() {
             when(voucherRepository.findByCodeIgnoreCase("KHONGCO")).thenReturn(Optional.empty());
 
             ValidateVoucherResponse res = voucherService.validateVoucher(request("khongco", "500000", "ALL"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).contains("không tồn tại trong hệ thống");
+            assertThat(res.message()).contains("does not exist");
         }
 
         @Test
-        @DisplayName("VOU-03: voucher đã hết hạn -> invalid")
+        @DisplayName("VOU-03: expired voucher -> invalid")
         void validateVoucher_expired_invalid() {
             Voucher v = validVoucher();
             v.setExpiryDate(LocalDateTime.now().minusDays(1));
@@ -105,11 +104,11 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "500000", "ALL"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).contains("đã hết hạn sử dụng");
+            assertThat(res.message()).contains("has expired");
         }
 
         @Test
-        @DisplayName("VOU-04: voucher chưa đến ngày áp dụng -> invalid")
+        @DisplayName("VOU-04: not yet active voucher -> invalid")
         void validateVoucher_notStarted_invalid() {
             Voucher v = validVoucher();
             v.setStartDate(LocalDateTime.now().plusDays(1));
@@ -118,11 +117,11 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "500000", "ALL"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).contains("chưa đến thời gian áp dụng");
+            assertThat(res.message()).contains("is not valid yet");
         }
 
         @Test
-        @DisplayName("VOU-05: hết lượt sử dụng -> invalid")
+        @DisplayName("VOU-05: usage limit reached -> invalid")
         void validateVoucher_outOfQuantity_invalid() {
             Voucher v = validVoucher();
             v.setQuantity(10);
@@ -132,11 +131,11 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "500000", "ALL"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).contains("đã hết lượt sử dụng");
+            assertThat(res.message()).contains("has reached its usage limit");
         }
 
         @Test
-        @DisplayName("VOU-06: đơn chưa đạt giá trị tối thiểu -> invalid")
+        @DisplayName("VOU-06: subtotal below minimum order -> invalid")
         void validateVoucher_belowMinOrder_invalid() {
             Voucher v = validVoucher();
             v.setMinOrderValue(new BigDecimal("500000"));
@@ -145,12 +144,12 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "300000", "ALL"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).startsWith("Đơn tối thiểu");
-            assertThat(res.finalAmount()).isEqualByComparingTo("300000"); // không bị giảm
+            assertThat(res.message()).startsWith("Minimum order");
+            assertThat(res.finalAmount()).isEqualByComparingTo("300000"); // no discount applied
         }
 
         @Test
-        @DisplayName("VOU-07: voucher chỉ cho PACKAGE nhưng áp cho PRODUCT -> invalid")
+        @DisplayName("VOU-07: PACKAGE-only voucher applied to PRODUCT -> invalid")
         void validateVoucher_wrongScope_invalid() {
             Voucher v = validVoucher();
             v.setScope("PACKAGE");
@@ -159,11 +158,11 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "500000", "PRODUCT"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).contains("chỉ áp dụng cho Gói tập Hội viên");
+            assertThat(res.message()).contains("only applies to Membership Packages");
         }
 
         @Test
-        @DisplayName("Voucher đang tạm ngưng -> invalid")
+        @DisplayName("Inactive voucher -> invalid")
         void validateVoucher_inactive_invalid() {
             Voucher v = validVoucher();
             v.setIsActive(false);
@@ -172,19 +171,19 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "500000", "ALL"));
 
             assertThat(res.valid()).isFalse();
-            assertThat(res.message()).contains("tạm ngưng áp dụng");
+            assertThat(res.message()).contains("currently inactive");
         }
     }
 
     // ===============================================================
-    // 2. Tính tiền giảm giá
+    // 2. Discount calculation
     // ===============================================================
     @Nested
-    @DisplayName("validateVoucher - tính tiền giảm")
+    @DisplayName("validateVoucher - discount calculation")
     class DiscountCalculation {
 
         @Test
-        @DisplayName("Giảm 10% đơn 500k -> giảm 50k, còn 450k")
+        @DisplayName("10% off 500k order -> 50k discount, 450k final")
         void validateVoucher_percent_discountCorrect() {
             givenVoucherInDb(validVoucher());
 
@@ -197,7 +196,7 @@ class VoucherServiceTest {
         }
 
         @Test
-        @DisplayName("VOU-08: giảm 20% có trần 100k, đơn 1 triệu -> chỉ giảm 100k")
+        @DisplayName("VOU-08: 20% capped at 100k on 1M order -> 100k discount")
         void validateVoucher_percentWithCap_discountCapped() {
             Voucher v = validVoucher();
             v.setDiscountValue(new BigDecimal("20"));
@@ -207,12 +206,12 @@ class VoucherServiceTest {
             ValidateVoucherResponse res = voucherService.validateVoucher(request("SALE10", "1000000", "ALL"));
 
             assertThat(res.valid()).isTrue();
-            assertThat(res.discountAmount()).isEqualByComparingTo("100000"); // không phải 200k
+            assertThat(res.discountAmount()).isEqualByComparingTo("100000"); // capped, not 200k
             assertThat(res.finalAmount()).isEqualByComparingTo("900000");
         }
 
         @Test
-        @DisplayName("VOU-09: giảm cố định 500k cho đơn 300k -> giảm tối đa 300k, không âm")
+        @DisplayName("VOU-09: fixed 500k discount on 300k order -> capped at 300k, never negative")
         void validateVoucher_fixedGreaterThanTotal_notNegative() {
             Voucher v = validVoucher();
             v.setDiscountType(Voucher.DiscountType.FIXED);
@@ -227,7 +226,7 @@ class VoucherServiceTest {
         }
 
         @Test
-        @DisplayName("VOU-10: nhập mã chữ thường vẫn nhận")
+        @DisplayName("VOU-10: lowercase code is accepted")
         void validateVoucher_lowercaseCode_valid() {
             givenVoucherInDb(validVoucher());
 
@@ -238,21 +237,21 @@ class VoucherServiceTest {
     }
 
     // ===============================================================
-    // 3. Áp dụng + trừ lượt (applyAndConsumeVoucher)
+    // 3. Apply and consume usage (applyAndConsumeVoucher)
     // ===============================================================
     @Nested
     @DisplayName("applyAndConsumeVoucher")
     class ApplyAndConsume {
 
         @Test
-        @DisplayName("Không nhập mã -> trả null, không trừ lượt")
+        @DisplayName("No code provided -> returns null, does not consume")
         void applyAndConsume_noCode_returnsNull() {
             assertThat(voucherService.applyAndConsumeVoucher(null, new BigDecimal("500000"), "ALL")).isNull();
             verify(voucherRepository, never()).incrementUsedCountIfAvailable(anyLong());
         }
 
         @Test
-        @DisplayName("Mã hợp lệ -> trừ đúng 1 lượt")
+        @DisplayName("Valid code -> consumes 1 slot")
         void applyAndConsume_valid_incrementsUsage() {
             givenVoucherInDb(validVoucher());
             when(voucherRepository.incrementUsedCountIfAvailable(1L)).thenReturn(1);
@@ -264,7 +263,7 @@ class VoucherServiceTest {
         }
 
         @Test
-        @DisplayName("Mã không hợp lệ -> 400, không trừ lượt")
+        @DisplayName("Invalid code -> 400, does not consume")
         void applyAndConsume_invalid_throws400() {
             Voucher v = validVoucher();
             v.setExpiryDate(LocalDateTime.now().minusDays(1));
@@ -274,30 +273,30 @@ class VoucherServiceTest {
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.BAD_REQUEST))
-                    .hasMessageContaining("đã hết hạn sử dụng");
+                    .hasMessageContaining("has expired");
 
             verify(voucherRepository, never()).incrementUsedCountIfAvailable(anyLong());
         }
 
         @Test
-        @DisplayName("VOU-11: lượt cuối vừa bị người khác dùng -> 409")
+        @DisplayName("VOU-11: last slot taken concurrently -> 409")
         void applyAndConsume_lastSlotTaken_throws409() {
             givenVoucherInDb(validVoucher());
-            when(voucherRepository.incrementUsedCountIfAvailable(1L)).thenReturn(0); // UPDATE không ảnh hưởng dòng nào
+            when(voucherRepository.incrementUsedCountIfAvailable(1L)).thenReturn(0); // atomic UPDATE affected 0 rows
 
             assertThatThrownBy(() -> voucherService.applyAndConsumeVoucher("SALE10", new BigDecimal("500000"), "ALL"))
                     .isInstanceOf(ResponseStatusException.class)
                     .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
                             .isEqualTo(HttpStatus.CONFLICT))
-                    .hasMessageContaining("vừa hết lượt sử dụng");
+                    .hasMessageContaining("has just run out of uses");
         }
     }
 
     // ===============================================================
-    // 4. Hoàn lượt (releaseVoucher)
+    // 4. Release usage (releaseVoucher)
     // ===============================================================
     @Test
-    @DisplayName("VOU-13: releaseVoucher gọi decrement với mã đã trim; mã rỗng thì bỏ qua")
+    @DisplayName("VOU-13: releaseVoucher calls decrement with trimmed code; ignores blank")
     void releaseVoucher_trimsCode_andIgnoresBlank() {
         voucherService.releaseVoucher("  SALE10  ");
         voucherService.releaseVoucher("   ");

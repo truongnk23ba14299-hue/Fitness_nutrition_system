@@ -28,9 +28,9 @@ public class PaymentService {
     private final PaymentProperties paymentProperties;
 
     /**
-     * Lấy lịch sử hóa đơn thanh toán tập trung của học viên:
-     * ưu tiên đọc từ bảng payments (có qrUrl, expiresAt, paymentCode),
-     * đồng thời giữ tương thích cho các gói CASH chờ quầy / đơn COD chưa phát sinh dòng trong payments.
+     * Returns centralized payment invoice history for a member:
+     * prioritizes records from the payments table (with qrUrl, expiresAt, paymentCode),
+     * while preserving compatibility for legacy CASH counter packages / COD orders without payment rows.
      */
         @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getMyPaymentHistory(User user) {
@@ -102,15 +102,15 @@ public class PaymentService {
                     if (customerPhone == null && e.getUser() != null) customerPhone = e.getUser().getPhone();
                     String pkgTitle = (e.getWorkoutPackage() != null && e.getWorkoutPackage().getTitle() != null)
                             ? e.getWorkoutPackage().getTitle()
-                            : "Gói tập Hội viên";
-                    description = "Đăng ký " + pkgTitle;
+                            : "Membership Package";
+                    description = "Enrollment: " + pkgTitle;
                     subtotal = e.getSubtotal() != null ? e.getSubtotal() : amount;
                     discount = e.getDiscountAmount() != null ? e.getDiscountAmount() : BigDecimal.ZERO;
                     voucherCode = e.getVoucherCode();
                     items = List.of(PaymentHistoryResponse.PaymentItemDto.builder()
                             .name(pkgTitle).quantity(1).unitPrice(subtotal).total(subtotal).build());
                 } else {
-                    description = "Thanh toán gói tập #" + (p.getRefId() != null ? p.getRefId() : p.getId());
+                    description = "Package payment #" + (p.getRefId() != null ? p.getRefId() : p.getId());
                     items = List.of(PaymentHistoryResponse.PaymentItemDto.builder()
                             .name(description).quantity(1).unitPrice(amount).total(amount).build());
                 }
@@ -124,17 +124,17 @@ public class PaymentService {
                     if (customerPhone == null) customerPhone = o.getPhone();
                     items = mapOrderItems(o);
                     int itemCount = items.isEmpty() ? 1 : items.size();
-                    description = "Đơn hàng TPCN #" + o.getId() + " (" + itemCount + " sản phẩm)";
+                    description = "Shop order #" + o.getId() + " (" + itemCount + (itemCount == 1 ? " item)" : " items)");
                     subtotal = o.getSubtotal() != null ? o.getSubtotal() : amount;
                     discount = o.getDiscountAmount() != null ? o.getDiscountAmount() : BigDecimal.ZERO;
                     voucherCode = o.getVoucherCode();
                 } else {
-                    description = "Đơn hàng TPCN #" + (p.getRefId() != null ? p.getRefId() : p.getId());
+                    description = "Shop order #" + (p.getRefId() != null ? p.getRefId() : p.getId());
                     items = List.of();
                 }
             } else {
                 displayId = "PAY-" + p.getId();
-                description = "Giao dịch thanh toán #" + p.getId();
+                description = "Payment transaction #" + p.getId();
                 items = List.of();
             }
 
@@ -174,7 +174,7 @@ public class PaymentService {
             BigDecimal discount = e.getDiscountAmount() != null ? e.getDiscountAmount() : BigDecimal.ZERO;
             String pkgTitle = (e.getWorkoutPackage() != null && e.getWorkoutPackage().getTitle() != null)
                     ? e.getWorkoutPackage().getTitle()
-                    : "Gói tập Hội viên";
+                    : "Membership Package";
             LocalDateTime paymentDate = e.getCreatedAt() != null
                     ? e.getCreatedAt()
                     : (e.getStartDate() != null ? e.getStartDate().atStartOfDay() : LocalDateTime.now());
@@ -186,7 +186,7 @@ public class PaymentService {
                     .id("HD-" + e.getId())
                     .invoiceNo("INV-PKG-" + e.getId())
                     .refType("ENROLLMENT")
-                    .description("Đăng ký " + pkgTitle)
+                    .description("Enrollment: " + pkgTitle)
                     .amount(totalPrice)
                     .subtotal(subtotal)
                     .discountAmount(discount)
@@ -219,7 +219,7 @@ public class PaymentService {
                     .id("DH-" + o.getId())
                     .invoiceNo("INV-ORD-" + o.getId())
                     .refType("ORDER")
-                    .description("Đơn hàng TPCN #" + o.getId() + " (" + itemCount + " sản phẩm)")
+                    .description("Shop order #" + o.getId() + " (" + itemCount + (itemCount == 1 ? " item)" : " items)"))
                     .amount(totalAmount)
                     .subtotal(subtotal)
                     .discountAmount(discount)

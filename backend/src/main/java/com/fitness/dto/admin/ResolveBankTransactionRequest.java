@@ -5,10 +5,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ResolveBankTransactionRequest(
-        @NotBlank(message = "Please select an action")
-        @Pattern(regexp = "REACTIVATED|REFUNDED", message = "Action only accepts REACTIVATED or REFUNDED")
+
+        @NotBlank(message = "Please select a resolution action")
+        @Pattern(regexp = "REACTIVATED|REFUNDED", message = "Resolution action must be REACTIVATED or REFUNDED")
         String action,
 
-        @Size(max = 1000, message = "Note must not exceed 1000 characters")
+        @Size(max = 1000, message = "Note must be at most 1000 characters")
         String note
 ) {}
