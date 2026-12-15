@@ -134,7 +134,7 @@ const IconActionButton = ({
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
+        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 ${
           tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
         }`}
       >
@@ -843,7 +843,7 @@ export const AdminUsersPage = () => {
               {/* Common System & Profile Info */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                  <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                  <span className="text-xs font-semibold text-zinc-500 uppercase block">
                     Joined date
                   </span>
                   <span className="text-xs font-bold text-zinc-900 mt-1 block">
@@ -851,7 +851,7 @@ export const AdminUsersPage = () => {
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-zinc-200">
-                  <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                  <span className="text-xs font-semibold text-zinc-500 uppercase block">
                     Department / Group
                   </span>
                   <span className="text-xs font-bold text-zinc-900 mt-1 block">
@@ -859,7 +859,7 @@ export const AdminUsersPage = () => {
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-zinc-200 col-span-2 sm:col-span-1">
-                  <span className="text-[11px] font-semibold text-zinc-500 uppercase block">
+                  <span className="text-xs font-semibold text-zinc-500 uppercase block">
                     Gender / DOB
                   </span>
                   <span className="text-xs font-bold text-zinc-900 mt-1 block">
@@ -895,19 +895,19 @@ export const AdminUsersPage = () => {
                         </h4>
                         <div className="grid grid-cols-3 gap-2 text-center">
                           <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                            <span className="text-[11px] text-zinc-500 block">Height</span>
+                            <span className="text-xs text-zinc-500 block">Height</span>
                             <strong className="text-sm text-zinc-900">
                               {selectedUser.heightCm ? `${selectedUser.heightCm} cm` : '—'}
                             </strong>
                           </div>
                           <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                            <span className="text-[11px] text-zinc-500 block">Weight</span>
+                            <span className="text-xs text-zinc-500 block">Weight</span>
                             <strong className="text-sm text-zinc-900">
                               {selectedUser.weightKg ? `${selectedUser.weightKg} kg` : '—'}
                             </strong>
                           </div>
                           <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                            <span className="text-[11px] text-zinc-500 block">BMI</span>
+                            <span className="text-xs text-zinc-500 block">BMI</span>
                             <strong className="text-sm text-brand-700">
                               {selectedBmi ? `${selectedBmi.value} (${selectedBmi.label})` : '—'}
                             </strong>
@@ -954,25 +954,25 @@ export const AdminUsersPage = () => {
                         <div className="space-y-2.5">
                           <div className="grid grid-cols-2 gap-2.5">
                             <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                              <span className="text-[11px] text-zinc-500 block">Specialty</span>
+                              <span className="text-xs text-zinc-500 block">Specialty</span>
                               <strong className="text-zinc-900">
                                 {selectedTrainerProfile.specialty || '—'}
                               </strong>
                             </div>
                             <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                              <span className="text-[11px] text-zinc-500 block">Active classes / clients</span>
+                              <span className="text-xs text-zinc-500 block">Active classes / clients</span>
                               <strong className="text-brand-700">
                                 {selectedTrainerProfile.activeClasses ?? 0} / {selectedTrainerProfile.maxClasses ?? 5} classes
                               </strong>
                             </div>
                             <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                              <span className="text-[11px] text-zinc-500 block">Experience</span>
+                              <span className="text-xs text-zinc-500 block">Experience</span>
                               <strong className="text-zinc-900">
                                 {selectedTrainerProfile.experienceYears ?? 0} years
                               </strong>
                             </div>
                             <div className="p-2.5 rounded-lg bg-white border border-zinc-200/70">
-                              <span className="text-[11px] text-zinc-500 block">Rating</span>
+                              <span className="text-xs text-zinc-500 block">Rating</span>
                               <strong className="text-amber-700">
                                 {selectedTrainerProfile.rating ?? 5.0} / 5.0
                               </strong>

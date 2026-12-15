@@ -89,14 +89,19 @@ export const Navbar = () => {
   const navLinks = [
     { label: 'Home', path: '/' },
     { label: 'Packages', path: '/packages' },
-    { label: 'Trainer', short: 'HLV', path: '/trainers' },
+    { label: 'Trainers', path: '/trainers' },
     { label: 'Equipment & exercises', short: 'Exercises', path: '/equipments' },
     { label: 'Nutrition shop', short: 'Shop', path: '/products' },
     { label: 'About us', short: 'About', path: '/about' },
-    { label: 'Contact', path: '/contact' },
   ];
 
   const clientDropdownItems = [
+    {
+      to: '/client/dashboard',
+      label: 'Overview',
+      desc: 'Package, next session, today’s calories',
+      icon: LayoutDashboard,
+    },
     {
       to: '/client/profile',
       label: 'Profile',
@@ -106,19 +111,19 @@ export const Navbar = () => {
     {
       to: '/client/training',
       label: 'Training',
-      desc: 'Book PT, My Booking, Body Progress',
+      desc: 'Book PT, my bookings, body progress',
       icon: Activity,
     },
     {
       to: '/client/nutrition',
       label: 'Nutrition',
-      desc: 'Calories diary, Meal Library', 
+      desc: 'Calorie diary, meal library',
       icon: Apple,
     },
     {
       to: '/client/account',
       label: 'Account',
-      desc: 'Packages & QR Code, Orders, Payment History, Change Password',
+      desc: 'Packages & QR code, orders, payments, password',
       icon: Settings,
     },
   ];
@@ -128,7 +133,7 @@ export const Navbar = () => {
     if (user.role === 'ROLE_ADMIN') return '/admin/dashboard';
     if (user.role === 'ROLE_STAFF') return '/staff/dashboard';
     if (user.role === 'ROLE_TRAINER') return '/trainer/dashboard';
-    return '/client/profile';
+    return '/client/dashboard';
   };
 
   const getRoleDisplayName = (r) => {
@@ -192,7 +197,7 @@ export const Navbar = () => {
                 >
                   <Bell className="w-4 h-4" />
                   {unreadNotifs > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[11px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
+                    <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-xs font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
                       {unreadNotifs > 9 ? '9+' : unreadNotifs}
                     </span>
                   )}
@@ -268,7 +273,7 @@ export const Navbar = () => {
                                 <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${active ? 'text-brand-700' : 'text-zinc-400'}`} />
                                 <div className="min-w-0">
                                   <p className="text-xs font-bold text-zinc-900 leading-tight">{item.label}</p>
-                                  <p className="text-[11px] text-zinc-500 leading-snug mt-0.5">{item.desc}</p>
+                                  <p className="text-xs text-zinc-500 leading-snug mt-0.5">{item.desc}</p>
                                 </div>
                               </Link>
                             );
@@ -369,7 +374,7 @@ export const Navbar = () => {
             </div>
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-              <p className="px-3 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              <p className="px-3 pt-1 pb-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
                 Explore
               </p>
               {navLinks.map((link) => {
@@ -402,7 +407,7 @@ export const Navbar = () => {
                     <span>Go to {getRoleDisplayName(user?.role).toLowerCase()}</span>
                   </Link>
                 ) : (
-                  <p className="text-[11px] text-center text-zinc-500 py-1">
+                  <p className="text-xs text-center text-zinc-500 py-1">
                     Tap your avatar icon at the top right for Profile, Training, Nutrition &amp; Account.
                   </p>
                 )

@@ -83,7 +83,7 @@ const IconActionButton = ({ icon: Icon, label, variant = 'neutral', disabled = f
       </button>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${
+        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${
           tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
         }`}
       >

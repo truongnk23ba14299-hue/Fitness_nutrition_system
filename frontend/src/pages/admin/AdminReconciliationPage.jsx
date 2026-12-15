@@ -138,19 +138,19 @@ export const AdminReconciliationPage = () => {
       {/* KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4 border-zinc-200/80">
-          <span className="text-[11px] font-bold text-zinc-500 uppercase block">Total records</span>
+          <span className="text-xs font-bold text-zinc-500 uppercase block">Total records</span>
           <div className="text-2xl font-extrabold text-zinc-900 mt-0.5">{rows.length}</div>
         </Card>
         <Card className="p-4 border-zinc-200/80 bg-green-50/40">
-          <span className="text-[11px] font-bold text-brand-700 uppercase block">Collected (Paid)</span>
+          <span className="text-xs font-bold text-brand-700 uppercase block">Collected (Paid)</span>
           <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 mt-0.5">{formatVnd(stats.paidTotal)}</div>
         </Card>
         <Card className="p-4 border-zinc-200/80 bg-amber-50/40">
-          <span className="text-[11px] font-bold text-amber-700 uppercase block">Pending / Unpaid</span>
+          <span className="text-xs font-bold text-amber-700 uppercase block">Pending / Unpaid</span>
           <div className="text-2xl font-extrabold text-amber-800 mt-0.5">{stats.pendingCount}</div>
         </Card>
         <Card className="p-4 border-zinc-200/80 bg-zinc-50/70">
-          <span className="text-[11px] font-bold text-zinc-600 uppercase block">Cancelled / Expired</span>
+          <span className="text-xs font-bold text-zinc-600 uppercase block">Cancelled / Expired</span>
           <div className="text-2xl font-extrabold text-zinc-800 mt-0.5">{stats.cancelledCount}</div>
         </Card>
       </div>
@@ -238,14 +238,14 @@ export const AdminReconciliationPage = () => {
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span className="font-bold text-zinc-900 block">{tx.invoiceNo || tx.id}</span>
-                        {tx.paymentCode && <span className="text-[11px] text-zinc-500">{tx.paymentCode}</span>}
+                        {tx.paymentCode && <span className="text-xs text-zinc-500">{tx.paymentCode}</span>}
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span className="font-bold text-zinc-900 block">{tx.customerName || 'Unknown'}</span>
-                        <span className="text-[11px] text-zinc-500">{tx.customerPhone || tx.customerEmail || '—'}</span>
+                        <span className="text-xs text-zinc-500">{tx.customerPhone || tx.customerEmail || '—'}</span>
                       </td>
                       <td className="py-3 px-3 max-w-[220px]">
-                        <span className="text-[11px] font-bold uppercase text-brand-700 mr-1.5">
+                        <span className="text-xs font-bold uppercase text-brand-700 mr-1.5">
                           [{REF_LABELS[tx.refType] || tx.refType}]
                         </span>
                         <span className="truncate block" title={tx.description}>{tx.description}</span>

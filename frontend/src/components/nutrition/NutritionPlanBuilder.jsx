@@ -123,7 +123,7 @@ export const NutritionPlanBuilder = ({ clientId, clientName, targetCalories, def
         {/* Plan Name & Goal */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <div className="sm:col-span-8">
-            <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">
               Meal plan name *
             </label>
             <input
@@ -135,7 +135,7 @@ export const NutritionPlanBuilder = ({ clientId, clientName, targetCalories, def
             />
           </div>
           <div className="sm:col-span-4">
-            <label className="block text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">
               Goal
             </label>
             <select value={goal} onChange={(e) => setGoal(e.target.value)} className={`${fieldCls} h-9`}>
@@ -151,7 +151,7 @@ export const NutritionPlanBuilder = ({ clientId, clientName, targetCalories, def
 
         {/* Scrollable Dish Table Container */}
         <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/50 overflow-hidden">
-          <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500 bg-zinc-100/70 border-b border-zinc-200/70">
+          <div className="hidden sm:grid grid-cols-12 gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider text-zinc-500 bg-zinc-100/70 border-b border-zinc-200/70">
             <span className="col-span-1 text-center">#</span>
             <span className="col-span-3">Meal</span>
             <span className="col-span-5">Dish</span>
@@ -163,7 +163,7 @@ export const NutritionPlanBuilder = ({ clientId, clientName, targetCalories, def
             {rows.length === 0 ? (
               <div className="h-[170px] flex flex-col items-center justify-center text-center text-xs text-zinc-500 px-4">
                 <p className="font-semibold text-zinc-600">No dishes yet</p>
-                <p className="text-[11px] text-zinc-400 mt-0.5">
+                <p className="text-xs text-zinc-400 mt-0.5">
                   Choose a meal slot below and click “Pick from library” or “Custom dish”.
                 </p>
               </div>
@@ -190,7 +190,7 @@ export const NutritionPlanBuilder = ({ clientId, clientName, targetCalories, def
                     {r.mealId ? (
                       <div className="text-xs sm:text-sm font-semibold text-zinc-800 truncate px-1" title={r.mealName}>
                         {r.mealName}
-                        <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-700 align-middle">
+                        <span className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded bg-green-100 text-green-700 align-middle">
                           Library
                         </span>
                       </div>

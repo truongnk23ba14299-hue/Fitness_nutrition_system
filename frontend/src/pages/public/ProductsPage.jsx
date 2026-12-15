@@ -1,22 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  Search,
-  Plus,
-  ShoppingBag,
-  ShieldCheck,
-  Truck,
-  RotateCcw,
-  Sparkles,
-  PackageCheck,
-  Eye,
-} from 'lucide-react';
+import { Search, Plus, ShoppingBag, ShieldCheck, Truck, RotateCcw, PackageCheck, Eye } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
+import PublicPageHeader from '../../components/common/PublicPageHeader';
 
 const FALLBACK_PRODUCT_IMG =
   'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=640&auto=format&fit=crop&q=75';
@@ -114,40 +105,18 @@ export const ProductsPage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         {/* Hero Header Banner */}
-        <div className="relative rounded-3xl overflow-hidden bg-ink text-white p-6 sm:p-10 shadow-elevated">
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-
-          <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
-                <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                <span>FITLIFE OFFICIAL STORE</span>
-              </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
-                Supplements &{' '}
-                <span className="text-amber-200">fitness accessories</span>
-              </h1>
-              <p className="text-white/85 text-sm sm:text-base leading-relaxed">
-                Officially imported products with verification stamps, to support muscle gain, fat loss and joint protection during heavy training.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5 shrink-0">
-              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
-                <ShieldCheck className="w-4 h-4 text-brand-300 shrink-0" />
-                <span>100% genuine with verification stamp</span>
-              </div>
-              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
-                <Truck className="w-4 h-4 text-sky-300 shrink-0" />
-                <span>2-hour express delivery in the city</span>
-              </div>
-              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white">
-                <RotateCcw className="w-4 h-4 text-amber-200 shrink-0" />
-                <span>Free returns within 7 days</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PublicPageHeader
+          eyebrow="FitLife official store"
+          title={<>Supplements & <span className="text-brand-600">fitness accessories</span></>}
+          description="Officially imported products with verification stamps, to support muscle gain, fat loss and joint protection during heavy training."
+          image="https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=1200&auto=format&fit=crop&q=75"
+          badge={{ value: '2H', label: 'Express delivery within the city' }}
+          highlights={[
+            { icon: ShieldCheck, label: '100% genuine', sub: 'Verification stamp' },
+            { icon: Truck, label: '2-hour delivery', sub: 'Within the city' },
+            { icon: RotateCcw, label: 'Free returns', sub: 'Within 7 days' },
+          ]}
+        />
 
         {/* Elevated Filter & Search Bar */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/95 shadow-card">

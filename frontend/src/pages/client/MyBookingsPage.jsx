@@ -4,7 +4,6 @@ import {
   Calendar,
   Clock,
   Plus,
-  Sparkles,
   MapPin,
   Star,
   Pencil,
@@ -152,21 +151,9 @@ export const MyBookingsPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-sky-700" />
-            <span>Professional 1-on-1 coaching</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight leading-tight">
-            My <span className="text-brand-700">training sessions</span>
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-600 max-w-xl leading-relaxed">
-            Track your 1-on-1 sessions, their confirmation status and your training history with your trainer.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-4">
 
         <Link to="/client/training?tab=book-pt" className="shrink-0">
           <Button variant="primary" size="md" className="w-full sm:w-auto">
@@ -210,7 +197,7 @@ export const MyBookingsPage = () => {
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
+                className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
                   statusFilter === tab.id ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'
                 }`}
               >
@@ -244,7 +231,7 @@ export const MyBookingsPage = () => {
                         PT
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[11px] font-bold text-zinc-500 uppercase">Session #{b.id}</span>
+                        <span className="text-xs font-bold text-zinc-500 uppercase">Session #{b.id}</span>
                         <h3 className="text-sm font-bold text-zinc-900 truncate">HLV: {b.trainerName}</h3>
                       </div>
                     </div>
@@ -361,7 +348,7 @@ export const MyBookingsPage = () => {
                               <span className="font-bold text-zinc-900 block truncate">
                                 HLV: {b.trainerName}
                               </span>
-                              <span className="text-[11px] text-zinc-500">
+                              <span className="text-xs text-zinc-500">
                                 Session #{b.id} • PT room, 2nd floor
                               </span>
                             </div>
