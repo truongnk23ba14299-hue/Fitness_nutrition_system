@@ -53,7 +53,7 @@ public class EmailService {
         String html = buildOtpEmailHtml(
                 fullName,
                 "Verify your registration email",
-                "Cảm ơn bạn đã đăng ký tài khoản tại FitLife Gym &amp; Nutrition. Vui lòng nhập mã OTP 6 chữ số dưới đây để hoàn tất kích hoạt:",
+                "Thank you for registering an account at FitLife Gym &amp; Nutrition. Please enter the 6-digit OTP code below to complete activation:",
                 otpCode,
                 expireMinutes
         );
@@ -61,11 +61,11 @@ public class EmailService {
     }
 
     public void sendPasswordResetOtp(String toEmail, String fullName, String otpCode, int expireMinutes) {
-        String subject = "[FitLife] Password reset OTP code:" + otpCode;
+        String subject = "[FitLife] Password reset OTP code: " + otpCode;
         String html = buildOtpEmailHtml(
                 fullName,
                 "Reset your account password",
-                "Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản FitLife của bạn. Nhập mã OTP 6 chữ số dưới đây để tiếp tục:",
+                "We received a request to reset the password for your FitLife account. Enter the 6-digit OTP code below to continue:",
                 otpCode,
                 expireMinutes
         );
@@ -80,14 +80,14 @@ public class EmailService {
                                int expireMinutes) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (devLogOnly || mailUsername.isBlank() || mailPassword.isBlank() || sender == null) {
-            log.info("[DEV MAIL][{}] To={} | OTP={} | Expires={}m (Chưa cấu hình SMTP hoặc đang bật dev-log-only)",
+            log.info("[DEV MAIL][{}] To={} | OTP={} | Expires={}m (SMTP not configured or dev-log-only enabled)",
                     tag, toEmail, otpCode, expireMinutes);
             return;
         }
 
         String fromAddress = (!mailFrom.isBlank() && mailFrom.contains("@")) ? mailFrom : mailUsername;
         if (!mailFrom.isBlank() && !mailFrom.contains("@")) {
-            log.warn("[MAIL CONFIG] app.mail.from='{}' không hợp lệ, tự động dùng spring.mail.username='{}'", mailFrom, mailUsername);
+            log.warn("[MAIL CONFIG] app.mail.from='{}' is invalid, falling back to spring.mail.username='{}'", mailFrom, mailUsername);
         }
         try {
             MimeMessage message = sender.createMimeMessage();
@@ -102,7 +102,7 @@ public class EmailService {
             log.error("[MAIL FAILED][{}] To={} | Error={}", tag, toEmail, ex.getMessage(), ex);
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Không thể gửi email xác thực lúc này. Vui lòng thử lại sau."
+                    "Unable to send the verification email right now. Please try again later."
             );
         }
     }
@@ -113,13 +113,13 @@ public class EmailService {
                                      String otpCode,
                                      int expireMinutes) {
         String safeName = (fullName == null || fullName.isBlank())
-                ? "bạn"
+                ? "there"
                 : HtmlUtils.htmlEscape(fullName.trim());
         String safeOtp = HtmlUtils.htmlEscape(otpCode);
 
         return """
                 <!DOCTYPE html>
-                <html lang="vi">
+                <html lang="en">
                 <body style="margin:0;padding:0;background-color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b;">
                   <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
                     <tr>
@@ -136,24 +136,24 @@ public class EmailService {
                             <td style="padding:28px;">
                               <h2 style="margin:0 0 12px;font-size:20px;color:#18181b;">%s</h2>
                               <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#3f3f46;">
-                                Xin chào <strong>%s</strong>,
+                                Hello <strong>%s</strong>,
                               </p>
                               <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#3f3f46;">
                                 %s
                               </p>
                               <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:18px;text-align:center;margin-bottom:22px;">
                                 <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#9a3412;font-weight:700;margin-bottom:6px;">
-                                  Mã xác thực OTP
+                                  Verification code (OTP)
                                 </div>
                                 <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#ea580c;font-family:'Courier New',monospace;">
                                   %s
                                 </div>
                               </div>
                               <p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#52525b;">
-                                Mã này có hiệu lực trong <strong>%d phút</strong> và chỉ sử dụng được một lần.
+                                This code is valid for <strong>%d minutes</strong> and can only be used once.
                               </p>
                               <p style="margin:0;font-size:12px;line-height:1.6;color:#71717a;">
-                                Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và không chia sẻ mã cho bất kỳ ai.
+                                If you did not make this request, please ignore this email and do not share the code with anyone.
                               </p>
                             </td>
                           </tr>

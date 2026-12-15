@@ -204,13 +204,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleAllUncaughtException(Exception ex) {
         // Ghi log chi tiết ra Console của Server để lập trình viên xem và debug
-        log.error(">>> [SECURITY] Unhandled system exception: \"` / `\"An unexpected system error occurred. Please try again later!", ex);
+        log.error(">>> [SECURITY] Unhandled system exception", ex);
 
         // Chỉ trả về thông điệp chung chung ra JSON cho người dùng bên ngoài, che giấu 100% chi tiết kỹ thuật
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
-        body.put("message", "Đã xảy ra sự cố trên hệ thống. Vui lòng thử lại sau!");
+        body.put("message", "An unexpected system error occurred. Please try again later!");
 
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }

@@ -12,12 +12,12 @@ import lombok.NoArgsConstructor;
 @Builder
 public class LeadRequest {
 
-    @NotBlank(message = "Họ và tên không được để trống")
+    @NotBlank(message = "Full name is required")
     private String fullName;
 
     private String email;
 
-    @NotBlank(message = "Số điện thoại không được để trống")
+    @NotBlank(message = "Phone number is required")
     private String phone;
 
     private String topic;

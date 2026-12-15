@@ -95,15 +95,15 @@ public class TrainerService {
     @Transactional(readOnly = true)
     public TrainerScheduleResponse getTrainerScheduleForOwner(String loginId, LocalDate date) {
         User user = userRepository.findByLoginId(loginId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản người dùng"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User account not found"));
         Trainer trainer = trainerRepository.findByUser_Id(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản chưa được liên kết với hồ sơ HLV"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is not linked to a trainer profile"));
         return buildTrainerSchedule(trainer.getId(), date, true);
     }
 
     private TrainerScheduleResponse buildTrainerSchedule(Long trainerId, LocalDate date, boolean includeClientDetails) {
         Trainer trainer = trainerRepository.findById(trainerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy huấn luyện viên có ID: " + trainerId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trainer not found with ID: " + trainerId));
 
         LocalDate targetDate = (date != null) ? date : LocalDate.now();
         List<Booking> activeBookings = bookingRepository
@@ -232,7 +232,7 @@ public class TrainerService {
         Trainer trainer = trainerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, 
-                        "Không tìm thấy Huấn luyện viên có ID: " + id));
+                        "Trainer not found with ID: " + id));
 
         trainer.setFullName(request.fullName().trim());
         trainer.setSpecialty(request.specialty().trim());
@@ -262,18 +262,18 @@ public class TrainerService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Không tìm thấy tài khoản với ID: " + userId));
+                        "User account not found with ID: " + userId));
         String role = user.getRole() == null ? "" : user.getRole().trim().toUpperCase(Locale.ROOT);
         if (role.contains("ADMIN") || role.contains("STAFF")) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Không thể liên kết tài khoản Admin/Lễ tân làm hồ sơ HLV");
+                    "Admin/Staff accounts cannot be linked to a trainer profile");
         }
         trainerRepository.findByUser_Id(userId).ifPresent(existing -> {
             if (!existing.getId().equals(currentTrainerId)) {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Tài khoản này đã được liên kết với hồ sơ HLV khác");
+                        "This account is already linked to another trainer profile");
             }
         });
         if (role.isEmpty() || "CLIENT".equals(role) || "ROLE_CLIENT".equals(role)) {
@@ -289,7 +289,7 @@ public class TrainerService {
         Trainer trainer = trainerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, 
-                        "Không tìm thấy Huấn luyện viên có ID: " + id));
+                        "Trainer not found with ID: " + id));
 
         trainer.setIsActive(isActive);
         Trainer updated = trainerRepository.save(trainer);

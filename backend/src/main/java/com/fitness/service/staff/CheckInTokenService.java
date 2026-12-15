@@ -39,8 +39,8 @@ public class CheckInTokenService {
     public void init() {
         byte[] configured = secretConfig == null ? new byte[0] : secretConfig.getBytes(StandardCharsets.UTF_8);
         if (configured.length < MIN_SECRET_BYTES) {
-            log.warn("app.checkin.qr-secret ngắn hơn {} bytes, tự sinh khóa ngẫu nhiên tạm thời "
-                    + "(mã QR cũ sẽ mất hiệu lực khi khởi động lại server).", MIN_SECRET_BYTES);
+            log.warn("app.checkin.qr-secret is shorter than {} bytes, generating a temporary random key "
+                    + "(existing QR codes will become invalid when the server restarts).", MIN_SECRET_BYTES);
             configured = new byte[MIN_SECRET_BYTES];
             new SecureRandom().nextBytes(configured);
         }
@@ -83,7 +83,7 @@ public class CheckInTokenService {
         long now = Instant.now(clock).getEpochSecond();
         if (now > exp + CLOCK_SKEW_SECONDS) {
             throw new CodedResponseException(HttpStatus.BAD_REQUEST, "QR_EXPIRED",
-                    "Mã QR đã hết hạn. Vui lòng nhờ hội viên mở lại thẻ check-in trên ứng dụng.");
+                    "QR code has expired. Please ask the member to reopen their check-in card in the app.");
         }
         return userId;
     }
@@ -95,13 +95,13 @@ public class CheckInTokenService {
             byte[] raw = mac.doFinal(body.getBytes(StandardCharsets.UTF_8));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
         } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Không thể ký mã QR check-in", e);
+            throw new IllegalStateException("Unable to sign check-in QR code", e);
         }
     }
 
     private static CodedResponseException invalid() {
         return new CodedResponseException(HttpStatus.BAD_REQUEST, "QR_INVALID",
-                "Mã QR không hợp lệ hoặc đã bị chỉnh sửa.");
+                "QR code is invalid or has been tampered with.");
     }
 
     void setClock(Clock clock) {
