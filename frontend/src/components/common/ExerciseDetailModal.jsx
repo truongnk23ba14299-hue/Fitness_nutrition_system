@@ -138,7 +138,7 @@ export const ExerciseDetailModal = ({
           </div>
         </div>
 
-        {/* 3. VIDEO HƯỚNG DẪN */}
+        {/* 3. TUTORIAL VIDEO */}
         <div ref={videoSectionRef} className="space-y-3 scroll-mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
@@ -172,7 +172,7 @@ export const ExerciseDetailModal = ({
 
         {/* 4. BREATHING & SAFETY CHECKLIST CARDS */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-          {/* Nhịp thở */}
+          {/* Breathing */}
           <div className="p-3.5 rounded-xl bg-green-50/60 border border-green-200/80 space-y-1.5">
             <div className="flex items-center gap-2 text-brand-700 font-bold text-xs">
               <Sparkles className="w-4 h-4 text-brand-600 shrink-0" />
@@ -183,7 +183,7 @@ export const ExerciseDetailModal = ({
             </p>
           </div>
 
-          {/* Lưu ý an toàn */}
+          {/* Safety notes */}
           <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-1.5">
             <div className="flex items-center gap-2 text-amber-900 font-bold text-xs">
               <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />

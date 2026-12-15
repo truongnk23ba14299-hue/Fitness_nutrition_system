@@ -90,7 +90,7 @@ const SAMPLE_EXERCISES = {
   ],
 };
 
-// Thứ hiện tại theo quy ước backend: 1 = Thứ 2 ... 7 = Chủ Nhật
+// Current weekday per backend convention: 1 = Monday ... 7 = Sunday
 const todayIndex = () => {
   const js = new Date().getDay(); // 0 = CN
   return js === 0 ? 7 : js;
@@ -105,7 +105,7 @@ const formatRest = (sec) => {
 
 const STATUS_LABEL = { ACTIVE: 'Active', ARCHIVED: 'Archived' };
 
-/** Giáo án thật do HLV giao (GET /api/workout-plans/my) */
+/** Real workout plans assigned by the trainer (GET /api/workout-plans/my) */
 const AssignedPlanView = ({ plan, onOpenExercise }) => {
   const planDays = plan.days || [];
   const initialDay =
@@ -133,7 +133,7 @@ const AssignedPlanView = ({ plan, onOpenExercise }) => {
           </div>
           {plan.trainerName && (
             <span className="text-xs text-zinc-600 flex items-center gap-1">
-              <UserCheck className="w-3.5 h-3.5" /> HLV {plan.trainerName}
+              <UserCheck className="w-3.5 h-3.5" /> Trainer {plan.trainerName}
             </span>
           )}
         </div>
@@ -145,7 +145,7 @@ const AssignedPlanView = ({ plan, onOpenExercise }) => {
         </p>
       </Card>
 
-      {/* Chọn thứ trong tuần */}
+      {/* Weekday picker */}
       <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
         {WEEK_DAYS.map((wd) => {
           const d = planDays.find((x) => x.dayIndex === wd.index);
@@ -437,7 +437,7 @@ export const WorkoutPlanPage = () => {
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-zinc-100 pt-2">
                 <span className="font-semibold text-zinc-800">{p.title}</span>
                 <span className="text-zinc-500">
-                  {p.trainerName ? `HLV ${p.trainerName} · ` : ''}
+                  {p.trainerName ? `Trainer ${p.trainerName} · ` : ''}
                   {p.days?.length || 0} training days · {STATUS_LABEL[p.status] || p.status}
                 </span>
               </div>

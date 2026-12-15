@@ -3,19 +3,19 @@ import { formatCompactVND, formatVND, niceScale } from './chartFormat';
 import { useElementWidth } from './useElementWidth';
 
 /**
- * Biểu đồ cột SVG thuần, co giãn theo khung chứa.
+ * Plain SVG bar chart that scales to its container.
  *
  * Props:
- * - data: mảng object, mỗi phần tử là một cột/nhóm cột
- * - xKey: khóa nhãn trục X
+ * - data: array of objects, each one a bar / bar group
+ * - xKey: key for the X-axis label
  * - series: [{ key, label, color }]
- * - stacked: true → cột chồng; false → cột nhóm cạnh nhau
- * - height: chiều cao (px), mặc định 260
- * - yFormat: định dạng trục Y + nhãn trên cột (mặc định VNĐ rút gọn "4,7 tr")
- * - valueFormat: định dạng giá trị trong tooltip (mặc định VNĐ đầy đủ)
- * - highlightIndex: chỉ số cột được làm nổi bật (vd. tháng hiện tại)
- * - showValues: hiển thị tổng trên đỉnh cột
- * - emptyText: nội dung khi không có dữ liệu (hoặc tất cả bằng 0)
+ * - stacked: true → stacked bars; false → grouped side-by-side bars
+ * - height: height (px), default 260
+ * - yFormat: formatter for the Y axis + bar labels (default: compact VND "4.7M")
+ * - valueFormat: tooltip value formatter (default: full VND)
+ * - highlightIndex: index of the highlighted bar (e.g. current month)
+ * - showValues: show the total above each bar
+ * - emptyText: content shown when there is no data (or all values are 0)
  */
 export const BarChart = ({
   data = [],
@@ -94,7 +94,7 @@ export const BarChart = ({
               aria-label={series.map((s) => s.label).join(', ')}
               onMouseLeave={() => setHoverIndex(null)}
             >
-              {/* Lưới ngang + trục Y */}
+              {/* Horizontal grid + Y axis */}
               {scale.ticks.map((t) => (
                 <g key={`g-${t}`}>
                   <line x1={padding.left} x2={padding.left + innerW} y1={yAt(t)} y2={yAt(t)} stroke="#e4e4e7" strokeDasharray={t === 0 ? undefined : '4 4'} />
@@ -132,7 +132,7 @@ export const BarChart = ({
                       const radius = isTop ? Math.min(6, barW / 2, h) : 0;
                       const fill = s.color;
                       const opacity = highlightIndex === null || isHighlight || isHover ? 1 : 0.55;
-                      // Bo góc trên của cột (đỉnh)
+                      // Round the top corners of the bar
                       const d = `M${x},${y + h} L${x},${y + radius} Q${x},${y} ${x + radius},${y} L${x + barW - radius},${y} Q${x + barW},${y} ${x + barW},${y + radius} L${x + barW},${y + h} Z`;
                       return <path key={s.key} d={d} fill={fill} fillOpacity={opacity} />;
                     })}

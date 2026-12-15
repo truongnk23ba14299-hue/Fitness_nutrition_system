@@ -1,6 +1,6 @@
 import api from './api';
 
-// Backend đã có PUT /api/users/{id}/nutrition-target
+// Backend provides PUT /api/users/{id}/nutrition-target
 export const NUTRITION_SAVE_SUPPORTED = true;
 
 const normalizeTarget = (d) => {
@@ -10,7 +10,7 @@ const normalizeTarget = (d) => {
     proteinG: d.proteinG ?? d.protein ?? 0,
     carbsG: d.carbsG ?? d.carbs ?? 0,
     fatG: d.fatG ?? d.fat ?? 0,
-    // Giữ alias tương thích ngược cho UI
+    // Keep backward-compatible aliases for the UI
     protein: d.proteinG ?? d.protein ?? 0,
     carbs: d.carbsG ?? d.carbs ?? 0,
     fat: d.fatG ?? d.fat ?? 0,
@@ -31,7 +31,7 @@ const toIntOrNull = (v) => {
 export const nutritionService = {
   /**
    * GET /api/users/{id}/nutrition-target
-   * Trả null nếu user chưa được thiết lập mục tiêu (404).
+   * Returns null if the user has no target set yet (404).
    */
   getTarget: async (userId) => {
     if (!userId) return null;
@@ -48,8 +48,8 @@ export const nutritionService = {
   },
 
   /**
-   * PUT /api/users/{id}/nutrition-target — chủ tài khoản hoặc HLV phụ trách.
-   * Nhận cả protein/carbs/fat lẫn proteinG/carbsG/fatG.
+   * PUT /api/users/{id}/nutrition-target — account owner or assigned trainer.
+   * Accepts both protein/carbs/fat and proteinG/carbsG/fatG.
    */
   saveTarget: async (userId, target) => {
     const payload = {
@@ -72,7 +72,7 @@ export const nutritionService = {
     return normalizeTarget(response.data);
   },
 
-  /** GET /api/nutrition-plans/my — thực đơn HLV giao cho học viên đang đăng nhập */
+  /** GET /api/nutrition-plans/my — meal plans assigned by trainers to the logged-in client */
   getMyPlans: async () => {
     const response = await api.get('/api/nutrition-plans/my', { skipCache: true });
     return Array.isArray(response.data) ? response.data : [];
@@ -87,19 +87,19 @@ export const nutritionService = {
     return response.data;
   },
 
-  /** GET /api/meals?category= — thư viện món ăn Eat Clean */
+  /** GET /api/meals?category= — Eat Clean meal library */
   getMeals: async (category) => {
     const response = await api.get('/api/meals', { params: category ? { category } : undefined });
     return Array.isArray(response.data) ? response.data : [];
   },
 
-  /** GET /api/consultations/my-trainers — danh sách HLV đang phụ trách học viên */
+  /** GET /api/consultations/my-trainers — trainers currently assigned to the client */
   getMyConsultationTrainers: async () => {
     const response = await api.get('/api/consultations/my-trainers', { skipCache: true });
     return Array.isArray(response.data) ? response.data : [];
   },
 
-  /** GET /api/consultations/unread-summary — thống kê tin nhắn chưa đọc & tin cuối từng hội thoại */
+  /** GET /api/consultations/unread-summary — unread counts & last message per conversation */
   getUnreadSummary: async () => {
     const response = await api.get('/api/consultations/unread-summary', { skipCache: true });
     return Array.isArray(response.data) ? response.data : [];

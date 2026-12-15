@@ -257,7 +257,7 @@ export const NutritionPlanPage = () => {
         )}
       </div>
 
-      {/* Thực đơn HLV giao */}
+      {/* Trainer-assigned meal plans */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-base font-extrabold text-zinc-900 flex items-center gap-2">
