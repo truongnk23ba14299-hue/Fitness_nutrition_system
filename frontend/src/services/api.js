@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { optimizePayloadImages } from '../utils/imageUtils';
 
-const API_BASE_URL = 'http://localhost:8080';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const AUTH_EXPIRED_EVENT = 'fitlife:auth-expired';
 

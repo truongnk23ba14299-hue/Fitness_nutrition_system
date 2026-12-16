@@ -2,7 +2,7 @@
  * Tối ưu URL ảnh (đặc biệt là ảnh Unsplash gốc từ database không có tham số kích thước,
  * vốn nặng 4–8 MB / tấm 5K gây nghẽn mạng và đơ luồng giải mã ảnh khi cuộn / chuyển tab).
  */
-export const API_ORIGIN = 'http://localhost:8080';
+export const API_ORIGIN = import.meta.env.VITE_API_BASE_URL;
 
 export const optimizeImageUrl = (url, width = 640, quality = 75) => {
   if (!url || typeof url !== 'string') return url;
