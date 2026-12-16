@@ -36,10 +36,6 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # application.properties bị gitignore; bản .example dùng biến môi trường + giá trị mặc định
-      - name: Prepare application.properties
-        run: cp src/main/resources/application.properties.example src/main/resources/application.properties
-
       # Docker có sẵn trên ubuntu-latest nên Testcontainers (PostgreSQL) chạy được
       - name: Run tests (mvn verify)
         run: ./mvnw -B -ntp verify
