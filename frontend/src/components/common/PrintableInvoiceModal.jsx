@@ -48,7 +48,7 @@ export const PrintableInvoiceModal = ({ isOpen, onClose, doc }) => {
   const isPaid =
     doc.isPaid !== undefined
       ? Boolean(doc.isPaid)
-      : ['PAID', 'ĐÃ THANH TOÁN', 'ACTIVE', 'COMPLETED'].includes(rawPayStatus);
+      : ['PAID','ACTIVE', 'COMPLETED'].includes(rawPayStatus);
 
   const badgeTone = isPaid
     ? 'bg-green-50 border-green-200 text-green-700'

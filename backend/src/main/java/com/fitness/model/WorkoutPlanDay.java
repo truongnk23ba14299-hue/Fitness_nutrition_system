@@ -27,13 +27,13 @@ public class WorkoutPlanDay {
     private WorkoutPlan workoutPlan;
 
     @Column(name = "day_index", nullable = false)
-    private Integer dayIndex; // 1 đến 7 (Thứ 2 đến CN)
+    private Integer dayIndex; // 1 to 7 (Monday to Sunday)
 
     @Column(length = 100)
-    private String title; // VD: Buổi 1 - Ngực & Tay sau
+    private String title; // e.g. Session 1 - Chest & Triceps
 
     @Column(length = 100)
-    private String focus; // Nhóm cơ trọng tâm
+    private String focus; // Focus muscle group
 
     @OneToMany(mappedBy = "workoutPlanDay", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

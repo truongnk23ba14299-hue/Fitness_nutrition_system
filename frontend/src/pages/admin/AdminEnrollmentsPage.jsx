@@ -29,7 +29,7 @@ const formatShortPackage = (title = '', durationMonths) => {
   if (!raw) return '—';
 
   const cleaned = raw
-    .replace(/^gói\s+/i, '')
+    .replace(/^package\s+/i, '')
     .replace(/\s*\([^)]*\)\s*/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -38,7 +38,7 @@ const formatShortPackage = (title = '', durationMonths) => {
   const term =
     Number(durationMonths) > 0
       ? `${durationMonths}m`
-      : /ngày|daily/i.test(raw)
+      : /day|daily/i.test(raw)
       ? '1d'
       : '';
 

@@ -14,12 +14,12 @@ export const TrainersPage = () => {
   const [specialty, setSpecialty] = useState('ALL');
   const [search, setSearch] = useState('');
 
-  const specialties = [
+    const specialties = [
     { id: 'ALL', label: 'All' },
-    { id: 'Tăng cơ', label: 'Muscle gain & fat loss' },
+    { id: 'Muscle Gain', label: 'Muscle gain & fat loss' },
     { id: 'Yoga', label: 'Yoga & Pilates' },
     { id: 'Calisthenics', label: 'Fitness & endurance' },
-    { id: 'Dinh dưỡng', label: 'Sports nutrition' },
+    { id: 'Nutrition', label: 'Sports nutrition' },
   ];
 
   const loadTrainers = useCallback(async () => {

@@ -59,7 +59,7 @@ export const PaymentHistoryPage = () => {
       paymentMethod: p.paymentMethod,
       paymentStatus: payStatus,
       isPaid,
-      statusLabel: isPaid ? 'ĐÃ THANH TOÁN' : payStatus,
+      statusLabel: isPaid ? 'PAID' : payStatus,
       period: p.refType === 'ENROLLMENT' || p.refType === 'POS' ? formatDate(p.date) : null,
       items: (p.items || []).map((it) => ({
         name: it.name,
@@ -231,7 +231,7 @@ export const PaymentHistoryPage = () => {
                             onClick={() => setActiveDoc(buildDoc(p))}
                             className="text-green-700 border-green-200 bg-green-50/50 hover:bg-green-100 font-bold"
                           >
-                            <Printer className="w-3.5 h-3.5" /> In PDF
+                            <Printer className="w-3.5 h-3.5" /> Print PDF
                           </Button>
                         </td>
                       </tr>

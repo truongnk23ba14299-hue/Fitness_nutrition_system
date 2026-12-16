@@ -3,7 +3,6 @@
 
 # Địa chỉ Gmail dùng để gửi mã OTP cho người đăng ký
 # spring.mail.username=your-gym-sender@gmail.com
-
 # App Password 16 ký tự (tạo tại Google Account -> Security -> 2-Step Verification -> App passwords)
 # KHÔNG dùng mật khẩu đăng nhập Gmail thông thường!
 # spring.mail.password=xxxx xxxx xxxx xxxx
@@ -14,3 +13,12 @@
 
 # Đặt true nếu muốn chỉ in OTP ra log console khi dev/test mà không gọi SMTP
 # app.mail.dev-log-only=false
+
+# --- Database riêng của máy bạn (mặc định: localhost:5432/gym_db, user/pass postgres) ---
+# spring.datasource.url=jdbc:postgresql://localhost:5432/gym_db
+# spring.datasource.username=postgres
+# spring.datasource.password=your-password
+
+# --- SePay / VietQR ---
+# app.payment.sepay.account-number=
+# app.payment.sepay.account-name=

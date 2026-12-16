@@ -1,15 +1,14 @@
-import React, { useMemo, useRef } from 'react';
-import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
-import { Download, QrCode, ShieldCheck, Clock, AlertTriangle, Info } from 'lucide-react';
-import { useToast } from '../../context/ToastContext';
+import React, { useMemo } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { QrCode, ShieldCheck, Clock, AlertTriangle, Info, RefreshCw } from 'lucide-react';
 import { formatDate } from '../../utils/dateUtils';
 import {
-  encodeMemberQr,
   formatMemberCode,
   pickCurrentEnrollment,
   isEnrollmentValid,
   getRemainingDays,
 } from '../../services/checkinService';
+import { useCheckinQrToken } from './useCheckinQrToken';
 
 /**
  * MemberQrCard – digital membership card with a check-in QR code.
@@ -19,11 +18,10 @@ import {
  *  - className?: string
  */
 export const MemberQrCard = ({ user, enrollments = [], className = '' }) => {
-  const { showToast } = useToast();
-  const canvasRef = useRef(null);
-
   const userId = user?.id;
-  const payload = userId !== undefined && userId !== null ? encodeMemberQr(userId) : '';
+  const hasUser = userId !== undefined && userId !== null;
+  // Mã QR động do backend ký, tự làm mới; ảnh chụp màn hình sẽ hết hạn sau ~60s
+  const { token, error, secondsLeft, refresh } = useCheckinQrToken(hasUser);
 
   const enrollment = useMemo(() => {
     const email = String(user?.email || '').toLowerCase();
@@ -35,42 +33,7 @@ export const MemberQrCard = ({ user, enrollments = [], className = '' }) => {
   const valid = isEnrollmentValid(enrollment);
   const remaining = enrollment ? getRemainingDays(enrollment.endDate) : null;
 
-  const handleDownload = () => {
-    const canvas = canvasRef.current;
-    if (!canvas || !payload) return;
-    try {
-      // Compose a printable card: QR + name + member code
-      const pad = 48;
-      const qrSize = canvas.width;
-      const out = document.createElement('canvas');
-      out.width = qrSize + pad * 2;
-      out.height = qrSize + pad * 2 + 150;
-      const ctx = out.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, out.width, out.height);
-      ctx.drawImage(canvas, pad, pad);
-      ctx.fillStyle = '#18181b';
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 44px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(user?.fullName || 'FitLife member', out.width / 2, qrSize + pad + 70);
-      ctx.fillStyle = '#047857';
-      ctx.font = '600 34px system-ui, -apple-system, Segoe UI, sans-serif';
-      ctx.fillText(`Member ID: ${formatMemberCode(userId)} • FitLife Gym`, out.width / 2, qrSize + pad + 125);
-
-      const link = document.createElement('a');
-      link.href = out.toDataURL('image/png');
-      link.download = `fitlife-qr-${formatMemberCode(userId)}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      showToast('Check-in QR code downloaded.', 'success');
-    } catch (e) {
-      console.error(e);
-      showToast('Couldn’t download the QR code. Try again.', 'error');
-    }
-  };
-
-  if (!payload) return null;
+  if (!hasUser) return null;
 
   return (
     <div
@@ -81,13 +44,26 @@ export const MemberQrCard = ({ user, enrollments = [], className = '' }) => {
         {/* QR */}
         <div className="shrink-0 flex flex-col items-center gap-2">
           <div className="p-3.5 bg-white rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.35)] ring-4 ring-brand-500/30">
-            <QRCodeSVG value={payload} size={176} level="M" marginSize={1} title={`Check-in QR code ${formatMemberCode(userId)}`} />
+            {token ? (
+              <QRCodeSVG value={token} size={176} level="M" marginSize={1} title={`Check-in QR code ${formatMemberCode(userId)}`} />
+            ) : (
+              <div className="w-[176px] h-[176px] flex items-center justify-center text-xs text-zinc-500">
+                {error ? 'Couldn’t load your code' : 'Loading code…'}
+              </div>
+            )}
           </div>
-          <span className="font-mono text-xs text-brand-300 tracking-wider">{payload}</span>
-          {/* Hidden high-res canvas used for the PNG download */}
-          <div className="hidden" aria-hidden="true">
-            <QRCodeCanvas ref={canvasRef} value={payload} size={720} level="M" marginSize={2} />
-          </div>
+          <span className="font-mono text-xs text-brand-300 tracking-wider">{formatMemberCode(userId)}</span>
+          {error ? (
+            <button
+              type="button"
+              onClick={refresh}
+              className="inline-flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200 cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" /> Retry
+            </button>
+          ) : (
+            secondsLeft !== null && <span className="text-xs text-zinc-400">New code in {secondsLeft}s</span>
+          )}
         </div>
 
         {/* Info */}
@@ -136,23 +112,13 @@ export const MemberQrCard = ({ user, enrollments = [], className = '' }) => {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <p className="flex-1 text-xs sm:text-xs text-zinc-400 flex items-start gap-1.5 text-left">
-              <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-brand-300" />
-              <span>
-                Show this code at the front desk when you arrive.
-                {!valid && enrollment ? ' Your package has expired — renew it to check in.' : ''}
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={handleDownload}
-              className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-zinc-900 hover:bg-green-50 font-bold text-xs shadow-md transition-all active:scale-95 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              Download QR code
-            </button>
-          </div>
+          <p className="text-xs text-zinc-400 flex items-start gap-1.5 text-left">
+            <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-brand-300" />
+            <span>
+              Show this code at the front desk when you arrive. It refreshes automatically, so screenshots won’t work.
+              {!valid && enrollment ? ' Your package has expired — renew it to check in.' : ''}
+            </span>
+          </p>
         </div>
       </div>
     </div>

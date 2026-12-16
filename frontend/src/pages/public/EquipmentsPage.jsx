@@ -16,11 +16,11 @@ export const EquipmentsPage = () => {
   const [selectedMuscle, setSelectedMuscle] = useState('ALL');
   const [search, setSearch] = useState('');
 
-  const muscleList = [
+    const muscleList = [
     { id: 'ALL', label: 'All' },
     { id: 'Chest', label: 'Chest' },
     { id: 'Legs', label: 'Thighs & glutes' },
-    { id: 'Full Body', label: 'Back & full body' },
+    { id: 'Back', label: 'Back & full body' },
     { id: 'Cardio', label: 'Cardio & running' },
   ];
 

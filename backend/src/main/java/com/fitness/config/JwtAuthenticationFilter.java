@@ -56,7 +56,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception ex) {
-            logger.error("Không thể xác thực người dùng từ JWT Token: " + ex.getMessage(), ex);
+            logger.error("Cannot authenticate user from JWT token:  " + ex.getMessage(), ex);
         }
 
         filterChain.doFilter(request, response);

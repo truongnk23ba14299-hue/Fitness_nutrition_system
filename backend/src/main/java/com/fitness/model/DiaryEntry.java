@@ -30,7 +30,7 @@ public class DiaryEntry {
     private LocalDate entryDate = LocalDate.now();
 
     @Column(name = "entry_type", nullable = false, length = 10)
-    private String entryType; // MEAL hoặc WORKOUT
+    private String entryType; // MEAL or WORKOUT
 
     @Column(nullable = false, length = 200)
     private String title;

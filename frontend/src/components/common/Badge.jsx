@@ -31,14 +31,13 @@ const STATUS_LABELS = {
 // Bảng trạng thái → tông màu. Thêm trạng thái mới ở đây thay vì viết thêm if/else.
 const STATUS_TONE = {
   ACTIVE: 'success', COMPLETED: 'success', CONFIRMED: 'success', PAID: 'success',
-  AVAILABLE: 'success', VALID: 'success', 'HOẠT ĐỘNG': 'success',
+  AVAILABLE: 'success', VALID: 'success', 
   PENDING: 'warning', PENDING_PAYMENT: 'warning', AWAITING_PAYMENT: 'warning',
-  UNPAID: 'warning', 'CHỜ DUYỆT': 'warning', PARTIAL: 'warning',
+  UNPAID: 'warning', PARTIAL: 'warning',
   BOOKED: 'info', SHIPPING: 'info', DELIVERED: 'info', ROLE_STAFF: 'info',
   FAILED: 'danger', REJECTED: 'danger', LOCKED: 'danger', NO_SHOW: 'danger', BLOCKED: 'danger', FULL: 'danger',
-  CANCELLED: 'neutral', EXPIRED: 'neutral', REFUNDED: 'neutral', NO_PACKAGE: 'neutral', PAST: 'neutral',
-  'HẾT HẠN': 'neutral', 'ĐÃ HỦY': 'neutral', ROLE_CLIENT: 'neutral',
-  ROLE_ADMIN: 'dark', 'QUẢN TRỊ': 'dark',
+  CANCELLED: 'neutral', EXPIRED: 'neutral', REFUNDED: 'neutral', NO_PACKAGE: 'neutral', PAST: 'neutral', ROLE_CLIENT: 'neutral',
+  ROLE_ADMIN: 'dark',
   ROLE_TRAINER: 'brand', PT: 'brand', VIP: 'brand', HOT: 'brand', BEST_SELLER: 'brand', POPULAR: 'brand',
 };
 

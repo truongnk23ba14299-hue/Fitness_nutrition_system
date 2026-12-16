@@ -20,7 +20,7 @@ export const ConfirmProvider = ({ children }) => {
         message: opts.message || '',
         confirmLabel: opts.confirmLabel || 'Confirm',
         cancelLabel: opts.cancelLabel || 'Cancel',
-        danger: opts.danger ?? /delete|remove|cancel|hide|xóa|hủy|ẩn|gỡ/i.test(opts.message || ''),
+        danger: opts.danger ?? /delete|remove|cancel|hide/i.test(opts.message || ''),
       });
     });
   }, []);

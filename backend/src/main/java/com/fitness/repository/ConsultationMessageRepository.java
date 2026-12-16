@@ -21,7 +21,7 @@ public interface ConsultationMessageRepository extends JpaRepository<Consultatio
     @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"client", "trainer"})
     List<ConsultationMessage> findByClient_IdOrderByCreatedAtDescIdDesc(Long clientId);
 
-    // Đánh dấu đã đọc các tin nhắn do phía bên kia gửi trong cuộc hội thoại
+    // Mark messages sent by the other side of the conversation as read
     @Modifying
     @Query("UPDATE ConsultationMessage m SET m.readAt = :readAt " +
            "WHERE m.client.id = :clientId AND m.trainer.id = :trainerId " +

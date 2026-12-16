@@ -13,18 +13,18 @@ import java.util.Optional;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    // 1. Lấy danh sách thông báo của user (mới nhất xếp lên đầu)
+    // 1. Get a user's notifications (newest first)
     List<Notification> findByUserIdOrderByCreatedAtDesc(Long userId);
 
-    // 2. Tìm thông báo theo ID và UserID (bảo mật: không cho user khác đọc/xóa trộm)
+    // 2. Find notification by ID and UserID (security: prevent other users from reading/deleting it)
     Optional<Notification> findByIdAndUserId(Long id, Long userId);
 
-    // 3. Đánh dấu tất cả thông báo của 1 user là đã đọc
+    // 3. Mark all of a user's notifications as read
     @Modifying
     @Query("UPDATE Notification n SET n.isRead = true WHERE n.user.id = :userId AND n.isRead = false")
     int markAllAsReadByUserId(@Param("userId") Long userId);
 
-    // 4. Đếm số lượng chưa đọc (để hiển thị badge chuông)
+    // 4. Count unread notifications (for the bell badge)
     long countByUserIdAndIsReadFalse(Long userId);
 
     boolean existsByUserIdAndTypeAndLinkAndIsReadFalse(Long userId, String type, String link);

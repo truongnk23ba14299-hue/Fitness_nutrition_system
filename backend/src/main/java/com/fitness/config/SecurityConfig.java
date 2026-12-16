@@ -1,7 +1,7 @@
 package com.fitness.config;
 
 import com.fitness.repository.UserRepository;
-import com.fitness.service.PhoneNumbers;
+import com.fitness.service.util.PhoneNumbers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -50,7 +50,7 @@ public class SecurityConfig {
             String finalLookup = lookup;
             return userRepository.findByLoginId(finalLookup)
                     .orElseThrow(() -> new UsernameNotFoundException(
-                            "Không tìm thấy người dùng với tài khoản: " + input));
+                            "User not found: " + input));
         };
     }
 
@@ -88,7 +88,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpStatus.UNAUTHORIZED.value());
                             response.setContentType("application/json;charset=UTF-8");
-                            response.getWriter().write("{\"status\":401,\"message\":\"Người dùng chưa đăng nhập\"}");
+                            response.getWriter().write("{\"status\":401,\"message\":\"Authentication required\"}");
                         })
                 )
 

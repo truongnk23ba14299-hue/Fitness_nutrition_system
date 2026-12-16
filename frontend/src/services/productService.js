@@ -5,7 +5,7 @@ const mapProduct = (p, width = 640, quality = 75) => ({
   ...p,
   price: Number(p.price ?? 0),
   imageUrl: p.imageUrl ? optimizeImageUrl(p.imageUrl, width, quality) : '',
-  category: p.category || 'THỰC PHẨM BỔ SUNG',
+  category: p.category || 'Supplements',
   inStock: p.inStock !== undefined ? p.inStock : p.stockQuantity !== undefined ? p.stockQuantity > 0 : true,
 });
 

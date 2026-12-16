@@ -12,22 +12,26 @@ import PublicPageHeader from '../../components/common/PublicPageHeader';
 const FALLBACK_PRODUCT_IMG =
   'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=640&auto=format&fit=crop&q=75';
 
+
 const getCategoryBadgeStyle = (cat = '') => {
   const upper = cat.toUpperCase();
-  if (upper.includes('DỤNG CỤ')) {
+
+  if (upper.includes('GEAR') || upper.includes('DỤNG CỤ')) {
     return {
       label: 'Training gear',
       badge: 'bg-sky-600 text-white border-sky-400/40',
       strip: 'from-sky-500 via-blue-500 to-zinc-500',
     };
   }
-  if (upper.includes('PHỤ KIỆN')) {
+
+  if (upper.includes('ACCESSOR') || upper.includes('PHỤ KIỆN')) {
     return {
       label: 'Gym accessories',
       badge: 'bg-ink text-white border-zinc-400/40',
       strip: 'from-zinc-500 via-zinc-500 to-zinc-500',
     };
   }
+
   return {
     label: 'Supplements',
     badge: 'bg-brand-500 text-ink border-brand-500',
@@ -45,11 +49,11 @@ export const ProductsPage = () => {
   const { addItem } = useCart();
   const { showToast } = useToast();
 
-  const categories = [
+    const categories = [
     { id: 'ALL', label: 'All products' },
-    { id: 'THỰC PHẨM BỔ SUNG', label: 'Supplements' },
-    { id: 'DỤNG CỤ', label: 'Training gear' },
-    { id: 'PHỤ KIỆN', label: 'Accessories' },
+    { id: 'SUPPLEMENTS', label: 'Supplements' },
+    { id: 'GEAR', label: 'Training gear' },
+    { id: 'ACCESSOR', label: 'Accessories' },
   ];
 
   useEffect(() => {
@@ -89,11 +93,13 @@ export const ProductsPage = () => {
   };
 
   const filtered = products.filter((p) => {
+    const upperCat = (p.category || '').toUpperCase();
     const matchCat =
       category === 'ALL' ||
       (p.category &&
-        (p.category.toUpperCase().includes(category) ||
-          category.includes(p.category.toUpperCase())));
+        (upperCat.includes(category) ||
+          category.includes(upperCat) ||
+          (category === 'SUPPLEMENTS' && upperCat.includes('VITAMIN'))));
     const matchSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       (p.brand && p.brand.toLowerCase().includes(search.toLowerCase()));

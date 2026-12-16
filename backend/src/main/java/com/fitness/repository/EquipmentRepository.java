@@ -7,6 +7,6 @@ import java.util.List;
 
 @Repository
 public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
-    // Tìm kiếm / lọc thiết bị theo nhóm cơ tác động (ví dụ: tìm máy tập "Ngực", "Cardio"...)
+    // Search / filter equipment by target muscle group (e.g. "Chest", "Cardio"...)
     List<Equipment> findByTargetMuscleContainingIgnoreCase(String targetMuscle);
 }
