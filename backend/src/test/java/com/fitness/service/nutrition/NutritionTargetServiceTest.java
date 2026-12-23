@@ -101,6 +101,47 @@ class NutritionTargetServiceTest {
         verify(nutritionTargetRepository, org.mockito.Mockito.never()).findByUserId(any());
     }
 
+    @Test
+    @DisplayName("getNutritionTarget_trainerNotManagingClient_403: trainer views an unassigned client → 403")
+    void getNutritionTarget_trainerNotManagingClient_403() {
+        User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
+        when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.of(trainer(5L, trainerUser)));
+        when(trainerRelationshipService.isManagedClient(5L, 2L)).thenReturn(false);
+
+        assertThatThrownBy(() -> nutritionTargetService.getNutritionTarget(2L, 10L, "ROLE_TRAINER"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
+                        .isEqualTo(HttpStatus.FORBIDDEN))
+                .hasMessageContaining("This client is not assigned to you");
+
+        verify(nutritionTargetRepository, org.mockito.Mockito.never()).findByUserId(any());
+    }
+
+    @Test
+    @DisplayName("getNutritionTarget_trainerManagingClient_ok: trainer views an assigned client → target returned")
+    void getNutritionTarget_trainerManagingClient_ok() {
+        User trainerUser = user(10L, "ROLE_TRAINER", "HLV A");
+        when(trainerRepository.findByUser_Id(10L)).thenReturn(Optional.of(trainer(5L, trainerUser)));
+        when(trainerRelationshipService.isManagedClient(5L, 2L)).thenReturn(true);
+        when(nutritionTargetRepository.findByUserId(2L))
+                .thenReturn(Optional.of(NutritionTarget.builder().targetCalories(1800).build()));
+
+        NutritionTargetResponse response = nutritionTargetService.getNutritionTarget(2L, 10L, "ROLE_TRAINER");
+
+        assertThat(response.getTargetCalories()).isEqualTo(1800);
+    }
+
+    @Test
+    @DisplayName("getNutritionTarget_admin_ok: admin views any client → target returned")
+    void getNutritionTarget_admin_ok() {
+        when(nutritionTargetRepository.findByUserId(2L))
+                .thenReturn(Optional.of(NutritionTarget.builder().targetCalories(1800).build()));
+
+        NutritionTargetResponse response = nutritionTargetService.getNutritionTarget(2L, 99L, "ROLE_ADMIN");
+
+        assertThat(response.getTargetCalories()).isEqualTo(1800);
+    }
+
     // ===============================================================
     // upsertNutritionTarget
     // ===============================================================

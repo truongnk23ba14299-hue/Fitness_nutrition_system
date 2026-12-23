@@ -27,6 +27,10 @@ public class NutritionTargetService {
     private final TrainerRepository trainerRepository;
     private final TrainerRelationshipService trainerRelationshipService;
 
+    /**
+     * GET /api/users/{id}/nutrition-target
+     * Allowed for: the account owner, the client's assigned trainer, ADMIN
+     */
     @Transactional(readOnly = true)
     public NutritionTargetResponse getNutritionTarget(Long targetUserId, Long currentUserId, String currentRole) {
         validateAccess(targetUserId, currentUserId, currentRole);
@@ -59,13 +63,7 @@ public class NutritionTargetService {
 
         if (!isOwner) {
             if ("ROLE_TRAINER".equals(role)) {
-                settingTrainer = trainerRepository.findByUser_Id(currentUser.getId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                                "This trainer account has no trainer profile"));
-                if (!trainerRelationshipService.isManagedClient(settingTrainer.getId(), targetUserId)) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                            "This client is not assigned to you");
-                }
+                settingTrainer = requireManagingTrainer(currentUser.getId(), targetUserId);
             } else if (!"ROLE_ADMIN".equals(role)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "You do not have permission to update this user's nutrition target");
@@ -110,9 +108,25 @@ public class NutritionTargetService {
         boolean isTrainer = currentRole != null && currentRole.toUpperCase().contains("TRAINER");
         boolean isAdmin = currentRole != null && currentRole.toUpperCase().contains("ADMIN");
 
-        if (!isOwner && !isTrainer && !isAdmin) {
+        if (isOwner || isAdmin) {
+            return;
+        }
+        if (!isTrainer) {
             throw new AccessDeniedException("No permission to view the nutrition target of user id: " + targetUserId);
         }
+        requireManagingTrainer(currentUserId, targetUserId);
+    }
+
+    // The trainer must have a profile and be assigned to this client (package or confirmed PT booking), otherwise 403
+    private Trainer requireManagingTrainer(Long trainerUserId, Long clientId) {
+        Trainer trainer = trainerRepository.findByUser_Id(trainerUserId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "This trainer account has no trainer profile"));
+        if (!trainerRelationshipService.isManagedClient(trainer.getId(), clientId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This client is not assigned to you");
+        }
+        return trainer;
     }
 
     private static String normalizeRole(String role) {
