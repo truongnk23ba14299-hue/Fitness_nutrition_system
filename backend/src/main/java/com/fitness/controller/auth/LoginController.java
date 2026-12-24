@@ -23,7 +23,6 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class LoginController {
     private final LoginService loginService;
     private final GoogleAuthService googleAuthService;

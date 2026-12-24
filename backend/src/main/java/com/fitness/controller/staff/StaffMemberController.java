@@ -14,7 +14,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/staff/members")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
 public class StaffMemberController {
 

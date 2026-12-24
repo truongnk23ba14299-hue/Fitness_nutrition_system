@@ -18,7 +18,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/trainer")
-@CrossOrigin(origins = "*")
 public class TrainerBookingController {
     private final TrainerBookingService service;
     private final TrainerService trainerService;

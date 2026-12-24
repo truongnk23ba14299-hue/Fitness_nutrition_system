@@ -19,7 +19,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin/bank-transactions")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AdminBankTransactionController {
 
     private final ReconciliationService reconciliationService;

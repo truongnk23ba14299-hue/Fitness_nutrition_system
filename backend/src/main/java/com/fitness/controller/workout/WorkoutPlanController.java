@@ -12,7 +12,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/workout-plans")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class WorkoutPlanController {
 
     private final WorkoutPlanService workoutPlanService;

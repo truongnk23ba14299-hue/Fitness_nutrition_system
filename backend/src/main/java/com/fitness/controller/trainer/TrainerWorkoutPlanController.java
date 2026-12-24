@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/trainer/workout-plans")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class TrainerWorkoutPlanController {
 
     private final WorkoutPlanService workoutPlanService;

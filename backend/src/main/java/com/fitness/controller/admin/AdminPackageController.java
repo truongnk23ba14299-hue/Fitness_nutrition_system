@@ -17,7 +17,6 @@ import java.util.List;
 @RequestMapping("/api/admin/packages")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
-@CrossOrigin(origins = "*")
 public class AdminPackageController {
 
     private final AdminPackageService adminPackageService;

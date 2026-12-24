@@ -29,6 +29,9 @@ public class CheckInTokenService {
     @Value("${app.checkin.qr-secret:}")
     private String secretConfig;
 
+    @Value("${app.security.require-strong-secrets:false}")
+    private boolean requireStrongSecrets;
+
     @Getter
     @Value("${app.checkin.qr-ttl-seconds:60}")
     private long ttlSeconds;
@@ -39,6 +42,10 @@ public class CheckInTokenService {
     public void init() {
         byte[] configured = secretConfig == null ? new byte[0] : secretConfig.getBytes(StandardCharsets.UTF_8);
         if (configured.length < MIN_SECRET_BYTES) {
+            if (requireStrongSecrets) {
+                throw new IllegalStateException("app.checkin.qr-secret (CHECKIN_QR_SECRET) must be at least "
+                        + MIN_SECRET_BYTES + " bytes when app.security.require-strong-secrets=true");
+            }
             log.warn("app.checkin.qr-secret is shorter than {} bytes, generating a temporary random key "
                     + "(existing QR codes will become invalid when the server restarts).", MIN_SECRET_BYTES);
             configured = new byte[MIN_SECRET_BYTES];

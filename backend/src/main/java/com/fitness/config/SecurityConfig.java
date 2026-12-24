@@ -186,17 +186,28 @@ public class SecurityConfig {
 
     /**
      * Cấu hình CORS (Cross-Origin Resource Sharing):
-     * - Mục đích: Cho phép Frontend (chạy ở cổng 5173 hoặc domain khác) có thể gửi request,
-     *   kèm Token JWT và các method HTTP tới Backend (cổng 8080) mà không bị trình duyệt chặn.
+     * - Chỉ cho phép các origin khai báo trong property {@code app.cors.allowed-origins}
+     *   (danh sách phân cách bằng dấu phẩy, có thể dùng pattern như https://*.example.com).
+     * - Đây là nguồn cấu hình CORS DUY NHẤT: không dùng @CrossOrigin trên controller,
+     *   vì @CrossOrigin(origins = "*") sẽ vượt qua danh sách này.
      * - Tự động được Spring Security áp dụng qua cấu hình .cors(Customizer.withDefaults())
      */
-     @Bean
-    public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
+    @Bean
+    public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(
+            @org.springframework.beans.factory.annotation.Value("${app.cors.allowed-origins}") String allowedOrigins) {
+        java.util.List<String> origins = java.util.Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(o -> !o.isEmpty())
+                .toList();
+        if (origins.isEmpty()) {
+            throw new IllegalStateException("app.cors.allowed-origins must list at least one origin");
+        }
         org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
-        configuration.setAllowedOriginPatterns(java.util.List.of("*"));
+        configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(java.util.List.of("*"));
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
         org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
