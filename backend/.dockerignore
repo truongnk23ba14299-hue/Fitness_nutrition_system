@@ -1,0 +1,9 @@
+target/
+uploads/
+.idea/
+*.iml
+.git
+.gitignore
+# Cấu hình riêng từng máy (chứa mật khẩu) KHÔNG được đưa vào image
+application-local.properties
+**/application-local.properties
