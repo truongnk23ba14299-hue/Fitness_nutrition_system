@@ -22,9 +22,13 @@ public class JwtTokenProvider {
     public static final long DEFAULT_EXPIRATION_MS = 86_400_000L; // 1 ngày mặc định (24 giờ)
     private static final int MIN_SECRET_BYTES = 32;
 
-    // Khóa bí mật mặc định tối thiểu 256 bits (32 bytes) cho thuật toán HMAC-SHA256
-    @Value("${app.jwt.secret:fitnessNutritionSystemSuperSecretKey2026SecureKeyWithAtLeast32Bytes}")
+    // Khóa bí mật tối thiểu 256 bits (32 bytes) cho HMAC-SHA256. KHÔNG có giá trị mặc định trong code.
+    @Value("${app.jwt.secret:}")
     private String jwtSecret;
+
+    // true (profile prod) -> secret yếu/thiếu làm ứng dụng không khởi động thay vì tự sinh key tạm
+    @Value("${app.security.require-strong-secrets:false}")
+    private boolean requireStrongSecrets;
 
     @Value("${app.jwt.expiration-ms:86400000}")
     private String jwtExpirationMsConfig;
@@ -36,6 +40,10 @@ public class JwtTokenProvider {
     public void init() {
         byte[] secretBytes = jwtSecret == null ? new byte[0] : jwtSecret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < MIN_SECRET_BYTES) {
+            if (requireStrongSecrets) {
+                throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least "
+                        + MIN_SECRET_BYTES + " bytes when app.security.require-strong-secrets=true");
+            }
             log.warn("app.jwt.secret is shorter than {} bytes ({} bytes), generating temporary random key.",
                     MIN_SECRET_BYTES, secretBytes.length);
             this.signingKey = Jwts.SIG.HS256.key().build();

@@ -85,4 +85,15 @@ class CheckInTokenServiceTest {
                 .isInstanceOf(CodedResponseException.class)
                 .extracting("code").isEqualTo("QR_INVALID");
     }
+
+    @Test
+    @DisplayName("QR-strong: require-strong-secrets=true + secret ngắn -> khởi động thất bại")
+    void init_shortSecret_requireStrong_throws() {
+        CheckInTokenService s = new CheckInTokenService();
+        ReflectionTestUtils.setField(s, "secretConfig", "short");
+        ReflectionTestUtils.setField(s, "ttlSeconds", 60L);
+        ReflectionTestUtils.setField(s, "requireStrongSecrets", true);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(s::init).isInstanceOf(IllegalStateException.class);
+    }
 }

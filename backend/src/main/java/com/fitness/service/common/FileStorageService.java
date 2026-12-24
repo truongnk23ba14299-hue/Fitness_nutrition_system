@@ -3,6 +3,7 @@ package com.fitness.service.common;
 import com.fitness.dto.common.FileUploadResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -37,7 +38,7 @@ public class FileStorageService {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
-    private final Path uploadDir = Paths.get("uploads").toAbsolutePath().normalize();
+    private final Path uploadDir;
     private volatile HttpClient httpClient;
     private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
@@ -58,7 +59,8 @@ public class FileStorageService {
         return client;
     }
 
-    public FileStorageService() {
+    public FileStorageService(@Value("${app.upload.dir:uploads}") String uploadDirectory) {
+        this.uploadDir = Paths.get(uploadDirectory).toAbsolutePath().normalize();
         try {
             Files.createDirectories(uploadDir);
         } catch (IOException ex) {
@@ -260,6 +262,36 @@ public class FileStorageService {
 
     private record DownloadedImage(byte[] bytes, String extension) {}
 
+    private static final int IMAGE_HEADER_BYTES = 12;
+
+    /** Trả về đuôi chuẩn (.jpg/.png/.gif/.webp) theo magic bytes, hoặc null nếu không phải ảnh được hỗ trợ. */
+    static String detectImageExtension(byte[] h) {
+        if (h == null) {
+            return null;
+        }
+        if (h.length >= 3 && (h[0] & 0xFF) == 0xFF && (h[1] & 0xFF) == 0xD8 && (h[2] & 0xFF) == 0xFF) {
+            return ".jpg";
+        }
+        if (h.length >= 8 && (h[0] & 0xFF) == 0x89 && h[1] == 'P' && h[2] == 'N' && h[3] == 'G'
+                && h[4] == 0x0D && h[5] == 0x0A && h[6] == 0x1A && h[7] == 0x0A) {
+            return ".png";
+        }
+        if (h.length >= 6 && h[0] == 'G' && h[1] == 'I' && h[2] == 'F' && h[3] == '8'
+                && (h[4] == '7' || h[4] == '9') && h[5] == 'a') {
+            return ".gif";
+        }
+        if (h.length >= 12 && h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F'
+                && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P') {
+            return ".webp";
+        }
+        return null;
+    }
+
+    private static boolean isSameImageFamily(String claimedExtension, String detectedExtension) {
+        String claimed = ".jpeg".equals(claimedExtension) ? ".jpg" : claimedExtension;
+        return claimed.equals(detectedExtension);
+    }
+
     public FileUploadResponse storeFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a file to upload!");
@@ -276,14 +308,29 @@ public class FileStorageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only image files (.jpg, .jpeg, .png, .webp, .gif) are accepted!");
         }
 
+        // Đuôi file do client tự khai báo nên không đáng tin: kiểm tra nội dung thật (magic bytes)
+        // và lưu bằng đuôi tương ứng với định dạng phát hiện được.
+        byte[] header;
+        try (InputStream in = file.getInputStream()) {
+            header = in.readNBytes(IMAGE_HEADER_BYTES);
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the uploaded file");
+        }
+        String detectedExtension = detectImageExtension(header);
+        if (detectedExtension == null || !isSameImageFamily(extension, detectedExtension)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "File content is not a valid image matching its extension");
+        }
+
         // Generate a unique file name to avoid overwriting
-        String uniqueFileName = UUID.randomUUID() + extension;
+        String uniqueFileName = UUID.randomUUID() + detectedExtension;
         Path targetLocation = this.uploadDir.resolve(uniqueFileName);
 
-        try {
-            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+        try (InputStream in = file.getInputStream()) {
+            Files.copy(in, targetLocation, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not save file to server: " + ex.getMessage());
+            log.error("Could not save uploaded file {}", uniqueFileName, ex);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not save file to server");
         }
 
         // Relative path for serving static images

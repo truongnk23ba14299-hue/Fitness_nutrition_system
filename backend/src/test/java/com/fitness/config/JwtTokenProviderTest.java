@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtTokenProviderTest {
 
@@ -94,6 +95,29 @@ class JwtTokenProviderTest {
 
         assertThat(provider.validateToken(token)).isTrue();
         assertThat(provider.getUsernameFromToken(token)).isEqualTo("a@fit.vn");
+    }
+
+    @Test
+    @DisplayName("JWT-06b: require-strong-secrets=true + secret ngắn/rỗng -> khởi động thất bại")
+    void init_shortSecret_requireStrong_throws() {
+        ReflectionTestUtils.setField(provider, "requireStrongSecrets", true);
+
+        ReflectionTestUtils.setField(provider, "jwtSecret", "short10key");
+        assertThatThrownBy(provider::init).isInstanceOf(IllegalStateException.class);
+
+        ReflectionTestUtils.setField(provider, "jwtSecret", "");
+        assertThatThrownBy(provider::init).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("JWT-06c: require-strong-secrets=true + secret đủ 32 bytes -> khởi động bình thường")
+    void init_strongSecret_requireStrong_ok() {
+        ReflectionTestUtils.setField(provider, "requireStrongSecrets", true);
+        ReflectionTestUtils.setField(provider, "jwtSecret", VALID_SECRET);
+        provider.init();
+
+        String token = provider.generateToken(authForUser(1L, "a@fit.vn"));
+        assertThat(provider.validateToken(token)).isTrue();
     }
 
     @Test

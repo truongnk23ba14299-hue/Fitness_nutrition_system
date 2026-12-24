@@ -15,7 +15,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/package-enrollments")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class PackageEnrollmentController {
 
     private final PackageEnrollmentService packageEnrollmentService;

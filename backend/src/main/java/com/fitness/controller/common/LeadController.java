@@ -17,7 +17,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/leads")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class LeadController {
 
     private final LeadService leadService;

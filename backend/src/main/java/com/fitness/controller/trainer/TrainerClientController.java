@@ -17,7 +17,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/trainer")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class TrainerClientController {
 
     private final TrainerClientService trainerClientService;
