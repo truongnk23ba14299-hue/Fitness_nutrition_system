@@ -242,7 +242,7 @@ export const AdminEnrollmentsPage = () => {
             Manage <span className="text-brand-700">Memberships &amp; package revenue</span>
           </h2>
           <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-            Manage member packages, toggle Active / Inactive status, print invoices and lock contracts.
+            
           </p>
         </div>
       </div>

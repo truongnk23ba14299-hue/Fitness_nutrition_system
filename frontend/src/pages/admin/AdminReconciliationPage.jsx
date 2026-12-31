@@ -126,7 +126,7 @@ export const AdminReconciliationPage = () => {
             <Receipt className="w-6 h-6 text-brand-700" /> All customer transactions
           </h2>
           <p className="text-zinc-600 text-xs sm:text-sm">
-            Unified transaction history across memberships, counter POS and supplement orders (VietQR, Cash, COD).
+            
           </p>
         </div>
 

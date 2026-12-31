@@ -352,7 +352,7 @@ export const AdminUsersPage = () => {
             Manage accounts <span className="text-brand-700">All users</span>
           </h2>
           <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-            Every user in FitLife, filtered by role (Admin, Staff, Trainer, Client), with role-specific details and lock/unlock controls.
+            
           </p>
         </div>
       </div>

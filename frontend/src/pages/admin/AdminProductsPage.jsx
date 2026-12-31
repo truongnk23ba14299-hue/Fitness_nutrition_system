@@ -245,7 +245,7 @@ export const AdminProductsPage = () => {
               Manage <span className="text-brand-700">Products & stock</span>
             </h2>
             <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Update prices, stock levels and product details, synced directly to PostgreSQL.
+              
             </p>
           </div>
 

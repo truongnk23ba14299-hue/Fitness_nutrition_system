@@ -329,7 +329,7 @@ export const AdminTrainersPage = () => {
               </span>
             </h2>
             <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-              Manage personal trainers via <code className="font-mono">/api/admin/trainers</code>: view details, edit profiles, switch Active / Inactive or Lock accounts.
+              
             </p>
           </div>
 
