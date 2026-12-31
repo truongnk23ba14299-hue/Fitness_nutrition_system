@@ -3,10 +3,8 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Calendar,
   ArrowLeft,
-  Sparkles,
   QrCode,
   Building2,
-  ShieldCheck,
 } from 'lucide-react';
 import { packageService } from '../../services/packageService';
 import { trainerService } from '../../services/trainerService';
@@ -25,7 +23,7 @@ import { formatDate } from '../../utils/dateUtils';
 export const PackageCheckoutPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, hasRole } = useAuth();
+  const { hasRole } = useAuth();
   const { showToast } = useToast();
 
   const queryParams = new URLSearchParams(location.search);
@@ -148,27 +146,14 @@ export const PackageCheckoutPage = () => {
         <ArrowLeft className="w-4 h-4" /> Back to packages
       </Link>
 
-      {/* Hero Banner */}
-      <div className="mb-1">
-        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
-        <div className="relative space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-zinc-200 text-xs font-semibold text-zinc-900">
-            <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-            <span>ACTIVATE YOUR DIGITAL MEMBERSHIP</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">
-            Confirm package & payment
-          </h2>
-          <p className="text-xs sm:text-sm text-zinc-600 max-w-2xl">
-            Pick a start date (we extend automatically if you still have an active package), an optional trainer, apply a voucher and pay with SePay VietQR.
-          </p>
-        </div>
-      </div>
+      <h2 className="text-xl sm:text-2xl font-semibold text-zinc-900 tracking-tight">
+        Confirm package & payment
+      </h2>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7">
-          <Card className="p-6 sm:p-8 space-y-5 border-zinc-200/95">
-            <form onSubmit={handleRegisterSubmit} className="space-y-5">
+          <Card className="p-6 sm:p-8 border-zinc-200/95">
+            <form onSubmit={handleRegisterSubmit} className="space-y-7">
               <div>
                 <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
                   Choose a package *
@@ -197,7 +182,7 @@ export const PackageCheckoutPage = () => {
                 icon={Calendar}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                helperText="If you have an active package, the new one starts automatically when the current one ends."
+                helperText="Starts after your current package ends, if you have one."
                 className="bg-zinc-50/80 focus:bg-white"
                 required
               />
@@ -211,10 +196,10 @@ export const PackageCheckoutPage = () => {
                   onChange={(e) => setSelectedTrainerId(e.target.value)}
                   className="w-full bg-zinc-50/80 focus:bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 px-3.5 py-2.5 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
                 >
-                  <option value="">-- No personal trainer (floor trainers available) --</option>
+                  <option value="">No personal trainer</option>
                   {trainers.map((tr) => (
                     <option key={tr.id} value={tr.id}>
-                      {tr.fullName} - {tr.specialty} ({tr.rating} sao)
+                      {tr.fullName} — {tr.specialty}
                     </option>
                   ))}
                 </select>
@@ -244,11 +229,8 @@ export const PackageCheckoutPage = () => {
                   >
                     <div className="flex items-center gap-1.5 font-extrabold">
                       <QrCode className="w-4 h-4 text-brand-600 shrink-0" />
-                      <span>VietQR bank transfer 24/7</span>
+                      <span>VietQR transfer</span>
                     </div>
-                    <span className="text-xs text-zinc-500 mt-0.5 block">
-                      QR code for the exact amount, activated automatically
-                    </span>
                   </button>
 
                   <button
@@ -264,25 +246,23 @@ export const PackageCheckoutPage = () => {
                       <Building2 className="w-4 h-4 text-blue-600 shrink-0" />
                       <span>Pay at the front desk</span>
                     </div>
-                    <span className="text-xs text-zinc-500 mt-0.5 block">
-                      Pay cash at the club so the front desk can activate it
-                    </span>
                   </button>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                  Membership note
-                </label>
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-zinc-600 hover:text-zinc-900">
+                  Add a note (optional)
+                </summary>
                 <textarea
                   rows={2}
-                  placeholder="Special requests about sessions or health conditions..."
+                  aria-label="Membership note"
+                  placeholder="Special requests or health conditions..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full bg-zinc-50/80 focus:bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 p-3.5 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+                  className="mt-3 w-full bg-zinc-50/80 focus:bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 p-3.5 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
                 />
-              </div>
+              </details>
 
               <Button
                 type="submit"
@@ -299,7 +279,7 @@ export const PackageCheckoutPage = () => {
           </Card>
         </div>
 
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 lg:sticky lg:top-24">
           <div className="bg-white rounded-3xl border border-zinc-200/95 shadow-elevated overflow-hidden">
             <div className="h-1.5 w-full bg-brand-500 " />
             <div className="p-6 space-y-4">
@@ -319,16 +299,9 @@ export const PackageCheckoutPage = () => {
                     </div>
                   )}
 
-                  <div>
-                    <h4 className="text-base font-extrabold text-zinc-900">
-                      {selectedPackage.title}
-                    </h4>
-                    <p className="text-xs text-zinc-500 line-clamp-2 mt-1 leading-relaxed">
-                      {selectedPackage.description}
-                    </p>
-                  </div>
+                  <h4 className="text-base font-extrabold text-zinc-900">{selectedPackage.title}</h4>
 
-                  <div className="border-t border-zinc-100 pt-3 space-y-2 text-xs">
+                  <div className="border-t border-zinc-100 pt-4 space-y-3 text-sm">
                     <div className="flex justify-between text-zinc-600">
                       <span>Duration:</span>
                       <span className="font-bold text-zinc-900">
@@ -338,12 +311,8 @@ export const PackageCheckoutPage = () => {
                       </span>
                     </div>
                     <div className="flex justify-between text-zinc-600">
-                      <span>Start date (expected):</span>
+                      <span>Starts:</span>
                       <span className="font-bold text-brand-700">{formatDate(startDate)}</span>
-                    </div>
-                    <div className="flex justify-between text-zinc-600">
-                      <span>Card holder:</span>
-                      <span className="font-bold text-zinc-900">{user?.fullName}</span>
                     </div>
                     <div className="flex justify-between text-zinc-600">
                       <span>List price:</span>
@@ -364,10 +333,6 @@ export const PackageCheckoutPage = () => {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-zinc-500">
-                    <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0" />
-                    <span>Your digital membership includes a check-in QR code as soon as payment is confirmed.</span>
-                  </div>
                 </div>
               )}
             </div>

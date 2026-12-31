@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Search, Check, Clock, Lock, UserCheck } from 'lucide-react';
+import { Search, Check } from 'lucide-react';
 import { packageService } from '../../services/packageService';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 import Spinner from '../../components/common/Spinner';
-import PublicPageHeader from '../../components/common/PublicPageHeader';
 
 export const PackagesPage = () => {
   const [packages, setPackages] = useState([]);
@@ -33,30 +32,16 @@ export const PackagesPage = () => {
     return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'VND' }).format(val);
   };
 
-  const getPackageGradient = (pkg, index) => {
-    const duration = pkg.durationMonths;
-    if (duration >= 12 || (pkg.title || '').toLowerCase().includes('vip')) {
-      return {
-        gradient: 'from-ink to-ink-700 text-white',
-        badge: 'VIP',
-      };
-    }
-    if (duration === 6 || index === 1) {
-      return {
-        gradient: 'from-brand-500 to-brand-500 text-ink',
-        badge: 'Best seller',
-      };
-    }
-    if (duration === 3 || index === 2) {
-      return {
-        gradient: 'from-ink to-ink-700 text-white',
-        badge: 'Popular',
-      };
-    }
-    return {
-      gradient: 'from-zinc-100 to-zinc-100 text-zinc-900',
-      badge: 'Basic',
-    };
+  const getPackageBadge = (pkg) => {
+    if (pkg.durationMonths >= 12 || (pkg.title || '').toLowerCase().includes('vip')) return 'VIP';
+    if (pkg.durationMonths === 6) return 'Best seller';
+    return null;
+  };
+
+  const formatDuration = (pkg) => {
+    if (pkg.durationMonths > 0) return `${pkg.durationMonths} month${pkg.durationMonths > 1 ? 's' : ''}`;
+    const days = pkg.durationDays || 1;
+    return `${days} day${days > 1 ? 's' : ''}`;
   };
 
   const filteredPackages = packages.filter((pkg) => {
@@ -75,22 +60,15 @@ export const PackagesPage = () => {
     <div className="bg-zinc-50/90 py-8 md:py-12 min-h-screen border-b border-zinc-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
-        {/* Hero Header Banner */}
-        <PublicPageHeader
-          eyebrow="Membership · Transparent pricing"
-          title={<>Gym packages & <span className="text-brand-600">member perks</span></>}
-          description="Choose a package that fits your schedule, with published prices and full access to premium facilities."
-          image="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=75"
-          badge={{ value: '05:30', label: 'Doors open every morning, until 22:00' }}
-          highlights={[
-            { icon: Clock, label: 'Unlimited hours', sub: 'On every package' },
-            { icon: Lock, label: 'Locker & water', sub: 'Included' },
-            { icon: UserCheck, label: 'PT orientation', sub: 'Up to 6 sessions' },
-          ]}
-        />
+        <header className="text-center space-y-2">
+          <h1 className="heading-display text-3xl sm:text-4xl text-zinc-900">
+            Gym <span className="text-brand-600">packages</span>
+          </h1>
+          <p className="text-sm text-zinc-600">Open daily 05:30–22:00. Pick the term that suits you.</p>
+        </header>
 
         {/* Elevated Filter and Search Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/95 shadow-card">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
             <input
@@ -98,7 +76,7 @@ export const PackagesPage = () => {
               placeholder="Search packages..."
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
-              className="w-full bg-zinc-50/80 focus:bg-white text-zinc-900 placeholder-zinc-400 text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 transition-colors"
+              className="w-full bg-white text-zinc-900 placeholder-zinc-400 text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 transition-colors"
             />
           </div>
 
@@ -131,61 +109,37 @@ export const PackagesPage = () => {
           </div>
         )}
 
-        {/* Packages Grid: Vibrant F8-Style Cards */}
         {!loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredPackages.map((pkg, idx) => {
-              const style = getPackageGradient(pkg, idx);
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {filteredPackages.map((pkg) => {
+              const badge = getPackageBadge(pkg);
               return (
-                <Card key={pkg.id} hoverEffect className="overflow-hidden flex flex-col justify-between border-zinc-200/90 shadow-2xs">
-                  <div>
-                    {/* Vibrant Gradient Header */}
-                    <div className={`p-4 bg-gradient-to-r ${style.gradient} flex items-center justify-between shadow-xs`}>
-                      <span className="text-xs font-bold tracking-wider uppercase">
-                        {style.badge}
+                <Card key={pkg.id} hoverEffect className="overflow-hidden flex flex-col border-zinc-200/90">
+                  <div className="relative h-44 overflow-hidden bg-zinc-100">
+                    <img
+                      src={pkg.imageUrl}
+                      alt={pkg.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                    />
+                    {badge && (
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-brand-500 text-ink text-xs font-bold">
+                        {badge}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-black/10 text-current text-xs font-semibold">
-                        {pkg.durationMonths} months
-                      </span>
-                    </div>
-
-                    <div className="relative h-44 overflow-hidden bg-zinc-100">
-                      <img
-                        src={pkg.imageUrl}
-                        alt={pkg.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                      />
-                    </div>
-
-                    <div className="p-5">
-                      <h3 className="text-lg font-bold text-zinc-900 mb-1.5">
-                        {pkg.title}
-                      </h3>
-                      <p className="text-xs text-zinc-500 line-clamp-2 mb-4 leading-relaxed">
-                        {pkg.description}
-                      </p>
-
-                      <div className="text-2xl font-extrabold text-zinc-900 mb-4">
-                        {formatPrice(pkg.price)}
-                      </div>
-
-                      <div className="border-t border-zinc-100 pt-3.5 space-y-2">
-                        <div className="flex items-start gap-2 text-xs text-zinc-600">
-                          <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
-                          <span><strong>Benefits:</strong> {pkg.benefits || 'Full gym access, locker and sauna.'}</span>
-                        </div>
-                        <div className="flex items-start gap-2 text-xs text-zinc-600">
-                          <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
-                          <span><strong>Time:</strong> {pkg.scheduleDetails || '05:30 to 22:00 every day'}</span>
-                        </div>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
-                  <div className="p-5 pt-0">
-                    <div className="grid grid-cols-2 gap-2">
+                  <div className="p-6 flex-1 flex flex-col gap-5">
+                    <div className="space-y-3">
+                      <h3 className="text-lg font-bold text-zinc-900">{pkg.title}</h3>
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-2xl font-extrabold text-zinc-900">{formatPrice(pkg.price)}</span>
+                        <span className="text-sm text-zinc-500">/ {formatDuration(pkg)}</span>
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 mt-auto">
                       <Link to={`/packages/${pkg.id}`} state={{ pkg }} className="w-full">
                         <Button variant="secondary" size="sm" className="w-full">
                           Details
@@ -205,17 +159,10 @@ export const PackagesPage = () => {
         )}
 
         {/* Feature Comparison Table */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-zinc-200/95 shadow-card mt-10">
-          <div className="mb-6">
-            <h3 className="text-lg font-bold text-zinc-900">
-              Compare package benefits
-            </h3>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              What each membership term includes
-            </p>
-          </div>
+        <details className="bg-white rounded-2xl p-5 border border-zinc-200/90">
+          <summary className="cursor-pointer text-sm font-bold text-zinc-900">Compare package benefits</summary>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto mt-4">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-zinc-500 uppercase text-xs font-semibold">
@@ -253,7 +200,7 @@ export const PackagesPage = () => {
               </tbody>
             </table>
           </div>
-        </div>
+        </details>
 
       </div>
     </div>

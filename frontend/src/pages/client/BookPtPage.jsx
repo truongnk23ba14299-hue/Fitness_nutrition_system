@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
-import { Calendar, Clock, Star, ArrowLeft, Sparkles, Users, ShieldAlert } from 'lucide-react';
+import { Calendar, Star } from 'lucide-react';
 import { trainerService } from '../../services/trainerService';
 import { bookingService } from '../../services/bookingService';
 import { getApiErrorMessage } from '../../services/api';
@@ -170,212 +170,111 @@ export const BookPtPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      {/* Compact Header Strip */}
-      <div className="bg-white rounded-2xl border border-zinc-200/80 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-900">
-              Enroll with a <span className="text-brand-700">personal trainer</span>
-            </h2>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold uppercase tracking-wider">
-              <Sparkles className="w-3 h-3" /> 1-on-1 course
-            </span>
+    <form onSubmit={handleBooking} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <Card className="lg:col-span-8 p-5 sm:p-8 border-zinc-200/80 divide-y divide-zinc-100">
+        <section className="pb-7">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <label htmlFor="pt-trainer" className="text-sm font-semibold text-zinc-900">
+              1. Trainer
+            </label>
+            <Link to="/trainers" className="text-xs font-semibold text-brand-700 hover:underline">
+              View all trainers
+            </Link>
           </div>
-          <p className="text-zinc-500 text-xs">
-            Pick an available trainer, weekly schedule and fixed 90-minute slot.
-          </p>
-        </div>
-
-        <div className="shrink-0 flex items-center gap-2">
-          <Link
-            to="/trainers"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-zinc-50 text-zinc-800 font-semibold text-xs border border-zinc-200 transition-colors"
+          <select
+            id="pt-trainer"
+            value={selectedTrainerId}
+            onChange={(e) => setSelectedTrainerId(e.target.value)}
+            className="w-full bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 px-3.5 py-2.5 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+            required
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Trainers</span>
-          </Link>
-          <Link
-            to="/client/training?tab=my-bookings"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-xs transition-colors"
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>My bookings</span>
-          </Link>
-        </div>
-      </div>
+            {trainers.map((tr) => (
+              <option key={tr.id} value={tr.id}>
+                {tr.fullName} — {tr.specialty}
+              </option>
+            ))}
+          </select>
 
-      {/* Balanced 2-Column Booking Form */}
-      <form onSubmit={handleBooking} className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left Column: Trainer + Schedule + Date/Duration + Note */}
-        <Card className="lg:col-span-7 p-4 sm:p-5 border-zinc-200/80 flex flex-col justify-between gap-3.5">
-          <div className="space-y-3.5">
+          {selectedTrainer && (
+            <div className="mt-4 flex items-center gap-3">
+              <Avatar
+                name={selectedTrainer.fullName}
+                src={selectedTrainer.avatarUrl}
+                role="ROLE_TRAINER"
+                size="md"
+              />
+              <span className="inline-flex items-center gap-1 text-sm font-bold text-zinc-900">
+                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-700" />
+                {Number(selectedTrainer.rating || 0).toFixed(1)}
+              </span>
+              <Badge size="sm" status={isTrainerFull ? 'FULL' : 'ACTIVE'}>
+                {isTrainerFull ? 'Full' : `${remainingClasses} open`}
+              </Badge>
+            </div>
+          )}
+
+          {isTrainerFull && (
+            <p className="mt-3 text-sm text-rose-700">This trainer is full. Please choose another one.</p>
+          )}
+        </section>
+
+        <section className="py-7">
+          <span className="block text-sm font-semibold text-zinc-900 mb-3">2. Schedule</span>
+          <div className="grid grid-cols-3 gap-3">
+            {PT_WEEKLY_SCHEDULES.map((p) => (
+              <button
+                key={p.code}
+                type="button"
+                aria-pressed={scheduleDays === p.code}
+                onClick={() => setScheduleDays(p.code)}
+                className={`py-2.5 px-2 rounded-xl border text-xs font-bold text-center transition-all cursor-pointer ${
+                  scheduleDays === p.code
+                    ? 'bg-green-50 text-green-900 border-brand-500 ring-2 ring-brand-500/30'
+                    : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Start date"
+              type="date"
+              icon={Calendar}
+              value={startDate}
+              min={toLocalDateInputValue()}
+              onChange={(e) => setStartDate(e.target.value)}
+              required
+            />
+
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Choose a trainer *
+              <label htmlFor="pt-duration" className="block text-[13px] font-medium text-zinc-800 mb-1.5">
+                Course duration
               </label>
               <select
-                value={selectedTrainerId}
-                onChange={(e) => setSelectedTrainerId(e.target.value)}
-                className="w-full bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 px-3.5 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
-                required
+                id="pt-duration"
+                value={durationWeeks}
+                onChange={(e) => setDurationWeeks(Number(e.target.value))}
+                className="w-full h-11 bg-white text-zinc-800 text-sm rounded-[10px] border border-zinc-300 px-3.5 outline-none focus:border-brand-500 focus:ring-[3px] focus:ring-brand-500/20"
               >
-                {trainers.map((tr) => {
-                  const max = tr.maxClasses ?? 5;
-                  const active = tr.activeClasses ?? 0;
-                  return (
-                    <option key={tr.id} value={tr.id}>
-                      {tr.fullName} — {tr.specialty} ({active}/{max} classes · {Number(tr.rating || 0).toFixed(1)}★)
-                    </option>
-                  );
-                })}
+                {PT_COURSE_DURATIONS.map((d) => (
+                  <option key={d.weeks} value={d.weeks}>
+                    {d.label}
+                  </option>
+                ))}
               </select>
             </div>
-
-            {/* Inline Selected Trainer Preview */}
-            {selectedTrainer && (
-              <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar
-                      name={selectedTrainer.fullName}
-                      src={selectedTrainer.avatarUrl}
-                      role="ROLE_TRAINER"
-                      size="md"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-bold text-zinc-900 truncate">{selectedTrainer.fullName}</h4>
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-700 shrink-0">
-                          <Star className="w-3 h-3 fill-amber-500" />
-                          {Number(selectedTrainer.rating || 0).toFixed(1)}
-                        </span>
-                      </div>
-                      <p className="text-xs text-brand-700 font-semibold truncate">{selectedTrainer.specialty}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-zinc-500 inline-flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-brand-600" />
-                      {remainingClasses > 0 ? `${remainingClasses} open` : 'Full'}
-                    </span>
-                    <Badge size="sm" status={isTrainerFull ? 'FULL' : 'ACTIVE'}>
-                      {activeClasses}/{maxClasses} classes
-                    </Badge>
-                  </div>
-                </div>
-
-                <div className="h-1.5 w-full rounded-full bg-zinc-200 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${isTrainerFull ? 'bg-rose-500' : 'bg-brand-500'}`}
-                    style={{ width: `${Math.min(100, Math.round((activeClasses / Math.max(1, maxClasses)) * 100))}%` }}
-                  />
-                </div>
-
-                {selectedTrainer.bio && (
-                  <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2">{selectedTrainer.bio}</p>
-                )}
-              </div>
-            )}
-
-            {isTrainerFull && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
-                <span>
-                  <strong>{selectedTrainer?.fullName}</strong> is at full capacity ({activeClasses}/{maxClasses}). Please choose another trainer.
-                </span>
-              </div>
-            )}
-
-            {/* Weekly Schedule Pattern */}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1.5">
-                Weekly schedule *
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {PT_WEEKLY_SCHEDULES.map((p) => (
-                  <button
-                    key={p.code}
-                    type="button"
-                    onClick={() => setScheduleDays(p.code)}
-                    className={`py-2 px-2.5 rounded-xl border text-xs font-bold text-center transition-all cursor-pointer ${
-                      scheduleDays === p.code
-                        ? 'bg-green-50 text-green-900 border-brand-500 ring-2 ring-brand-500/30'
-                        : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="Start date *"
-                labelRight={
-                  startDate ? (
-                    <span className="text-[11px] font-semibold text-green-800 bg-green-50 px-2 py-0.5 rounded-md border border-green-200">
-                      {formatDateWithWeekday(startDate)}
-                    </span>
-                  ) : null
-                }
-                type="date"
-                icon={Calendar}
-                value={startDate}
-                min={toLocalDateInputValue()}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-              />
-
-              <div>
-                <label className="block text-[13px] font-medium text-zinc-800 mb-1.5">
-                  Course duration *
-                </label>
-                <select
-                  value={durationWeeks}
-                  onChange={(e) => setDurationWeeks(Number(e.target.value))}
-                  className="w-full h-11 bg-white text-zinc-800 text-sm rounded-[10px] border border-zinc-300 px-3.5 outline-none focus:border-brand-500 focus:ring-[3px] focus:ring-brand-500/20"
-                >
-                  {PT_COURSE_DURATIONS.map((d) => (
-                    <option key={d.weeks} value={d.weeks}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-zinc-700 uppercase tracking-wider mb-1">
-                Training goals &amp; notes
-              </label>
-              <textarea
-                rows={2}
-                placeholder="e.g. Muscle gain & posture correction, knee injury history..."
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className="w-full bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
-              />
-            </div>
           </div>
-        </Card>
+        </section>
 
-        {/* Right Column: Fixed Time Slots + Summary + Submit */}
-        <Card className="lg:col-span-5 p-4 sm:p-5 border-zinc-200/80 flex flex-col justify-between gap-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
-              <label className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
-                Fixed time slot (90 min) *
-              </label>
-              <span className="text-[11px] font-medium text-zinc-500">Pick 1 open slot</span>
-            </div>
-
+        <section className="pt-7">
+          <span className="block text-sm font-semibold text-zinc-900 mb-3">3. Time slot (90 min)</span>
             {loadingSlots ? (
               <Spinner size="sm" className="my-8" />
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {slotsWithConflict.map((slot) => {
                   const selected = selectedTimeSlot === slot.code;
                   const badgeText = isTrainerFull
@@ -403,7 +302,7 @@ export const BookPtPage = () => {
                       type="button"
                       disabled={!slot.isAvailable}
                       onClick={() => setSelectedTimeSlot(slot.code)}
-                      className={`px-2.5 py-2.5 rounded-xl border text-xs font-semibold text-left transition-all flex items-center justify-between gap-1.5 ${
+                      className={`px-3 py-3 rounded-xl border text-sm font-semibold transition-all flex flex-col items-center gap-1 ${
                         !slot.isAvailable
                           ? 'bg-zinc-100 text-zinc-500 border-zinc-200 cursor-not-allowed'
                           : selected
@@ -414,9 +313,11 @@ export const BookPtPage = () => {
                       <span className="tabular-nums">
                         {toShortTime(slot.startTime)}–{toShortTime(slot.endTime)}
                       </span>
-                      <Badge size="sm" status={badgeStatus}>
-                        {badgeText}
-                      </Badge>
+                      {!slot.isAvailable && (
+                        <Badge size="sm" status={badgeStatus}>
+                          {badgeText}
+                        </Badge>
+                      )}
                     </button>
                   );
                 })}
@@ -428,41 +329,54 @@ export const BookPtPage = () => {
                 All fixed slots for {formatDateWithWeekday(startDate)} have already passed. Pick a later start date.
               </p>
             )}
-          </div>
+        </section>
+      </Card>
 
-          <div className="space-y-3 pt-2 border-t border-zinc-100">
-            <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200/80 space-y-1.5 text-xs">
-              <div className="flex justify-between text-zinc-600">
-                <span>Selected slot:</span>
-                <span className="font-bold text-zinc-900">{selectedTimeSlot || 'None selected'} (90m)</span>
-              </div>
-              <div className="flex justify-between text-zinc-600">
-                <span>Schedule:</span>
-                <span className="font-bold text-zinc-900">{formatScheduleDaysLabel(scheduleDays)}</span>
-              </div>
-              <div className="flex justify-between text-zinc-600">
-                <span>Duration:</span>
-                <span className="font-bold text-zinc-900">{durationWeeks} weeks</span>
-              </div>
-              <div className="pt-1.5 mt-1 border-t border-zinc-200/70 text-[11px] text-amber-800">
-                Starts as <strong>Pending approval</strong> until confirmed by your trainer or front desk.
-              </div>
+      <Card className="lg:col-span-4 lg:sticky lg:top-24 p-5 sm:p-6 border-zinc-200/80 space-y-5">
+        <h3 className="text-sm font-bold text-zinc-900">Your booking</h3>
+
+        <dl className="space-y-3 text-sm">
+          {[
+            ['Trainer', selectedTrainer?.fullName || '—'],
+            ['Days', formatScheduleDaysLabel(scheduleDays)],
+            ['Starts', formatDateWithWeekday(startDate)],
+            ['Time', selectedTimeSlot || 'Not selected'],
+            ['Duration', `${durationWeeks} weeks`],
+          ].map(([term, value]) => (
+            <div key={term} className="flex justify-between gap-4">
+              <dt className="text-zinc-500">{term}</dt>
+              <dd className="font-semibold text-zinc-900 text-right">{value}</dd>
             </div>
+          ))}
+        </dl>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              disabled={!selectedTimeSlot || isTrainerFull}
-              isLoading={submitting}
-              className="w-full font-bold"
-            >
-              Submit PT request (Pending approval)
-            </Button>
-          </div>
-        </Card>
-      </form>
-    </div>
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-zinc-600 hover:text-zinc-900">
+            Add a note (optional)
+          </summary>
+          <textarea
+            rows={3}
+            aria-label="Training goals and notes"
+            placeholder="Goals, injury history..."
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="mt-3 w-full bg-white text-zinc-800 text-sm rounded-xl border border-zinc-200 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+          />
+        </details>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          disabled={!selectedTimeSlot || isTrainerFull}
+          isLoading={submitting}
+          className="w-full font-bold"
+        >
+          Send request
+        </Button>
+        <p className="text-xs text-zinc-500 text-center">Your trainer or front desk will confirm it.</p>
+      </Card>
+    </form>
   );
 };
 

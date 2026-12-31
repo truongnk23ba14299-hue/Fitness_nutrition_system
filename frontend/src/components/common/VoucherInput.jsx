@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Ticket, CheckCircle2, X, Sparkles } from 'lucide-react';
+import { Ticket, CheckCircle2, ChevronDown } from 'lucide-react';
 import { voucherService } from '../../services/voucherService';
 import { useToast } from '../../context/ToastContext';
 
@@ -14,6 +14,7 @@ export const VoucherInput = ({
   const [code, setCode] = useState('');
   const [available, setAvailable] = useState([]);
   const [checking, setChecking] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +64,7 @@ export const VoucherInput = ({
       const result = await voucherService.validateVoucher(inputCode, subtotal, scope);
       if (result.valid) {
         setCode(inputCode);
+        setOpen(false);
         onApply?.(result);
         showToast(result.message, 'success');
       } else {
@@ -76,101 +78,113 @@ export const VoucherInput = ({
   const formatPrice = (val) =>
     new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'VND' }).format(val || 0);
 
-  return (
-    <div className="p-4 rounded-2xl bg-zinc-50/90 border border-zinc-200/90 space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-zinc-800 uppercase tracking-wider">
-          <Ticket className="w-4 h-4 text-brand-600" /> Discount code / voucher
-        </span>
-        {available.length > 0 && (
-          <span className="text-xs font-semibold text-brand-700">
-            {available.length} codes available
-          </span>
-        )}
+  if (appliedResult?.valid) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-green-200 bg-green-50">
+        <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0" aria-hidden="true" />
+        <p className="min-w-0 flex-1 text-sm text-zinc-900">
+          <span className="font-bold">{appliedResult.voucher.code}</span>
+          <span className="text-green-800"> · You save {formatPrice(appliedResult.discountAmount)}</span>
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setCode('');
+            onClear?.();
+          }}
+          className="shrink-0 text-xs font-semibold text-zinc-600 hover:text-rose-600 cursor-pointer"
+        >
+          Remove
+        </button>
       </div>
+    );
+  }
 
-      {appliedResult?.valid ? (
-        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-green-50 border border-green-200">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-brand-500 text-ink flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-extrabold text-zinc-900">{appliedResult.voucher.code}</span>
-                <span className="px-2 py-0.5 rounded-full bg-white text-zinc-900 border border-green-200 text-xs font-extrabold">
-                  -{formatPrice(appliedResult.discountAmount)}
-                </span>
-              </div>
-              <p className="text-xs text-brand-700 truncate">{appliedResult.voucher.title}</p>
-            </div>
-          </div>
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left cursor-pointer hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+      >
+        <Ticket className="w-5 h-5 text-brand-600 shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-sm font-semibold text-zinc-900">Add voucher</span>
+        {available.length > 0 && <span className="text-xs text-zinc-500">{available.length} available</span>}
+        <ChevronDown
+          className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setCode('');
-              onClear?.();
-            }}
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-600 hover:bg-white transition-colors cursor-pointer shrink-0"
-            title="Remove discount code"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      ) : (
-        <>
+      {open && (
+        <div className="px-4 pb-3 pt-1 space-y-2">
           <div className="flex gap-2">
             <input
               type="text"
+              aria-label="Voucher code"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Enter a discount code (optional)"
-              className="flex-1 bg-white text-zinc-900 placeholder-zinc-400 text-xs font-semibold uppercase px-3.5 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+              onKeyDown={(e) => {
+                // Enter áp mã, không để form thanh toán bên ngoài bị submit
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleApplyCode(code);
+                }
+              }}
+              placeholder="Enter code"
+              className="flex-1 min-w-0 bg-white text-zinc-900 placeholder-zinc-400 text-sm font-semibold uppercase placeholder:normal-case placeholder:font-normal px-3.5 py-2 rounded-lg border border-zinc-200 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
             />
             <button
               type="button"
               disabled={checking}
               onClick={() => handleApplyCode(code)}
-              className="px-4 py-2.5 rounded-xl bg-brand-500 text-ink text-xs font-bold shadow-2xs cursor-pointer shrink-0 disabled:opacity-50"
+              className="shrink-0 px-4 py-2 rounded-lg border border-zinc-300 text-sm font-semibold text-zinc-800 hover:border-brand-500 hover:text-brand-700 cursor-pointer disabled:opacity-50"
             >
               {checking ? 'Checking...' : 'Apply'}
             </button>
           </div>
 
           {available.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-xs text-zinc-500 flex items-center gap-1 mr-0.5">
-                <Sparkles className="w-3 h-3 text-amber-500" /> Quick pick:
-              </span>
-              {available.slice(0, 6).map((v) => {
-                const eligible = subtotal >= (Number(v.minOrderValue) || 0);
-                const leftCount =
-                  v.quantity != null ? Math.max(0, Number(v.quantity) - Number(v.usedCount ?? 0)) : null;
+            <ul className="divide-y divide-zinc-100 max-h-64 overflow-y-auto">
+              {available.map((v) => {
+                const shortfall = (Number(v.minOrderValue) || 0) - subtotal;
+                const eligible = shortfall <= 0;
                 return (
-                  <button
-                    key={v.code}
-                    type="button"
-                    onClick={() => handleApplyCode(v.code)}
-                    title={`${v.title} (Min. order ${formatPrice(v.minOrderValue)}${
-                      leftCount !== null ? ` ·  ${leftCount} uses left` : ''
-                    })`}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                      eligible
-                        ? 'bg-white text-green-700 border-green-300 hover:bg-green-50'
-                        : 'bg-zinc-100 text-zinc-600 border-zinc-200'
-                    }`}
-                  >
-                    {v.code}
-                    {v.discountType === 'PERCENT'
-                      ? ` (-${v.discountValue}%)`
-                      : ` (-${Math.round(v.discountValue / 1000)}K)`}
-                  </button>
+                  <li key={v.code} className="flex items-center gap-3 py-2.5">
+                    <span
+                      className={`w-16 shrink-0 text-center rounded-md py-1 text-xs font-bold ${
+                        eligible ? 'bg-brand-50 text-brand-700' : 'bg-zinc-100 text-zinc-500'
+                      }`}
+                    >
+                      {v.discountType === 'PERCENT'
+                        ? `-${v.discountValue}%`
+                        : `-${Math.round(v.discountValue / 1000)}K`}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm font-semibold ${eligible ? 'text-zinc-900' : 'text-zinc-500'}`}>
+                        {v.code}
+                      </p>
+                      <p className="text-xs text-zinc-500 truncate">
+                        {eligible ? v.title : `Add ${formatPrice(shortfall)} more to use`}
+                      </p>
+                    </div>
+                    {eligible && (
+                      <button
+                        type="button"
+                        disabled={checking}
+                        onClick={() => handleApplyCode(v.code)}
+                        className="shrink-0 text-sm font-semibold text-brand-700 hover:underline cursor-pointer disabled:opacity-50"
+                      >
+                        Use
+                      </button>
+                    )}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-        </>
+        </div>
       )}
     </div>
   );
