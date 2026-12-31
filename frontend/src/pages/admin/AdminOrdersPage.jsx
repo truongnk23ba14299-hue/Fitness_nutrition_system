@@ -2,12 +2,13 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Eye,
   Package,
-  Sparkles,
   Printer,
   RotateCcw,
-  CheckCircle2,
   Search,
+  MoreHorizontal,
+  CheckCircle2,
   Trash2,
+  Ban,
 } from 'lucide-react';
 import { orderService } from '../../services/orderService';
 import { productService } from '../../services/productService';
@@ -59,6 +60,13 @@ const STATUS_SELECT_STYLES = {
   CANCELLED: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/70',
 };
 
+// Nút chính của mỗi dòng: chữ là hành động kế tiếp, không phải tên trạng thái
+const NEXT_ACTION_LABELS = {
+  PENDING: 'Confirm',
+  CONFIRMED: 'Ship',
+  SHIPPING: 'Mark done',
+};
+
 const formatOrderPaymentType = (method) => {
   const m = String(method || 'COD').toUpperCase();
   if (m === 'VIETQR' || m === 'TRANSFER') return 'VietQR';
@@ -66,43 +74,71 @@ const formatOrderPaymentType = (method) => {
   return method || 'COD';
 };
 
-const IconActionButton = ({
-  icon: Icon,
-  label,
-  variant = 'neutral',
-  disabled = false,
-  tooltipBottom = false,
-  onClick,
-}) => {
-  const styles = {
-    neutral: 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900',
-    primary: 'border-brand-300 bg-brand-50 text-brand-700 hover:bg-brand-100',
-    amber: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100',
-    danger: 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700',
+const RowMenu = ({ orderId, items }) => {
+  const [position, setPosition] = useState(null);
+  const open = position !== null;
+  const close = () => setPosition(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e) => e.key === 'Escape' && close();
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
+
+  const toggle = (e) => {
+    if (open) return close();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const right = window.innerWidth - rect.right;
+    // Sát đáy màn hình thì mở lên trên
+    return setPosition(
+      window.innerHeight - rect.bottom < items.length * 40 + 24
+        ? { right, bottom: window.innerHeight - rect.top + 4 }
+        : { right, top: rect.bottom + 4 }
+    );
   };
 
   return (
-    <div className="relative inline-flex group">
+    <div>
       <button
         type="button"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={label}
-        title={label}
-        className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center transition-colors ${
-          disabled ? 'opacity-50 cursor-not-allowed ' : 'cursor-pointer '
-        }${styles[variant] || styles.neutral}`}
+        aria-label={`More actions for order ${orderId}`}
+        aria-expanded={open}
+        onClick={toggle}
+        className="w-8 h-8 rounded-lg border border-zinc-200 bg-white inline-flex items-center justify-center text-zinc-700 hover:bg-zinc-100 cursor-pointer"
       >
-        <Icon className="w-4 h-4" />
+        <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
       </button>
-      <span
-        role="tooltip"
-        className={`pointer-events-none absolute right-0 z-30 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-semibold text-white shadow-md opacity-0 transition-opacity duration-150 group-hover:opacity-100 ${
-          tooltipBottom ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
-        }`}
-      >
-        {label}
-      </span>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-20" onClick={close} aria-hidden="true" />
+          <ul style={position} className="fixed z-30 text-left w-52 py-1 rounded-xl bg-white border border-zinc-200 shadow-elevated">
+            {items.map(({ label, icon: Icon, onClick, danger }) => (
+              <li key={label} className={danger ? 'mt-1 pt-1 border-t border-zinc-100' : ''}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onClick();
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-left cursor-pointer ${
+                    danger ? 'text-rose-700 hover:bg-rose-50' : 'text-zinc-700 hover:bg-zinc-50'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 };
@@ -123,7 +159,7 @@ export const AdminOrdersPage = () => {
     if (showSpinner) setLoading(true);
     try {
       const [data, prods] = await Promise.all([
-        orderService.getAdminOrders(statusFilter),
+        orderService.getAdminOrders(''),
         productService.getAdminProducts().catch(() => []),
       ]);
       setOrders(Array.isArray(data) ? data : []);
@@ -138,7 +174,7 @@ export const AdminOrdersPage = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  }, [statusFilter, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     loadOrders(true);
@@ -146,8 +182,9 @@ export const AdminOrdersPage = () => {
 
   const filteredOrders = useMemo(() => {
     const kw = searchQuery.trim().toLowerCase().replace(/^#/, '');
-    if (!kw) return orders;
-    return orders.filter((o) => {
+    const matched = orders.filter((o) => {
+      if (statusFilter && o.status !== statusFilter) return false;
+      if (!kw) return true;
       const fields = [
         o.orderId != null ? String(o.orderId) : '',
         o.receiverName,
@@ -159,7 +196,9 @@ export const AdminOrdersPage = () => {
       ];
       return fields.some((v) => v && String(v).toLowerCase().includes(kw));
     });
-  }, [orders, searchQuery]);
+    // Đơn chờ duyệt lên đầu, còn lại giữ nguyên thứ tự server trả về
+    return [...matched].sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING'));
+  }, [orders, searchQuery, statusFilter]);
 
   const handleUpdateStatus = async (order, newStatus) => {
     if (!order || order.status === newStatus) return;
@@ -179,12 +218,9 @@ export const AdminOrdersPage = () => {
     setBusyId(order.orderId);
     try {
       const updated = await orderService.updateOrderStatus(order.orderId, newStatus);
-      setOrders((prev) => {
-        const nextList = prev.map((o) =>
-          o.orderId === order.orderId ? updated || { ...o, status: newStatus } : o
-        );
-        return statusFilter ? nextList.filter((o) => o.status === statusFilter) : nextList;
-      });
+      setOrders((prev) =>
+        prev.map((o) => (o.orderId === order.orderId ? updated || { ...o, status: newStatus } : o))
+      );
       if (selectedOrder && selectedOrder.orderId === order.orderId) {
         setSelectedOrder(updated || { ...selectedOrder, status: newStatus });
       }
@@ -230,58 +266,38 @@ export const AdminOrdersPage = () => {
   if (loading) return <Spinner size="lg" className="my-12" />;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Hero Banner */}
-      <div className="mb-1">
-        <div className="relative z-10 space-y-3.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-            <span>Order review &amp; nationwide delivery</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight leading-tight text-zinc-900">
-            Manage <span className="text-brand-700">&amp; nutrition order fulfillment</span>
-          </h2>
-          <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-            Workflow: PENDING ⇄ CONFIRMED ⇄ SHIPPING ⇄ COMPLETED (admin can advance or revert status with confirmation).
-          </p>
-        </div>
-      </div>
-
-      {/* Auto Search + Filter Tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-zinc-200/80">
-        <div className="relative w-full lg:w-80">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
+    <div className="max-w-6xl mx-auto space-y-3">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-zinc-200/80">
+        <div className="relative w-full xl:w-64">
+          <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" aria-hidden="true" />
           <input
             type="text"
-            placeholder="Search by order ID, name, phone, product..."
+            aria-label="Search orders"
+            placeholder="Search by ID, name, phone..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-zinc-50 text-xs text-zinc-800 pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500"
+            className="w-full bg-zinc-50 text-xs text-zinc-800 pl-9 pr-3 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500"
           />
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
-          {[
-            { id: '', label: 'All orders' },
-            { id: 'PENDING', label: 'Pending review' },
-            { id: 'CONFIRMED', label: 'Confirmed' },
-            { id: 'SHIPPING', label: 'Shipping' },
-            { id: 'COMPLETED', label: 'Done' },
-            { id: 'CANCELLED', label: 'Cancelled' },
-          ].map((st) => (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() => setStatusFilter(st.id)}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-xl transition-all whitespace-nowrap cursor-pointer ${
-                statusFilter === st.id
-                  ? 'bg-zinc-900 text-white'
-                  : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-50'
-              }`}
-            >
-              {st.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          {[{ value: '', label: 'All orders' }, ...ORDER_STATUS_OPTIONS].map((tab) => {
+            const count = tab.value ? orders.filter((o) => o.status === tab.value).length : orders.length;
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(tab.value)}
+                className={`px-3 py-2 text-xs font-semibold rounded-xl whitespace-nowrap cursor-pointer ${
+                  active ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-zinc-50'
+                }`}
+              >
+                {tab.label} <span className="tabular-nums opacity-60">{count}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -294,203 +310,99 @@ export const AdminOrdersPage = () => {
           />
         </Card>
       ) : (
-        <>
-          {/* Mobile Card List (< md) */}
-          <div className="grid grid-cols-1 gap-3.5 md:hidden">
-            {filteredOrders.map((o) => {
-              const nextStatus = NEXT_STATUS_MAP[o.status];
-              const prevStatus = PREV_STATUS_MAP[o.status];
-              return (
-                <Card key={o.orderId} className="p-4 space-y-3 border-zinc-200/90">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-xs font-bold text-zinc-500">Order #{o.orderId}</span>
-                      <h4 className="font-bold text-zinc-900 text-sm">{o.receiverName}</h4>
-                      <span className="text-xs text-zinc-500">{o.phone}</span>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <select
-                        aria-label={`Status of order ${o.orderId}`}
-                        value={o.status}
-                        disabled={busyId === o.orderId}
-                        onChange={(e) => handleUpdateStatus(o, e.target.value)}
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold outline-none cursor-pointer ${
-                          STATUS_SELECT_STYLES[o.status] || 'bg-zinc-100 text-zinc-700 border-zinc-200'
-                        }`}
-                      >
-                        {ORDER_STATUS_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+        <Card className="px-4 py-2 border-zinc-200/80">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-zinc-100 text-zinc-500 uppercase font-semibold">
+                  {['Order ID', 'Customer', 'Ordered at', 'Amount', 'Payment', 'Order status'].map((column) => (
+                    <th key={column} className="py-2.5 pr-3 whitespace-nowrap">{column}</th>
+                  ))}
+                  <th className="py-2.5 whitespace-nowrap text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 text-zinc-700 font-medium">
+          {filteredOrders.map((o) => {
+            const nextStatus = NEXT_STATUS_MAP[o.status];
+            const prevStatus = PREV_STATUS_MAP[o.status];
+            const busy = busyId === o.orderId;
+            const menuItems = [
+              { label: 'View details', icon: Eye, onClick: () => setSelectedOrder(o) },
+              { label: 'Print delivery note', icon: Printer, onClick: () => setPrintDoc(buildOrderDoc(o)) },
+              prevStatus && {
+                label: `Back to ${STATUS_LABELS[prevStatus]}`,
+                icon: RotateCcw,
+                onClick: () => handleUpdateStatus(o, prevStatus),
+              },
+              o.status === 'CANCELLED' && {
+                label: 'Reopen as Pending',
+                icon: RotateCcw,
+                onClick: () => handleUpdateStatus(o, 'PENDING'),
+              },
+              o.status !== 'CANCELLED' && {
+                label: 'Cancel order',
+                icon: Ban,
+                danger: true,
+                onClick: () => handleUpdateStatus(o, 'CANCELLED'),
+              },
+            ].filter(Boolean);
 
-                  <div className="p-2.5 rounded-xl bg-zinc-50 text-xs space-y-1 text-zinc-600">
-                    <div className="flex justify-between">
-                      <span>Time:</span>
-                      <span className="font-semibold text-zinc-800">{formatDateTime(o.createdAt)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Payment:</span>
-                      <span className="font-semibold text-zinc-800">{formatOrderPaymentType(o.paymentMethod)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Total:</span>
-                      <span className="font-extrabold text-zinc-900">{formatPrice(o.totalAmount)}</span>
-                    </div>
-                    <p className="line-clamp-1 pt-0.5 text-xs text-zinc-500">{o.shippingAddress}</p>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-zinc-100">
-                    <IconActionButton
-                      icon={Eye}
-                      label="View details"
-                      onClick={() => setSelectedOrder(o)}
-                    />
-                    <IconActionButton
-                      icon={Printer}
-                      label="Print delivery note"
-                      onClick={() => setPrintDoc(buildOrderDoc(o))}
-                    />
-                    {prevStatus && (
-                      <IconActionButton
-                        icon={RotateCcw}
-                        label={`Revert to ${STATUS_LABELS[prevStatus]}`}
-                        variant="amber"
-                        disabled={busyId === o.orderId}
-                        onClick={() => handleUpdateStatus(o, prevStatus)}
-                      />
-                    )}
+            return (
+              <tr key={o.orderId} className={o.status === 'PENDING' ? 'bg-brand-50/60' : 'hover:bg-zinc-50/50'}>
+                <td
+                  className={`py-2.5 pr-3 pl-2 font-bold text-zinc-900 whitespace-nowrap border-l-2 ${
+                    o.status === 'PENDING' ? 'border-l-brand-500' : 'border-l-transparent'
+                  }`}
+                >
+                  #{o.orderId}
+                </td>
+                <td className="py-2.5 pr-3 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(o)}
+                    className="block font-bold text-zinc-900 hover:text-brand-700 cursor-pointer"
+                  >
+                    {o.receiverName}
+                  </button>
+                  <span className="text-zinc-500">{o.phone}</span>
+                </td>
+                <td className="py-2.5 pr-3 whitespace-nowrap text-zinc-600">{formatDateTime(o.createdAt)}</td>
+                <td className="py-2.5 pr-3 whitespace-nowrap font-extrabold text-zinc-900 tabular-nums">
+                  {formatPrice(o.totalAmount)}
+                </td>
+                <td className="py-2.5 pr-3 whitespace-nowrap">{formatOrderPaymentType(o.paymentMethod)}</td>
+                <td className="py-2.5 pr-3 whitespace-nowrap">
+                  <span
+                    className={`inline-flex px-2.5 py-0.5 rounded-full border font-semibold ${
+                      STATUS_SELECT_STYLES[o.status] || 'bg-zinc-100 text-zinc-700 border-zinc-200'
+                    }`}
+                  >
+                    {STATUS_LABELS[o.status] || o.status}
+                  </span>
+                </td>
+                <td className="py-2.5 whitespace-nowrap">
+                  <div className="flex items-center justify-end gap-1.5">
                     {nextStatus && (
-                      <IconActionButton
-                        icon={CheckCircle2}
-                        label={`Move to ${STATUS_LABELS[nextStatus]}`}
-                        variant="primary"
-                        disabled={busyId === o.orderId}
+                      <Button
+                        variant={o.status === 'PENDING' ? 'primary' : 'secondary'}
+                        size="sm"
+                        className="!h-8 !text-xs"
+                        disabled={busy}
                         onClick={() => handleUpdateStatus(o, nextStatus)}
-                      />
+                      >
+                        {NEXT_ACTION_LABELS[o.status]}
+                      </Button>
                     )}
-                    {o.status !== 'CANCELLED' && (
-                      <IconActionButton
-                        icon={Trash2}
-                        label="Cancel order"
-                        variant="danger"
-                        disabled={busyId === o.orderId}
-                        onClick={() => handleUpdateStatus(o, 'CANCELLED')}
-                      />
-                    )}
+                    <RowMenu orderId={o.orderId} items={menuItems} />
                   </div>
-                </Card>
-              );
-            })}
+                </td>
+              </tr>
+            );
+          })}
+              </tbody>
+            </table>
           </div>
-
-          {/* Desktop Table (>= md) */}
-          <Card className="hidden md:block p-6 border-zinc-200/80">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-zinc-100 text-zinc-500 uppercase font-semibold">
-                    <th className="pb-3 whitespace-nowrap">Order ID</th>
-                    <th className="pb-3 whitespace-nowrap">Customer</th>
-                    <th className="pb-3 whitespace-nowrap">Ordered at</th>
-                    <th className="pb-3 whitespace-nowrap">Amount</th>
-                    <th className="pb-3 whitespace-nowrap">Payment</th>
-                    <th className="pb-3 whitespace-nowrap">Order status</th>
-                    <th className="pb-3 whitespace-nowrap text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 text-zinc-700 font-medium">
-                  {filteredOrders.map((o, idx) => {
-                    const nextStatus = NEXT_STATUS_MAP[o.status];
-                    const prevStatus = PREV_STATUS_MAP[o.status];
-                    return (
-                      <tr key={o.orderId} className="hover:bg-zinc-50/50">
-                        <td className="py-3.5 font-bold text-zinc-900 whitespace-nowrap">#{o.orderId}</td>
-                        <td className="py-3.5 whitespace-nowrap">
-                          <span className="font-bold text-zinc-900 block">{o.receiverName}</span>
-                          <span className="text-xs text-zinc-500">{o.phone}</span>
-                        </td>
-                        <td className="py-3.5 whitespace-nowrap text-zinc-600 font-medium">{formatDateTime(o.createdAt)}</td>
-                        <td className="py-3.5 font-extrabold text-zinc-900 whitespace-nowrap">{formatPrice(o.totalAmount)}</td>
-                        <td className="py-3.5 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-800 border border-zinc-200">
-                            {formatOrderPaymentType(o.paymentMethod)}
-                          </span>
-                        </td>
-                        <td className="py-3.5 whitespace-nowrap">
-                          <select
-                            aria-label={`Status of order ${o.orderId}`}
-                            value={o.status}
-                            disabled={busyId === o.orderId}
-                            onChange={(e) => handleUpdateStatus(o, e.target.value)}
-                            className={`rounded-full border px-2.5 py-1 text-xs font-semibold outline-none cursor-pointer transition-colors ${
-                              STATUS_SELECT_STYLES[o.status] || 'bg-zinc-100 text-zinc-700 border-zinc-200'
-                            }`}
-                          >
-                            {ORDER_STATUS_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="py-3.5 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <IconActionButton
-                              icon={Eye}
-                              label="View details"
-                              tooltipBottom={idx === 0}
-                              onClick={() => setSelectedOrder(o)}
-                            />
-                            <IconActionButton
-                              icon={Printer}
-                              label="Print delivery note"
-                              tooltipBottom={idx === 0}
-                              onClick={() => setPrintDoc(buildOrderDoc(o))}
-                            />
-                            {prevStatus && (
-                              <IconActionButton
-                                icon={RotateCcw}
-                                label={`Revert to ${STATUS_LABELS[prevStatus]}`}
-                                variant="amber"
-                                disabled={busyId === o.orderId}
-                                tooltipBottom={idx === 0}
-                                onClick={() => handleUpdateStatus(o, prevStatus)}
-                              />
-                            )}
-                            {nextStatus && (
-                              <IconActionButton
-                                icon={CheckCircle2}
-                                label={`Move to ${STATUS_LABELS[nextStatus]}`}
-                                variant="primary"
-                                disabled={busyId === o.orderId}
-                                tooltipBottom={idx === 0}
-                                onClick={() => handleUpdateStatus(o, nextStatus)}
-                              />
-                            )}
-                            {o.status !== 'CANCELLED' && (
-                              <IconActionButton
-                                icon={Trash2}
-                                label="Cancel order"
-                                variant="danger"
-                                disabled={busyId === o.orderId}
-                                tooltipBottom={idx === 0}
-                                onClick={() => handleUpdateStatus(o, 'CANCELLED')}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </>
+        </Card>
       )}
 
       {/* Detail Order Modal */}

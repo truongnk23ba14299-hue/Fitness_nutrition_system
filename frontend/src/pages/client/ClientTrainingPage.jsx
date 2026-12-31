@@ -26,7 +26,7 @@ export const ClientTrainingPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader title="Training" description="Book a trainer, manage your sessions and track your body progress." className="!mb-0" />
       <HubTabs tabs={TABS} value={currentTab} onChange={handleTabChange} label="Training sections" />
 

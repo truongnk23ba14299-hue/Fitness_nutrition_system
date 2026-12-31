@@ -1,25 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Package,
-  Calendar,
-  Clock,
-  ChevronRight,
-  Printer,
-  QrCode,
-  Building2,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { packageService } from '../../services/packageService';
 import { getApiErrorMessage } from '../../services/api';
-import { getRemainingDays } from '../../services/checkinService';
-import Card from '../../components/common/Card';
-import Badge from '../../components/common/Badge';
+import { getRemainingDays, pickCurrentEnrollment, isEnrollmentValid } from '../../services/checkinService';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
-import EmptyState from '../../components/common/EmptyState';
 import MemberQrCard from '../../components/common/MemberQrCard';
 import VietQrModal from '../../components/common/VietQrModal';
-import PrintableInvoiceModal, { formatPaymentMethodLabel } from '../../components/common/PrintableInvoiceModal';
+import PrintableInvoiceModal from '../../components/common/PrintableInvoiceModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/dateUtils';
@@ -60,7 +48,6 @@ const computeValidity = (enr) => {
 };
 
 export const MyPackagesPage = () => {
-  const navigate = useNavigate();
   const { user, hasRole } = useAuth();
   const { showToast } = useToast();
   const [enrollments, setEnrollments] = useState([]);
@@ -88,199 +75,129 @@ export const MyPackagesPage = () => {
   const formatPrice = (val) =>
     new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'VND' }).format(val || 0);
 
+  const openContract = (enr) => {
+    const isPaid = enr.status === 'ACTIVE' || enr.status === 'EXPIRED';
+      setContractDoc({
+        type: 'CONTRACT',
+        code: enr.payment?.invoiceNo || `INV-PKG-${enr.enrollmentId}`,
+        paymentCode: enr.payment?.paymentCode,
+        paidAt: enr.payment?.paidAt,
+        date: enr.startDate || enr.createdAt,
+        customerName: enr.userFullName || user?.fullName,
+        customerEmail: enr.userEmail || user?.email,
+        paymentMethod: enr.paymentMethod,
+        paymentStatus: isPaid ? 'PAID' : enr.status,
+        isPaid,
+        statusLabel:
+          enr.status === 'ACTIVE'
+            ? 'ACTIVE MEMBERSHIP'
+            : enr.status === 'PENDING_PAYMENT'
+            ? 'AWAITING PAYMENT'
+            : enr.status,
+        period: `${formatDate(enr.startDate)} – ${formatDate(enr.endDate)}`,
+        note: enr.notes,
+        items: [
+          {
+            name: enr.packageTitle,
+            quantity: 1,
+            unitPrice: Number(enr.subtotal ?? enr.totalPrice) || 0,
+            total: Number(enr.subtotal ?? enr.totalPrice) || 0,
+          },
+        ],
+        subtotal: Number(enr.subtotal ?? enr.totalPrice) || 0,
+        discountAmount: Number(enr.discountAmount) || 0,
+        voucherCode: enr.voucherCode,
+        totalAmount: Number(enr.totalPrice) || 0,
+      })
+  };
+
   if (loading) return <Spinner size="lg" className="my-12" />;
 
-  return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="mb-1">
+  // Gói đang dùng nằm trên thẻ hội viên; bên dưới chỉ còn khoản chờ xử lý và lịch sử
+  const picked = pickCurrentEnrollment(enrollments);
+  const featured = isEnrollmentValid(picked) ? picked : null;
+  const isCurrent = (enr) => ['ACTIVE', 'PENDING_PAYMENT'].includes(String(enr.status || '').toUpperCase());
+  const others = enrollments.filter((enr) => isCurrent(enr) && enr.enrollmentId !== featured?.enrollmentId);
+  const history = enrollments.filter((enr) => !isCurrent(enr));
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-end gap-6">
-          <Link to="/packages" className="shrink-0">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-brand-500 text-zinc-950 font-semibold text-sm shadow-[0_0_25px_rgba(16,185,129,0.45)] border border-green-200 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            >
-              <Package className="w-4 h-4 stroke-[2.5]" />
-              <span>Buy another package</span>
-            </button>
-          </Link>
-        </div>
+  const receiptButton = (enr, tone = 'text-zinc-500 hover:text-zinc-900') => (
+    <button type="button" onClick={() => openContract(enr)} className={`text-sm font-medium cursor-pointer ${tone}`}>
+      Receipt
+    </button>
+  );
+
+  const row = (enr, extra) => (
+    <li key={enr.enrollmentId} className="flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-zinc-900">{enr.packageTitle}</p>
+        <p className="text-xs text-zinc-500">
+          {formatDate(enr.startDate)} – {formatDate(enr.endDate)} · {formatPrice(enr.totalPrice)}
+        </p>
       </div>
+      {extra}
+      {receiptButton(enr)}
+    </li>
+  );
 
-      {/* QR check-in card */}
-      {user && <MemberQrCard user={user} enrollments={enrollments} />}
-
-      {enrollments.length === 0 ? (
-        <EmptyState
-          icon={Package}
-          title="You don’t have a package yet"
-          description="Sign up for a package today to get gym access and personal training."
-          actionLabel="See packages"
-          onAction={() => navigate('/packages')}
+  return (
+    <div className="space-y-8">
+      {user && (
+        <MemberQrCard
+          user={user}
+          enrollments={enrollments}
+          actions={
+            featured ? (
+              <>
+                {receiptButton(featured, 'text-zinc-400 hover:text-white')}
+                <Link to="/client/book-pt" className="text-sm font-semibold text-brand-500 hover:text-brand-300">
+                  Book a PT →
+                </Link>
+              </>
+            ) : null
+          }
         />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {enrollments.map((enr, idx) => {
-            const gradients = [
-              'from-brand-600 via-brand-600 to-cyan-600',
-              'from-zinc-600 via-zinc-600 to-pink-600',
-              'from-amber-600 via-orange-600 to-rose-600',
-            ];
-            const currentGradient = gradients[idx % gradients.length];
-            const validity = computeValidity(enr);
-            const isPaid = enr.status === 'ACTIVE' || enr.status === 'EXPIRED';
+      )}
+
+      {others.length > 0 && (
+        <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
+          {others.map((enr) => {
             const canPayQr =
               enr.status === 'PENDING_PAYMENT' &&
               enr.payment &&
               String(enr.payment.status).toUpperCase() === 'PENDING';
-
-            return (
-              <div
-                key={enr.enrollmentId}
-                className="bg-white rounded-3xl border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all overflow-hidden flex flex-col justify-between"
-              >
-                {/* Header */}
-                <div className={`bg-gradient-to-r ${currentGradient} p-5 text-white relative`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-white/80 block">
-                        MEMBERSHIP #{enr.enrollmentId} · {formatPaymentMethodLabel(enr.paymentMethod)}
-                      </span>
-                      <h3 className="text-lg font-extrabold text-white mt-0.5 leading-snug">
-                        {enr.packageTitle}
-                      </h3>
-                    </div>
-                    <Badge status={enr.status} className="shrink-0" />
-                  </div>
-                </div>
-
-                {/* Body */}
-                <div className="p-5 sm:p-6 space-y-4 flex-1">
-                  <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/70 flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-semibold text-zinc-500 block">Membership fee:</span>
-                      {Number(enr.discountAmount) > 0 && (
-                        <span className="text-xs text-brand-700 font-semibold">
-                          Discount {formatPrice(enr.discountAmount)} ({enr.voucherCode})
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-lg font-extrabold text-zinc-900">
-                      {formatPrice(enr.totalPrice)}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="p-3 rounded-2xl bg-green-50/40 border border-green-100/80">
-                      <span className="text-zinc-500 block mb-1 font-semibold text-xs">Start date</span>
-                      <span className="font-extrabold text-zinc-900 flex items-center gap-1.5 text-xs">
-                        <Calendar className="w-3.5 h-3.5 text-brand-600" /> {formatDate(enr.startDate)}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-amber-50/40 border border-amber-100/80">
-                      <span className="text-zinc-500 block mb-1 font-semibold text-xs">End date</span>
-                      <span className="font-extrabold text-zinc-900 flex items-center gap-1.5 text-xs">
-                        <Clock className="w-3.5 h-3.5 text-amber-600" /> {formatDate(enr.endDate)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {enr.notes && (
-                    <div className="text-xs text-zinc-600 bg-zinc-50 p-3 rounded-2xl border border-zinc-200/60">
-                      <strong className="text-zinc-900">Note:</strong> {enr.notes}
-                    </div>
-                  )}
-
-                  {enr.status === 'PENDING_PAYMENT' && enr.paymentMethod === 'CASH' && (
-                    <div className="flex items-center gap-2 text-xs text-amber-800 bg-amber-50 p-3 rounded-2xl border border-amber-200 font-semibold">
-                      <Building2 className="w-4 h-4 shrink-0" />
-                      <span>Pay in cash at the front desk to activate your membership.</span>
-                    </div>
-                  )}
-
-                  {/* Real Membership validity indicator */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span className="text-zinc-500">Validity</span>
-                      <span className={`font-bold ${validity.tone}`}>{validity.label}</span>
-                    </div>
-                    <div className="w-full bg-zinc-100 rounded-full h-2 overflow-hidden">
-                      <div
-                        className={`${validity.barCls} h-2 rounded-full transition-all`}
-                        style={{ width: `${validity.pct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer */}
-                <div className="p-4 sm:px-6 bg-zinc-50/70 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setContractDoc({
-                        type: 'CONTRACT',
-                        code: enr.payment?.invoiceNo || `INV-PKG-${enr.enrollmentId}`,
-                        paymentCode: enr.payment?.paymentCode,
-                        paidAt: enr.payment?.paidAt,
-                        date: enr.startDate || enr.createdAt,
-                        customerName: enr.userFullName || user?.fullName,
-                        customerEmail: enr.userEmail || user?.email,
-                        paymentMethod: enr.paymentMethod,
-                        paymentStatus: isPaid ? 'PAID' : enr.status,
-                        isPaid,
-                        statusLabel:
-                          enr.status === 'ACTIVE'
-                            ? 'ACTIVE MEMBERSHIP'
-                            : enr.status === 'PENDING_PAYMENT'
-                            ? 'AWAITING PAYMENT'
-                            : enr.status,
-                        period: `${formatDate(enr.startDate)} – ${formatDate(enr.endDate)}`,
-                        note: enr.notes,
-                        items: [
-                          {
-                            name: enr.packageTitle,
-                            quantity: 1,
-                            unitPrice: Number(enr.subtotal ?? enr.totalPrice) || 0,
-                            total: Number(enr.subtotal ?? enr.totalPrice) || 0,
-                          },
-                        ],
-                        subtotal: Number(enr.subtotal ?? enr.totalPrice) || 0,
-                        discountAmount: Number(enr.discountAmount) || 0,
-                        voucherCode: enr.voucherCode,
-                        totalAmount: Number(enr.totalPrice) || 0,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-green-50 text-green-700 border border-green-200 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    <Printer className="w-3.5 h-3.5" /> View & print membership
-                  </button>
-
-                  {canPayQr ? (
-                    <Button
-                      variant="emerald"
-                      size="sm"
-                      onClick={() => setQrPayment(enr.payment)}
-                      className="font-bold"
-                    >
-                      <QrCode className="w-3.5 h-3.5" /> Pay by QR now
-                    </Button>
-                  ) : (
-                    enr.status === 'ACTIVE' && (
-                      <Link to="/client/book-pt">
-                        <Button variant="secondary" size="sm" className="font-bold hover:border-zinc-400">
-                          Book a PT with this package <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-                        </Button>
-                      </Link>
-                    )
-                  )}
-                </div>
-              </div>
+            const validity = computeValidity(enr);
+            return row(
+              enr,
+              <>
+                <span className={`text-sm font-medium ${validity.tone}`}>{validity.label}</span>
+                {canPayQr && (
+                  <Button variant="primary" size="sm" onClick={() => setQrPayment(enr.payment)}>
+                    Pay by QR
+                  </Button>
+                )}
+              </>
             );
           })}
-        </div>
+        </ul>
       )}
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        {history.length > 0 ? (
+          <details className="flex-1 min-w-0">
+            <summary className="cursor-pointer text-sm font-medium text-zinc-600">History ({history.length})</summary>
+            <ul className="mt-2 divide-y divide-zinc-200">
+              {history.map((enr) =>
+                row(enr, <span className="text-xs text-zinc-500 capitalize">{String(enr.status).toLowerCase()}</span>)
+              )}
+            </ul>
+          </details>
+        ) : (
+          <span />
+        )}
+        <Link to="/packages" className="text-sm font-semibold text-brand-700 hover:underline">
+          Buy a package →
+        </Link>
+      </div>
 
       <PrintableInvoiceModal
         isOpen={!!contractDoc}

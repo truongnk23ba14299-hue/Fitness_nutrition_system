@@ -1,20 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  DollarSign,
-  Users,
-  Package,
-  ShoppingBag,
-  TrendingUp,
-  ArrowUpRight,
-  Clock,
-  Layers,
-  ChevronRight,
-  Settings,
-  Sparkles,
-  Scale,
-  AlertCircle,
-} from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { packageService } from '../../services/packageService';
 import { orderService } from '../../services/orderService';
@@ -27,7 +12,7 @@ import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
 import { formatDate } from '../../utils/dateUtils';
 import BarChart from '../../components/charts/BarChart';
-import { formatNumberVi, formatCompactVND } from '../../components/charts/chartFormat';
+import { formatNumberVi } from '../../components/charts/chartFormat';
 import {
   extractEnrollments,
   extractOrders,
@@ -138,397 +123,146 @@ export const AdminDashboard = () => {
     summary?.activeMembers ??
     report?.activeCount ??
     enrollments.filter((e) => e.status === 'ACTIVE').length;
-  const totalEnrollments = report?.totalEnrollments ?? enrollments.length;
   const todayCheckIns = summary?.todayCheckIns ?? 0;
-
-  const clientCount = users.length
-    ? users.filter((u) => u.role === 'ROLE_CLIENT').length
-    : summary?.totalMembers ?? 0;
-  const trainerCount = summary?.totalTrainers ?? users.filter((u) => u.role === 'ROLE_TRAINER').length;
   const totalUsersCount = users.length || summary?.totalMembers || 0;
   const totalOrdersCount = summary?.totalOrders ?? orderList.length;
 
-  const hasAlerts = reconciliationCount > 0 || pendingOrders.length > 0;
+  const latestEnrollments = enrollments
+    .filter((e) => String(e.status || '').toUpperCase() !== 'CANCELLED')
+    .slice(0, 5);
+  const nothingToDo = pendingOrders.length === 0 && reconciliationCount === 0;
+
+  const stats = [
+    { to: '/admin/package-enrollments', value: activeCount, label: 'active memberships' },
+    { to: '/admin/orders', value: totalOrdersCount, label: 'supplement orders' },
+    { to: '/staff/check-in', value: todayCheckIns, label: 'check-ins today' },
+    { to: '/admin/users', value: totalUsersCount, label: 'accounts' },
+  ];
 
   return (
-    <div className="space-y-3 max-w-7xl mx-auto">
-      {/* 1. Compact Single-Row Header + Inline Alerts */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <h2 className="text-lg sm:text-xl font-semibold text-zinc-900 tracking-tight leading-tight">
-            Overview <span className="text-brand-700">Revenue &amp; operations</span>
-          </h2>
-          <span className="text-brand-700 text-xs font-semibold inline-flex items-center gap-1.5 bg-brand-50 px-2.5 py-1 rounded-full border border-brand-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-            {todayCheckIns} check-ins today
-          </span>
-          {hasAlerts && (
-            <>
-              {reconciliationCount > 0 && (
-                <Link
-                  to="/admin/reconciliation"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100/70 text-xs font-bold transition-colors"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{reconciliationCount} irregular transfers</span>
-                </Link>
-              )}
-              {pendingOrders.length > 0 && (
-                <Link
-                  to="/admin/orders"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100/70 text-xs font-bold transition-colors"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                  <span>{pendingOrders.length} pending orders</span>
-                </Link>
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Link to="/admin/reports">
-            <Button variant="secondary" size="sm">
-              <TrendingUp className="w-3.5 h-3.5 text-brand-600" />
-              <span>Detailed reports</span>
-            </Button>
-          </Link>
-          <Link to="/admin/users">
-            <Button variant="primary" size="sm">
-              <Users className="w-3.5 h-3.5" />
-              <span>Manage accounts</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* 2. Top 4 Compact KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Total Revenue */}
-        <Link
-          to="/admin/reports"
-          className="group p-3.5 rounded-xl bg-white border border-brand-200/90 shadow-2xs hover:shadow-card hover:border-brand-400 transition-all flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-brand-700 uppercase tracking-wider">
-                Total revenue
-              </span>
-              <div className="w-6 h-6 rounded-md bg-brand-500 text-ink flex items-center justify-center shadow-xs shrink-0">
-                <DollarSign className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 tracking-tight truncate">
-              {formatPrice(totalRevenue)}
-            </div>
-          </div>
-          <div className="text-xs text-brand-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5">
-            <span className="flex items-center gap-0.5 truncate" title={growthText}>
-              <ArrowUpRight
-                className={`w-3 h-3 shrink-0 ${growth !== null && growth < 0 ? 'rotate-90 text-rose-600' : ''}`}
-              />
-              <span className={`truncate ${growth !== null && growth < 0 ? 'text-rose-700' : ''}`}>
-                {growthText}
-              </span>
+    <div className="max-w-6xl mx-auto space-y-10">
+      {/* Con số chính: doanh thu tháng này */}
+      <section className="flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-ink p-6 sm:p-8">
+        <div>
+          <h2 className="text-sm text-zinc-400">Revenue this month</h2>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="heading-display text-6xl sm:text-7xl text-brand-500 tabular-nums">
+              {formatPrice(thisMonth.total)}
             </span>
-            <span className="px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 font-bold shrink-0">
-              +{formatCompactVND(todayRevenue)}₫
-            </span>
-          </div>
-        </Link>
-
-        {/* Memberships & Check-ins */}
-        <Link
-          to="/admin/package-enrollments"
-          className="group p-3.5 rounded-xl bg-white border border-zinc-200/90 shadow-2xs hover:shadow-card hover:border-sky-300 transition-all flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">
-                Memberships
-              </span>
-              <div className="w-6 h-6 rounded-md bg-sky-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                <Package className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 tracking-tight">
-              {activeCount} <span className="text-xs font-normal text-zinc-500">active</span>
-            </div>
-          </div>
-          <div className="text-xs text-sky-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
-            <span>{totalEnrollments} contracts</span>
-            <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-bold shrink-0">
-              {todayCheckIns} check-ins
-            </span>
-          </div>
-        </Link>
-
-        {/* Supplement Orders */}
-        <Link
-          to="/admin/orders"
-          className="group p-3.5 rounded-xl bg-white border border-zinc-200/90 shadow-2xs hover:shadow-card hover:border-amber-300 transition-all flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
-                Supplement orders
-              </span>
-              <div className="w-6 h-6 rounded-md bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
-                <ShoppingBag className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 tracking-tight">
-              {totalOrdersCount} <span className="text-xs font-normal text-zinc-500">orders</span>
-            </div>
-          </div>
-          <div className="text-xs text-amber-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
-            <span>{pendingOrders.length} awaiting review</span>
-            <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold shrink-0">
-              Orders
-            </span>
-          </div>
-        </Link>
-
-        {/* Accounts */}
-        <Link
-          to="/admin/users"
-          className="group p-3.5 rounded-xl bg-white border border-zinc-200/90 shadow-2xs hover:shadow-card hover:border-zinc-400 transition-all flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-zinc-800 uppercase tracking-wider">
-                Accounts
-              </span>
-              <div className="w-6 h-6 rounded-md bg-ink text-white flex items-center justify-center shadow-xs shrink-0">
-                <Users className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-zinc-900 tracking-tight">
-              {totalUsersCount} <span className="text-xs font-normal text-zinc-500">users</span>
-            </div>
-          </div>
-          <div className="text-xs text-zinc-700 font-semibold mt-2 pt-1.5 border-t border-zinc-100 flex items-center justify-between gap-1.5 truncate">
-            <span className="truncate">
-              {clientCount} members • {trainerCount} trainers
-            </span>
-            <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 font-bold shrink-0">
-              Users
-            </span>
-          </div>
-        </Link>
-      </div>
-
-      {/* 3. Main Row 1: Revenue Chart (7/12) & Orders to Process (5/12) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-        <div className="lg:col-span-7 bg-white rounded-xl p-3.5 sm:p-4 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-2 gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center font-bold shrink-0">
-                <TrendingUp className="w-3.5 h-3.5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-zinc-900 truncate">
-                  Revenue trend, last 6 months
-                </h3>
-                <p className="text-xs text-zinc-500 truncate">
-                  Packages + paid orders • 6-mo total: {formatCompactVND(sixMonthTotal)} ₫
-                </p>
-              </div>
-            </div>
             <span
-              className={`text-xs font-bold px-2 py-0.5 rounded-lg border shadow-2xs whitespace-nowrap shrink-0 ${
-                growth !== null && growth < 0
-                  ? 'text-rose-700 bg-rose-50 border-rose-200'
-                  : 'text-green-700 bg-green-50 border-green-200'
-              }`}
+              className={`text-sm font-semibold ${growth !== null && growth < 0 ? 'text-rose-300' : 'text-green-300'}`}
             >
-              {growth === null
-                ? `${thisMonth.label}: ${formatCompactVND(thisMonth.total)}`
-                : `${growth >= 0 ? '+' : ''}${formatNumberVi(growth, 1)}% MoM`}
+              {growthText}
             </span>
-          </div>
-
-          <BarChart
-            data={monthly}
-            xKey="label"
-            stacked
-            height={155}
-            highlightIndex={monthly.length - 1}
-            xFormat={(v, item) => (item === monthly[monthly.length - 1] ? `${v} (now)` : v)}
-            tooltipLabel={(item) => item.fullLabel}
-            emptyText="No revenue in the last 6 months."
-            series={[
-              { key: 'packages', label: 'Packages', color: '#F97316' },
-              { key: 'products', label: 'Supplements', color: '#111418' },
-            ]}
-          />
+          </p>
+          <p className="mt-2 text-sm text-zinc-400">
+            {formatPrice(todayRevenue)} today · {formatPrice(totalRevenue)} all time
+          </p>
         </div>
+        <Link to="/admin/reports">
+          <Button variant="secondary" size="sm">Detailed reports</Button>
+        </Link>
+      </section>
 
-        <div className="lg:col-span-5 bg-white rounded-xl p-3.5 sm:p-4 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all flex flex-col gap-2">
-          <div className="flex items-center justify-between pb-2 border-b border-zinc-100 shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-bold shrink-0">
-                <Clock className="w-3.5 h-3.5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-zinc-900 truncate">
-                  Orders to process{' '}
-                  {pendingOrders.length > 0 && (
-                    <span className="text-amber-700">({pendingOrders.length})</span>
-                  )}
-                </h3>
-              </div>
-            </div>
-            <Link
-              to="/admin/orders"
-              className="text-xs font-semibold text-brand-700 hover:underline flex items-center gap-0.5 shrink-0"
-            >
-              View all <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
+      <section className="!mt-4 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((stat, index) => (
+          <Link
+            key={stat.label}
+            to={stat.to}
+            className={`rounded-2xl p-5 border-2 transition-transform hover:-translate-y-0.5 ${
+              index === 0 ? 'bg-brand-500 border-brand-500 text-ink' : 'bg-brand-50 border-brand-200 text-zinc-900'
+            }`}
+          >
+            <span className="block heading-display text-5xl tabular-nums">{stat.value}</span>
+            <span className={`text-sm font-medium ${index === 0 ? 'text-ink' : 'text-zinc-600'}`}>{stat.label}</span>
+          </Link>
+        ))}
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <section className="lg:col-span-8 space-y-4">
+          <h3 className="text-base font-semibold text-zinc-900">Last 6 months</h3>
+          <div className="bg-white rounded-2xl border border-zinc-200/80 p-5">
+            <BarChart
+              data={monthly}
+              xKey="label"
+              stacked
+              height={260}
+              highlightIndex={monthly.length - 1}
+              xFormat={(v, item) => (item === monthly[monthly.length - 1] ? `${v} (now)` : v)}
+              tooltipLabel={(item) => item.fullLabel}
+              emptyText="No revenue in the last 6 months."
+              series={[
+                { key: 'packages', label: 'Packages', color: '#F97316' },
+                { key: 'products', label: 'Supplements', color: '#111418' },
+              ]}
+            />
           </div>
+        </section>
 
-          {pendingOrders.length === 0 ? (
-            <p className="flex-1 flex items-center justify-center py-6 text-center text-xs text-zinc-500">
-              No orders awaiting confirmation.
-            </p>
+        <section className="lg:col-span-4 space-y-4 self-start rounded-2xl border-2 border-brand-200 bg-brand-50 p-5">
+          <h3 className="text-base font-semibold text-zinc-900">To do</h3>
+          {nothingToDo ? (
+            <p className="text-sm text-zinc-500">Nothing waiting for you.</p>
           ) : (
-            <div className="divide-y divide-zinc-100 max-h-[192px] overflow-y-auto pr-1">
+            <ul className="divide-y divide-brand-200">
+              {reconciliationCount > 0 && (
+                <li>
+                  <Link to="/admin/reconciliation" className="flex justify-between gap-3 py-3 text-sm font-semibold text-rose-700 hover:underline">
+                    <span>{reconciliationCount} irregular transfers</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </li>
+              )}
               {pendingOrders.slice(0, 5).map((o) => (
-                <div
-                  key={o.orderId}
-                  className="py-1.5 flex items-center justify-between gap-2 hover:bg-zinc-50/60 rounded-lg px-1.5 -mx-1.5 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-zinc-900">#{o.orderId}</span>
-                      <span className="text-xs text-zinc-700 font-medium truncate">
-                        {o.customerName || o.receiverName}
+                <li key={o.orderId}>
+                  <Link to="/admin/orders" className="group flex items-center justify-between gap-3 py-3">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-zinc-900 truncate">
+                        Order #{o.orderId} · {o.customerName || o.receiverName}
                       </span>
-                    </div>
-                    <p className="text-xs text-zinc-500">
-                      {formatDate(o.createdAt)} •{' '}
-                      <span className="font-bold text-brand-700">{formatPrice(o.totalAmount)}</span>
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Badge size="sm" status={o.status}>{o.status}</Badge>
-                    <Link to="/admin/orders">
-                      <Button variant="secondary" size="sm" className="!h-7 !px-2.5 !text-xs">
-                        Review
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
+                      <span className="text-xs text-zinc-500">
+                        {formatDate(o.createdAt)} · {formatPrice(o.totalAmount)}
+                      </span>
+                    </span>
+                    <span className="text-sm font-semibold text-brand-700 group-hover:underline">Review</span>
+                  </Link>
+                </li>
               ))}
-            </div>
+              {pendingOrders.length > 5 && (
+                <li>
+                  <Link to="/admin/orders" className="block py-3 text-sm text-brand-700 hover:underline">
+                    +{pendingOrders.length - 5} more orders
+                  </Link>
+                </li>
+              )}
+            </ul>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* 4. Main Row 2: Latest Memberships (7/12) & Admin Shortcuts (5/12) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-        <div className="lg:col-span-7 bg-white rounded-xl p-3.5 sm:p-4 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all flex flex-col gap-2">
-          <div className="flex items-center justify-between pb-2 border-b border-zinc-100 shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center font-bold">
-                <Layers className="w-3.5 h-3.5" />
-              </div>
-              <h3 className="text-sm font-bold text-zinc-900">Latest memberships</h3>
-            </div>
-            <Link
-              to="/admin/package-enrollments"
-              className="text-xs font-semibold text-brand-700 hover:underline flex items-center gap-0.5"
-            >
-              View all <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {enrollments.length === 0 ? (
-            <p className="py-4 text-center text-xs text-zinc-500">No memberships yet.</p>
-          ) : (
-            <div className="overflow-x-auto max-h-[128px] overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-white">
-                  <tr className="border-b border-zinc-100 text-zinc-500 font-semibold">
-                    <th className="pb-1.5">Member</th>
-                    <th className="pb-1.5">Package</th>
-                    <th className="pb-1.5">Amount</th>
-                    <th className="pb-1.5 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 text-zinc-700">
-                  {enrollments.slice(0, 5).map((enr) => (
-                    <tr key={enr.enrollmentId} className="hover:bg-zinc-50/70 transition-colors">
-                      <td className="py-1.5 font-bold text-zinc-900 whitespace-nowrap">
-                        {enr.userFullName}
-                      </td>
-                      <td className="py-1.5 text-zinc-500 max-w-[180px] truncate">
-                        {enr.packageTitle}
-                      </td>
-                      <td className="py-1.5 font-bold text-brand-700 whitespace-nowrap">
-                        {formatPrice(enr.totalPrice)}
-                      </td>
-                      <td className="py-1.5 text-right whitespace-nowrap">
-                        <Badge size="sm" status={enr.status}>{enr.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+      <section className="rounded-2xl overflow-hidden border border-zinc-200 bg-white">
+        <div className="flex items-center justify-between gap-3 bg-ink px-5 py-3">
+          <h3 className="text-base font-semibold text-white">Latest memberships</h3>
+          <Link to="/admin/package-enrollments" className="text-sm font-semibold text-brand-500 hover:underline">
+            View all
+          </Link>
         </div>
-
-        <div className="lg:col-span-5 bg-white rounded-xl p-3.5 sm:p-4 border border-zinc-200/80 shadow-2xs hover:shadow-card transition-all flex flex-col justify-between gap-2">
-          <h3 className="text-xs font-bold text-zinc-900 uppercase tracking-wider border-b border-zinc-100 pb-2 flex items-center justify-between">
-            <span>Admin shortcuts</span>
-            <Sparkles className="w-3.5 h-3.5 text-zinc-500" />
-          </h3>
-          <div className="grid grid-cols-2 gap-2 flex-1">
-            <Link to="/admin/reconciliation" className="group">
-              <div className="relative h-full px-3 py-2.5 rounded-xl bg-zinc-50 hover:bg-rose-50/80 border border-zinc-100 hover:border-rose-200 transition-all flex items-center gap-2.5">
-                {reconciliationCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-[18px] text-center">
-                    {reconciliationCount > 99 ? '99+' : reconciliationCount}
-                  </span>
-                )}
-                <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Scale className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-bold text-zinc-800 truncate">Reconciliation</span>
-              </div>
-            </Link>
-
-            <Link to="/admin/packages" className="group">
-              <div className="h-full px-3 py-2.5 rounded-xl bg-zinc-50 hover:bg-brand-50/80 border border-zinc-100 hover:border-brand-200 transition-all flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Package className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-bold text-zinc-800 truncate">Gym packages</span>
-              </div>
-            </Link>
-
-            <Link to="/admin/products" className="group">
-              <div className="h-full px-3 py-2.5 rounded-xl bg-zinc-50 hover:bg-sky-50/80 border border-zinc-100 hover:border-sky-200 transition-all flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <ShoppingBag className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-bold text-zinc-800 truncate">Products &amp; stock</span>
-              </div>
-            </Link>
-
-            <Link to="/admin/settings" className="group">
-              <div className="h-full px-3 py-2.5 rounded-xl bg-zinc-50 hover:bg-amber-50/80 border border-zinc-100 hover:border-amber-200 transition-all flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Settings className="w-4 h-4" />
-                </div>
-                <span className="text-xs font-bold text-zinc-800 truncate">Settings &amp; vouchers</span>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </div>
+        {latestEnrollments.length === 0 ? (
+          <p className="px-5 py-4 text-sm text-zinc-500">No memberships yet.</p>
+        ) : (
+          <ul className="divide-y divide-zinc-100 px-5">
+            {latestEnrollments.map((enr) => (
+              <li key={enr.enrollmentId} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-3 text-sm">
+                <span className="w-40 truncate font-semibold text-zinc-900">{enr.userFullName}</span>
+                <span className="flex-1 min-w-0 truncate text-zinc-500">{enr.packageTitle}</span>
+                <span className="tabular-nums text-zinc-900">{formatPrice(enr.totalPrice)}</span>
+                <Badge size="sm" status={enr.status} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 };

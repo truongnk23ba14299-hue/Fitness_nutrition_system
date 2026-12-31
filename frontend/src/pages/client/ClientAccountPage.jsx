@@ -28,7 +28,7 @@ export const ClientAccountPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader title="Account" description="Your packages, check-in QR code, orders, payments and password." className="!mb-0" />
       <HubTabs tabs={TABS} value={currentTab} onChange={handleTabChange} label="Account sections" />
 

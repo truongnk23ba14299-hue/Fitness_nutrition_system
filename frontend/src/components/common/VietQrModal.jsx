@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   X,
   Building2,
-  Sparkles,
   RefreshCw,
   AlertTriangle,
   Ban,
@@ -40,7 +39,7 @@ export const VietQrModal = ({
   onClose,
   payment = null,
   title = 'VietQR bank transfer',
-  subtitle = 'Scan the QR code with any banking or e-wallet app (Napas 247)',
+  subtitle,
   onPaid,
   onCancelled,
   onExpired,
@@ -87,6 +86,9 @@ export const VietQrModal = ({
     }
     return paymentCode;
   })();
+
+  // Backend chưa cấu hình SEPAY_ACCOUNT_NUMBER thì link QR có acc rỗng, SePay không trả ảnh
+  const missingAccount = /[?&]acc=(&|$)/.test(livePayment?.qrUrl || '');
 
   const applyServerStatus = useCallback(
     (latest) => {
@@ -258,13 +260,10 @@ export const VietQrModal = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-zinc-950/65 p-3 sm:p-4 flex items-start sm:items-center justify-center">
-      <div className="bg-white rounded-3xl border border-zinc-200 shadow-elevated max-w-2xl w-full my-3 sm:my-0 overflow-hidden">
+      <div className="bg-white rounded-3xl border border-zinc-200 shadow-elevated max-w-3xl w-full my-3 sm:my-0 overflow-hidden">
         {/* Top Header */}
         <div className="bg-ink px-4 sm:px-6 py-4 text-white flex items-center justify-between gap-3">
           <div className="space-y-0.5 min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-xs sm:text-xs font-bold text-amber-200 uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" /> SePay automatic reconciliation · Napas 247
-            </div>
             <h3 className="text-base sm:text-lg font-extrabold text-white truncate">{title}</h3>
           </div>
           <button
@@ -278,16 +277,11 @@ export const VietQrModal = ({
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6 items-center">
+        <div className="p-5 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-start">
           {/* Left: Real SePay QR Image */}
           <div className="md:col-span-5 flex flex-col items-center text-center">
-            <div className="p-4 rounded-2xl bg-zinc-50 border-2 border-green-300 shadow-card space-y-3 w-full max-w-[240px]">
-              <div className="flex items-center justify-between text-xs font-extrabold text-zinc-700 px-1">
-                <span className="text-brand-700">VIETQR</span>
-                <span className="text-blue-700">SEPAY · NAPAS 247</span>
-              </div>
-
-              <div className="bg-white p-2 rounded-xl border border-zinc-200 flex items-center justify-center min-h-[184px]">
+            <div className="p-4 rounded-2xl bg-zinc-50 border-2 border-green-300 shadow-card space-y-3 w-full max-w-[280px]">
+              <div className="bg-white p-2 rounded-xl border border-zinc-200 flex items-center justify-center min-h-[232px]">
                 {currentStatus === 'PAID' ? (
                   <div className="py-6 px-3 text-center space-y-2">
                     <CheckCircle2 className="w-14 h-14 text-brand-600 mx-auto" />
@@ -311,7 +305,7 @@ export const VietQrModal = ({
                         src={livePayment.qrUrl}
                         alt=""
                         aria-hidden="true"
-                        className="w-[180px] h-auto rounded-lg object-contain blur-md opacity-30 select-none pointer-events-none"
+                        className="w-[220px] h-auto rounded-lg object-contain blur-md opacity-30 select-none pointer-events-none"
                       />
                     )}
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2 gap-1.5">
@@ -329,10 +323,14 @@ export const VietQrModal = ({
                     <RefreshCw className="w-10 h-10 text-zinc-400 mx-auto animate-spin" />
                     <div className="text-xs font-extrabold text-zinc-700">Waiting for server confirmation...</div>
                   </div>
+                ) : missingAccount ? (
+                  <div className="py-6 px-3 text-center text-sm text-zinc-600">
+                    The receiving bank account is not set up yet. Please pay at the front desk.
+                  </div>
                 ) : livePayment.qrUrl && !imgError ? (
                   <div className="relative w-full flex items-center justify-center">
                     {!imgLoaded && (
-                      <div className="w-[172px] h-[172px] flex items-center justify-center text-xs text-zinc-500">
+                      <div className="w-[220px] h-[220px] flex items-center justify-center text-xs text-zinc-500">
                         Loading QR code...
                       </div>
                     )}
@@ -341,7 +339,7 @@ export const VietQrModal = ({
                       alt={`VietQR ${paymentCode}`}
                       onLoad={() => setImgLoaded(true)}
                       onError={() => setImgError(true)}
-                      className={`w-[180px] h-auto rounded-lg object-contain ${imgLoaded ? 'block' : 'hidden'}`}
+                      className={`w-[220px] h-auto rounded-lg object-contain ${imgLoaded ? 'block' : 'hidden'}`}
                     />
                   </div>
                 ) : (
@@ -354,15 +352,15 @@ export const VietQrModal = ({
               {currentStatus === 'PENDING' && connection === 'ok' && !countdownEnded && (
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">
                   <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Code valid for: {formatTimer(secondsLeft)}</span>
+                  <span>Expires in {formatTimer(secondsLeft)}</span>
                 </div>
               )}
             </div>
-            <p className="text-xs text-zinc-500 mt-2.5 leading-relaxed">{subtitle}</p>
+            {subtitle && <p className="text-xs text-zinc-500 mt-3">{subtitle}</p>}
           </div>
 
           {/* Right: Transfer Details from Server */}
-          <div className="md:col-span-7 space-y-3">
+          <div className="md:col-span-7 space-y-4">
             {currentStatus === 'PENDING' && connection === 'lost' && (
               <div role="alert" className="p-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs leading-relaxed flex items-start gap-2.5">
                 <WifiOff className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
@@ -380,7 +378,7 @@ export const VietQrModal = ({
                 {serverError}
               </div>
             )}
-            <div className="p-3.5 rounded-2xl bg-zinc-50 border border-zinc-200/90 space-y-2.5 text-xs">
+            <div className="p-5 rounded-2xl bg-zinc-50 border border-zinc-200/90 space-y-4 text-sm">
               <div className="flex items-center gap-2 pb-2 border-b border-zinc-200/70">
                 <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
                   <Building2 className="w-4 h-4" />
@@ -447,7 +445,7 @@ export const VietQrModal = ({
               <div className="p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <span className="block text-xs font-bold text-amber-800 uppercase">
-                    Transfer note (must match exactly)
+                    Transfer note (exact)
                   </span>
                   <span className="text-sm font-extrabold text-amber-950 tracking-wide">{transferContent}</span>
                 </div>
@@ -468,13 +466,10 @@ export const VietQrModal = ({
 
             {currentStatus === 'PENDING' ? (
               connection === 'ok' && (
-                <div className="flex items-start gap-2 text-xs text-zinc-600 bg-green-50/70 border border-green-200 rounded-xl px-3 py-2">
-                  <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0 animate-pulse" />
-                  <span>
-                    No need to confirm — the system detects the payment automatically (checks every 3 seconds).{' '}
-                    <strong className="text-zinc-800">Each QR code is for one transfer only.</strong>
-                  </span>
-                </div>
+                <p className="flex items-center gap-2 text-xs text-zinc-500">
+                  <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0" />
+                  Confirmed automatically. Transfer only once.
+                </p>
               )
             ) : currentStatus === 'PAID' ? (
               <div className="flex items-center gap-2 text-xs font-bold text-green-800 bg-green-50 border border-green-200 rounded-xl px-3 py-2.5">
@@ -504,7 +499,7 @@ export const VietQrModal = ({
                     className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Ban className="w-3.5 h-3.5" />
-                    <span>{cancelling ? 'Cancelling...' : 'Cancel transaction'}</span>
+                    <span>{cancelling ? 'Cancelling...' : 'Cancel'}</span>
                   </button>
 
                   <button
