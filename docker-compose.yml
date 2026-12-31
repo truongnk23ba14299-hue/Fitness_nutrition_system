@@ -35,6 +35,8 @@ services:
       DB_USERNAME: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       SHOW_SQL: "false"
+      # Backend trả giờ không kèm múi giờ, nên phải trùng múi giờ với người dùng (QR hết hạn, check-in, lịch PT)
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
       # Sau nginx, lấy IP thật của client từ X-Forwarded-For (cho rate limiter)
       SERVER_FORWARD_HEADERS_STRATEGY: native
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-8088}}

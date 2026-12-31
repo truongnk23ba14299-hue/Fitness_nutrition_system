@@ -99,7 +99,7 @@ export const PackageCheckoutPage = () => {
       if (status === 'PENDING_PAYMENT' && enrollment?.payment) {
         setActivePayment(enrollment.payment);
         showToast(
-          `Membership #${enrollment.enrollmentId}created. Scan the VietQR code to activate your package.`,
+          `Membership #${enrollment.enrollmentId} created. Scan the VietQR code to activate your package.`,
           'info'
         );
       } else if (status === 'PENDING_PAYMENT') {
