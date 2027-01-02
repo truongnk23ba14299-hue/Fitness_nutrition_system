@@ -66,7 +66,7 @@ export const StaffDashboard = () => {
       checkinService.getTodayCheckIns(),
       checkinService.getRecentCheckIns(6),
       checkinService.searchMembers(''),
-      bookingService.getAdminBookings(),
+      bookingService.getAdminBookings({ allMonths: true }),
       posService.getTodaySummary(),
     ]);
 

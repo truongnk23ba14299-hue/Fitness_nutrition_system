@@ -16,9 +16,16 @@ export const bookingService = {
     return response.data;
   },
 
+  // Mặc định backend chỉ trả tháng hiện tại; truyền { year, month } hoặc { allMonths: true } để đổi
   getAdminBookings: async (params = {}) => {
     const response = await api.get('/api/admin/bookings', { params, skipCache: true });
     return Array.isArray(response.data) ? response.data : [];
+  },
+
+  // Lễ tân/admin đặt lịch cho học viên (CONFIRMED ngay)
+  createStaffBooking: async (data) => {
+    const response = await api.post('/api/admin/bookings', data);
+    return response.data;
   },
 
   updateBookingStatus: async (id, status, rejectReason = null) => {

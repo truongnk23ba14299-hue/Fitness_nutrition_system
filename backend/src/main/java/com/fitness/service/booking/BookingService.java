@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Locale;
 
@@ -73,6 +74,50 @@ public class BookingService {
 
         User user = resolveUser(request, currentUserEmail);
 
+        // Always create in PENDING status — requires confirmation from Receptionist or PT
+        Booking saved = createCourse(request, user, null);
+        notifyApproversOnNewRequest(saved, user, saved.getTrainer());
+        return BookPtResponse.fromEntity(saved);
+    }
+
+    // Receptionist/Admin books a PT course on behalf of a client: CONFIRMED immediately, no approval step
+    @Transactional
+    public BookingResponse createConfirmedBookingByStaff(
+            BookPtRequest request,
+            String currentUserEmail) {
+
+        User staff = requireStaff(currentUserEmail);
+
+        if (request.userId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please select a client");
+        }
+        User client = userRepository.findById(request.userId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found with ID: " + request.userId()));
+        if (!isClient(client)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "PT bookings can only be created for client accounts");
+        }
+        if ("LOCKED".equalsIgnoreCase(client.getStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "This client account is locked");
+        }
+
+        Booking saved = createCourse(request, client, staff);
+        notifyOnStaffCreatedBooking(saved);
+        return BookingResponse.fromEntity(saved);
+    }
+
+    /**
+     * Validate and save a PT course.
+     *
+     * @param approver staff member creating the booking (saved as CONFIRMED), or null when the
+     *                 client books for themselves (saved as PENDING)
+     */
+    private Booking createCourse(BookPtRequest request, User user, User approver) {
         // Lock Trainer row in transaction to serialize maxClasses & schedule overlap checks
         Trainer trainer = trainerRepository.findByIdForUpdate(request.trainerId())
                 .orElseThrow(() -> new ResponseStatusException(
@@ -174,7 +219,8 @@ public class BookingService {
                 if (dateOverlaps && PtScheduleSlots.daysOverlap(scheduleDays, existingDays)) {
                     throw new ResponseStatusException(
                             HttpStatus.CONFLICT,
-                            "You already have another workout scheduled at time slot " + slotDef.code()
+                            (approver != null ? "This client already has" : "You already have")
+                                    + " another workout scheduled at time slot " + slotDef.code()
                                     + " (" + scheduleDays + "). Please choose a different time slot or weekly schedule.");
                 }
             }
@@ -209,12 +255,38 @@ public class BookingService {
         booking.setEndDate(endDate);
         booking.setEnrollment(linkedEnrollment);
         booking.setNote(request.note());
-        // Always create in PENDING status — requires confirmation from Receptionist or PT
-        booking.setStatus("PENDING");
+        booking.setStatus(approver != null ? "CONFIRMED" : "PENDING");
+        booking.setApprovedBy(approver);
 
-        Booking saved = bookingRepository.save(booking);
-        notifyApproversOnNewRequest(saved, user, trainer);
-        return BookPtResponse.fromEntity(saved);
+        return bookingRepository.save(booking);
+    }
+
+    private void notifyOnStaffCreatedBooking(Booking booking) {
+        User client = booking.getUser();
+        Trainer trainer = booking.getTrainer();
+        String schedule = booking.getScheduleDays() + " · " + booking.getTimeSlot()
+                + ", starting " + booking.getBookingDateTime().toLocalDate();
+
+        notificationRepository.save(Notification.builder()
+                .user(client)
+                .type("BOOKING")
+                .severity("INFO")
+                .title("PT schedule confirmed")
+                .message("Reception booked a " + booking.getDurationWeeks() + "-week course for you with trainer "
+                        + trainer.getFullName() + " (" + schedule + ").")
+                .link("/client/my-bookings")
+                .build());
+        if (trainer.getUser() != null) {
+            notificationRepository.save(Notification.builder()
+                    .user(trainer.getUser())
+                    .type("BOOKING")
+                    .severity("INFO")
+                    .title("New PT class #" + booking.getId() + " booked by reception")
+                    .message("Client " + client.getFullName() + " has a confirmed " + booking.getDurationWeeks()
+                            + "-week course with you (" + schedule + ").")
+                    .link("/trainer/sessions")
+                    .build());
+        }
     }
 
     private void notifyApproversOnNewRequest(Booking booking, User client, Trainer trainer) {
@@ -368,42 +440,32 @@ public class BookingService {
         return BookingResponse.fromEntity(saved);
     }
 
-    // Admin views and filters all PT bookings
+    /**
+     * Admin/Staff view and filter PT bookings.
+     *
+     * @param month month of the booking start date, or null for no month filter
+     */
     @Transactional(readOnly = true)
     public List<BookingResponse> getAdminBookings(
             String status,
             Long trainerId,
             Long userId,
             LocalDate date,
+            YearMonth month,
             String currentUserEmail) {
 
-        if (currentUserEmail == null || currentUserEmail.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "User is not logged in");
-        }
-
-        User authUser = userRepository.findByLoginId(currentUserEmail)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User information not found"));
-
-        boolean isStaff = authUser.getRole() != null &&
-                (authUser.getRole().toUpperCase(Locale.ROOT).contains("ADMIN")
-                || authUser.getRole().toUpperCase(Locale.ROOT).contains("STAFF"));
-
-        if (!isStaff) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Only Admin or Staff have access");
-        }
+        requireStaff(currentUserEmail);
 
         String filterStatus = (status != null && !status.isBlank())
                 ? status.trim()
                 : null;
 
-        List<Booking> bookings =
-                bookingRepository.findAllByOrderByBookingDateTimeDesc();
+        List<Booking> bookings = month == null
+                ? bookingRepository.findAllByOrderByBookingDateTimeDesc()
+                : bookingRepository
+                        .findByBookingDateTimeGreaterThanEqualAndBookingDateTimeLessThanOrderByBookingDateTimeDesc(
+                                month.atDay(1).atStartOfDay(),
+                                month.plusMonths(1).atDay(1).atStartOfDay());
 
         return bookings.stream()
 
@@ -425,6 +487,36 @@ public class BookingService {
 
                 .map(BookingResponse::fromEntity)
                 .toList();
+    }
+
+    private User requireStaff(String currentUserEmail) {
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "User is not logged in");
+        }
+
+        User authUser = userRepository.findByLoginId(currentUserEmail)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User information not found"));
+
+        boolean isStaff = authUser.getRole() != null &&
+                (authUser.getRole().toUpperCase(Locale.ROOT).contains("ADMIN")
+                || authUser.getRole().toUpperCase(Locale.ROOT).contains("STAFF"));
+
+        if (!isStaff) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Only Admin or Staff have access");
+        }
+        return authUser;
+    }
+
+    // Same rule as UserRepository.searchMembers: a missing role means CLIENT
+    private static boolean isClient(User user) {
+        String role = user.getRole();
+        return role == null || "ROLE_CLIENT".equalsIgnoreCase(role) || "CLIENT".equalsIgnoreCase(role);
     }
 
     // Resolve the user making the booking
