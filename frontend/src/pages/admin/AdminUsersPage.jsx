@@ -15,6 +15,7 @@ import {
   Save,
   X,
   KeyRound,
+  UserPlus,
 } from 'lucide-react';
 import { userService } from '../../services/userService';
 import { trainerService } from '../../services/trainerService';
@@ -29,6 +30,7 @@ import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
 import Avatar from '../../components/common/Avatar';
 import Modal from '../../components/common/Modal';
+import CreateUserModal from '../../components/admin/CreateUserModal';
 import { formatDate, formatDateTime } from '../../utils/dateUtils';
 import { extractEnrollments } from '../../utils/revenueStats';
 
@@ -155,6 +157,8 @@ export const AdminUsersPage = () => {
   const [roleFilter, setRoleFilter] = useState('');
   const [keyword, setKeyword] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+
+  const [createOpen, setCreateOpen] = useState(false);
 
   // Modal chi tiết & chỉnh sửa
   const [selectedUser, setSelectedUser] = useState(null);
@@ -342,7 +346,7 @@ export const AdminUsersPage = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header Banner */}
-      <div className="mb-1">
+      <div className="mb-1 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="relative z-10 space-y-3.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5 text-sky-700" />
@@ -355,7 +359,22 @@ export const AdminUsersPage = () => {
             
           </p>
         </div>
+        {isAdmin && (
+          <Button icon={UserPlus} onClick={() => setCreateOpen(true)}>
+            Add user
+          </Button>
+        )}
       </div>
+
+      {createOpen && (
+        <CreateUserModal
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => {
+            setCreateOpen(false);
+            loadUsers();
+          }}
+        />
+      )}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/80">

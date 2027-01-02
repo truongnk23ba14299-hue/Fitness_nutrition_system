@@ -2,6 +2,7 @@ package com.fitness.service.common;
 
 import com.fitness.dto.auth.ChangePasswordRequest;
 import com.fitness.dto.auth.SetPasswordRequest;
+import com.fitness.dto.admin.AdminCreateUserRequest;
 import com.fitness.dto.admin.AdminUpdateUserRequest;
 import com.fitness.dto.admin.UpdateUserStatusRequest;
 import com.fitness.dto.admin.UserManagementResponse;
@@ -248,13 +249,7 @@ public class UserService {
                 ? userRepository.findByLoginId(actorLoginId).orElse(null)
                 : null;
 
-        String normalizedRole = request.role().trim().toUpperCase(Locale.ROOT);
-        if (!normalizedRole.startsWith("ROLE_")) {
-            normalizedRole = "ROLE_" + normalizedRole;
-        }
-        if (!Set.of("ROLE_CLIENT", "ROLE_TRAINER", "ROLE_STAFF", "ROLE_ADMIN").contains(normalizedRole)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid role!");
-        }
+        String normalizedRole = normalizeRole(request.role());
 
         String normalizedStatus = request.status().trim().toUpperCase(Locale.ROOT);
         if (!Set.of("ACTIVE", "LOCKED").contains(normalizedStatus)) {
@@ -287,27 +282,7 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account must have at least an email, username, or phone number!");
         }
 
-        if (nextEmail != null) {
-            userRepository.findByEmailIgnoreCase(nextEmail)
-                    .filter(other -> !other.getId().equals(id))
-                    .ifPresent(other -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This email is already in use by another account!");
-                    });
-        }
-        if (nextUsername != null) {
-            userRepository.findByUsernameIgnoreCase(nextUsername)
-                    .filter(other -> !other.getId().equals(id))
-                    .ifPresent(other -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This username already exists!");
-                    });
-        }
-        if (nextPhone != null) {
-            userRepository.findByPhone(nextPhone)
-                    .filter(other -> !other.getId().equals(id))
-                    .ifPresent(other -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This phone number is already used by another account!");
-                    });
-        }
+        ensureLoginIdsAvailable(nextEmail, nextUsername, nextPhone, id);
 
         user.setFullName(request.fullName().trim());
         user.setUsername(nextUsername);
@@ -346,6 +321,72 @@ public class UserService {
         }
 
         return toManagementResponse(userRepository.save(user));
+    }
+
+    // 7. ADMIN: TẠO TÀI KHOẢN MỚI
+    @Transactional
+    public UserManagementResponse createUserByAdmin(AdminCreateUserRequest request) {
+        String role = normalizeRole(request.role());
+        String email = isBlank(request.email()) ? null : request.email().trim().toLowerCase(Locale.ROOT);
+        String username = isBlank(request.username()) ? null : request.username().trim();
+        String phone = isBlank(request.phone()) ? null : PhoneNumbers.requireValid(request.phone());
+
+        // JWT lấy email hoặc SĐT làm định danh, nên chỉ có username thì không đăng nhập được
+        if (email == null && phone == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter an email or a phone number!");
+        }
+        ensureLoginIdsAvailable(email, username, phone, null);
+
+        User user = User.builder()
+                .fullName(request.fullName().trim())
+                .email(email)
+                .username(username)
+                .phone(phone)
+                .role(role)
+                .password(passwordEncoder.encode(request.password()))
+                .mustChangePassword(Boolean.TRUE.equals(request.mustChangePassword()))
+                .build();
+        return toManagementResponse(userRepository.save(user));
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String normalizeRole(String rawRole) {
+        String role = rawRole.trim().toUpperCase(Locale.ROOT);
+        if (!role.startsWith("ROLE_")) {
+            role = "ROLE_" + role;
+        }
+        if (!Set.of("ROLE_CLIENT", "ROLE_TRAINER", "ROLE_STAFF", "ROLE_ADMIN").contains(role)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid role!");
+        }
+        return role;
+    }
+
+    /** Email, username và SĐT không được trùng tài khoản khác. userId = null khi tạo mới. */
+    private void ensureLoginIdsAvailable(String email, String username, String phone, Long userId) {
+        if (email != null) {
+            userRepository.findByEmailIgnoreCase(email)
+                    .filter(other -> !other.getId().equals(userId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This email is already in use by another account!");
+                    });
+        }
+        if (username != null) {
+            userRepository.findByUsernameIgnoreCase(username)
+                    .filter(other -> !other.getId().equals(userId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This username already exists!");
+                    });
+        }
+        if (phone != null) {
+            userRepository.findByPhone(phone)
+                    .filter(other -> !other.getId().equals(userId))
+                    .ifPresent(other -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "This phone number is already used by another account!");
+                    });
+        }
     }
 
     private UserManagementResponse toManagementResponse(User u) {
