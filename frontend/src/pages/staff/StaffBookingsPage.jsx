@@ -1,12 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Calendar, CheckCircle2, Search, Sparkles, Clock, Trash2, ShieldAlert, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Calendar, CheckCircle2, Plus, Search, Sparkles, Clock, Trash2, ShieldAlert, X } from 'lucide-react';
 import { bookingService } from '../../services/bookingService';
+import { trainerService } from '../../services/trainerService';
+import { userService } from '../../services/userService';
 import { getApiErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Spinner from '../../components/common/Spinner';
+import CreatePtBookingModal from './CreatePtBookingModal';
 import { formatDate } from '../../utils/dateUtils';
 import {
   PT_FIXED_SLOTS,
@@ -24,6 +27,27 @@ const STATUS_FILTERS = [
   { key: 'CANCELLED', label: 'Cancelled' },
 ];
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const FILTER_CLASS =
+  'w-full bg-zinc-50 text-xs px-3 py-2.5 rounded-xl border border-zinc-200 outline-none focus:border-brand-500 disabled:opacity-50';
+
+const defaultFilters = () => {
+  const now = new Date();
+  return { trainerId: '', clientId: '', month: String(now.getMonth() + 1), year: String(now.getFullYear()) };
+};
+
+// Năm hiện tại ± vài năm, luôn kèm năm đang chọn
+const yearOptions = (selected) => {
+  const current = new Date().getFullYear();
+  const years = new Set([Number(selected)]);
+  for (let y = current - 3; y <= current + 1; y += 1) years.add(y);
+  return [...years].sort((a, b) => b - a);
+};
+
 export const StaffBookingsPage = () => {
   const { showToast } = useToast();
   const [bookings, setBookings] = useState([]);
@@ -32,6 +56,11 @@ export const StaffBookingsPage = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState(defaultFilters);
+  const [trainers, setTrainers] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const latestRequest = useRef(0);
   const [updatingId, setUpdatingId] = useState(null);
 
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
@@ -44,27 +73,74 @@ export const StaffBookingsPage = () => {
   const [rejectReason, setRejectReason] = useState('');
 
   const loadBookings = useCallback(async () => {
+    // Bỏ qua kết quả của request cũ khi người dùng đổi bộ lọc liên tục
+    latestRequest.current += 1;
+    const requestId = latestRequest.current;
     setLoading(true);
     setErrorMsg('');
     try {
-      const data = await bookingService.getAdminBookings();
+      const data = await bookingService.getAdminBookings({
+        ...(filters.trainerId ? { trainerId: filters.trainerId } : {}),
+        ...(filters.clientId ? { userId: filters.clientId } : {}),
+        ...(filters.month ? { year: filters.year, month: filters.month } : { allMonths: true }),
+      });
+      if (requestId !== latestRequest.current) return;
       setBookings(data);
       setForbidden(false);
     } catch (e) {
+      if (requestId !== latestRequest.current) return;
+      setBookings([]);
       if (e?.response?.status === 403) {
         setForbidden(true);
-        setBookings([]);
       } else {
         setErrorMsg(getApiErrorMessage(e, 'Couldn’t load PT bookings.'));
       }
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, []);
+  }, [filters]);
 
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      trainerService.getAllTrainers(),
+      userService.getAllUsersForAdmin('CLIENT'),
+    ]).then(([trainerRes, clientRes]) => {
+      if (!active) return;
+      if (trainerRes.status === 'fulfilled') setTrainers(trainerRes.value);
+      if (clientRes.status === 'fulfilled') setClients(clientRes.value);
+      if (trainerRes.status === 'rejected' || clientRes.status === 'rejected') {
+        showToast('Couldn’t load the trainer or client list. Reload the page to try again.', 'error');
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setFilter = (name) => (e) => {
+    const { value } = e.target;
+    setFilters((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // Chuyển bộ lọc tới tháng của booking vừa tạo để lễ tân thấy ngay kết quả
+  const handleCreated = (created) => {
+    const [year, month] = String(created.bookingDateTime).split('-');
+    setCreateOpen(false);
+    setFilterStatus('ALL');
+    setSearch('');
+    setFilters((prev) => ({
+      trainerId: prev.trainerId && String(created.trainerId),
+      clientId: prev.clientId && String(created.userId),
+      month: prev.month && String(Number(month)),
+      year,
+    }));
+  };
 
   const handleUpdateStatus = async (id, status, reason = null) => {
     setUpdatingId(id);
@@ -106,21 +182,13 @@ export const StaffBookingsPage = () => {
         scheduleDays: rescheduleDays,
       };
       const updated = await bookingService.rescheduleBooking(rescheduleTarget.id, payload);
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === rescheduleTarget.id
-            ? {
-                ...b,
-                ...(updated || {}),
-                bookingDateTime: updated?.bookingDateTime || payload.bookingDateTime,
-                timeSlot: updated?.timeSlot || payload.timeSlot,
-                scheduleDays: updated?.scheduleDays || payload.scheduleDays,
-              }
-            : b
-        )
+      showToast(
+        `Rescheduled session #${rescheduleTarget.id} to ${formatDate(updated.bookingDateTime)}.`,
+        'success'
       );
-      showToast(`Rescheduled session #${rescheduleTarget.id}.`, 'success');
       setRescheduleTarget(null);
+      // Tải lại vì booking có thể đã chuyển sang tháng khác với bộ lọc đang chọn
+      loadBookings();
     } catch (err) {
       showToast(getApiErrorMessage(err, 'Couldn’t reschedule the booking.'), 'error');
     } finally {
@@ -148,8 +216,6 @@ export const StaffBookingsPage = () => {
     return matchStatus && matchSearch;
   });
 
-  if (loading) return <Spinner size="lg" className="my-12" />;
-
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Hero Banner Block: Theme Cyan & Teal Điều Phối Lịch PT */}
@@ -163,8 +229,13 @@ export const StaffBookingsPage = () => {
             Manage <span className="text-brand-700">All trainer bookings</span>
           </h2>
           <p className="text-zinc-600 text-xs sm:text-sm max-w-xl leading-relaxed">
-            Receive, confirm, reschedule or cancel sessions at the request of members and personal trainers.
+            Create, confirm, reject or reschedule sessions at the request of members and personal trainers.
           </p>
+          {!forbidden && (
+            <Button icon={Plus} onClick={() => setCreateOpen(true)}>
+              Create booking
+            </Button>
+          )}
         </div>
       </div>
 
@@ -193,6 +264,52 @@ export const StaffBookingsPage = () => {
 
       {!forbidden && (
         <>
+          {/* Lọc theo PT, học viên, tháng bắt đầu */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 rounded-2xl bg-white border border-zinc-200/80">
+            <label className="text-xs font-semibold text-zinc-700 space-y-1.5">
+              <span className="block">Trainer</span>
+              <select value={filters.trainerId} onChange={setFilter('trainerId')} className={FILTER_CLASS}>
+                <option value="">All PTs</option>
+                {trainers.map((t) => (
+                  <option key={t.id} value={t.id}>{t.fullName}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-semibold text-zinc-700 space-y-1.5">
+              <span className="block">Client</span>
+              <select value={filters.clientId} onChange={setFilter('clientId')} className={FILTER_CLASS}>
+                <option value="">All Clients</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.fullName} ({c.phone || c.email || `#${c.id}`})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-semibold text-zinc-700 space-y-1.5">
+              <span className="block">Start month</span>
+              <select value={filters.month} onChange={setFilter('month')} className={FILTER_CLASS}>
+                <option value="">All months</option>
+                {MONTH_NAMES.map((name, i) => (
+                  <option key={name} value={i + 1}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-semibold text-zinc-700 space-y-1.5">
+              <span className="block">Year</span>
+              <select
+                value={filters.year}
+                onChange={setFilter('year')}
+                disabled={!filters.month}
+                className={FILTER_CLASS}
+              >
+                {yearOptions(filters.year).map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           {/* Filter and Search */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-zinc-200/80">
             <div className="relative w-full sm:w-80">
@@ -240,7 +357,9 @@ export const StaffBookingsPage = () => {
             </div>
           </div>
 
-          {filtered.length === 0 ? (
+          {loading ? (
+            <Spinner size="lg" className="my-12" />
+          ) : errorMsg ? null : filtered.length === 0 ? (
             <Card className="p-10 text-center border-zinc-200/80 text-xs text-zinc-500">
               <Calendar className="w-8 h-8 mx-auto mb-2 text-zinc-300" />
               No PT bookings match the current filter.
@@ -449,6 +568,17 @@ export const StaffBookingsPage = () => {
             </>
           )}
         </>
+      )}
+
+      {createOpen && (
+        <CreatePtBookingModal
+          trainers={trainers}
+          clients={clients}
+          initialTrainerId={filters.trainerId}
+          initialClientId={filters.clientId}
+          onClose={() => setCreateOpen(false)}
+          onCreated={handleCreated}
+        />
       )}
 
       {/* Reject Request Modal */}

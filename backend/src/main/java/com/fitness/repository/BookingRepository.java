@@ -58,6 +58,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = {"user", "trainer", "approvedBy"})
     List<Booking> findAllByOrderByBookingDateTimeDesc();
 
+    // Admin/Lễ tân: booking có ngày bắt đầu trong khoảng [start, end) - dùng cho bộ lọc theo tháng
+    @EntityGraph(attributePaths = {"user", "trainer", "approvedBy"})
+    List<Booking> findByBookingDateTimeGreaterThanEqualAndBookingDateTimeLessThanOrderByBookingDateTimeDesc(
+            LocalDateTime start, LocalDateTime end);
+
     @EntityGraph(attributePaths = {"user", "trainer", "approvedBy", "enrollment"})
     List<Booking> findByTrainer_IdOrderByBookingDateTimeAsc(Long trainerId);
 
