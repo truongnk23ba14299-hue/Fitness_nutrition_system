@@ -127,6 +127,13 @@ export const NAV_BY_ROLE = {
       ],
     },
     {
+      group: 'Nutrition',
+      items: [
+        { path: '/admin/meals', label: 'Meals', icon: Apple, title: 'Meal library', subtitle: 'Meals, calories and status' },
+        { path: '/admin/sample-menus', label: 'Sample menus', icon: Salad, title: 'Sample menus', subtitle: 'Create and publish menus' },
+      ],
+    },
+    {
       group: 'System',
       items: [
         { path: '/admin/settings', label: 'Settings', icon: Settings, title: 'System settings', subtitle: 'Policies, vouchers and club info' },

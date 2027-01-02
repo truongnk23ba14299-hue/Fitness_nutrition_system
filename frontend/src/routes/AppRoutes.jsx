@@ -77,6 +77,8 @@ const AdminOrdersPage = lazy(() => import('../pages/admin/AdminOrdersPage'));
 const AdminReportsPage = lazy(() => import('../pages/admin/AdminReportsPage'));
 const AdminSettingsPage = lazy(() => import('../pages/admin/AdminSettingsPage'));
 const AdminReconciliationPage = lazy(() => import('../pages/admin/AdminReconciliationPage'));
+const AdminMealsPage = lazy(() => import('../pages/admin/AdminMealsPage'));
+const AdminSampleMenusPage = lazy(() => import('../pages/admin/AdminSampleMenusPage'));
 
 // Common System Pages (#55, #56)
 import NotFoundPage from '../pages/common/NotFoundPage';
@@ -194,7 +196,7 @@ export const AppRoutes = () => {
       </Route>
 
       {/* ============================================================== */}
-      {/* 5. QUẢN TRỊ VIÊN (ADMIN) PORTAL LAYOUT - 10 Màn hình */}
+      {/* 5. QUẢN TRỊ VIÊN (ADMIN) PORTAL LAYOUT - 13 Màn hình */}
       {/* ============================================================== */}
       <Route
         path="/admin"
@@ -217,6 +219,8 @@ export const AppRoutes = () => {
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="reconciliation" element={<AdminReconciliationPage />} />
         <Route path="reports" element={<AdminReportsPage />} />
+        <Route path="meals" element={<AdminMealsPage />} />
+        <Route path="sample-menus" element={<AdminSampleMenusPage />} />
         <Route path="settings" element={<AdminSettingsPage />} />
       </Route>
 
